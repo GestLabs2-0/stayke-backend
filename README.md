@@ -72,6 +72,24 @@ All useful commands are ready in the `package.json` to automate your workflow:
 | `test:run`     | Runs all tests inside **tests** folder                              |
 | `test:ui`      | Runs the tests and display an UI                                    |
 | `coverage`     | Runs the test and checks places of the code that hasn't been tested |
+| `migrate`      | Interactive CLI for running or creating TypeORM migrations          |
+
+---
+
+## 🗄️ Database & Migrations
+
+We use **TypeORM** to manage our PostgreSQL database. 
+
+### How to manage and create migrations:
+1. Ensure your database is running and the `.env` variables are correctly set (`DB_NAME`, `DB_HOST`, etc.).
+2. Run `npm run migrate` (or `yarn migrate` if using yarn). This script will present an interactive menu:
+   - **Run all pending migrations**: Executes all migrations inside `src/database/migrations` that haven't been run yet.
+   - **Revert last migration**: Undoes the last executed migration.
+   - **Show migration status**: Displays which migrations are executed and pending.
+   - **Generate new migration**: Useful when you make changes to files inside `src/database/entities`. It automatically compares existing entities with the current DB schema and generates a new migration file. You will just be prompted for a name.
+
+**Important:** Never manually modify an old migration once it has been applied to a shared/production database. Always generate a new one!
+
 
 ---
 
