@@ -1,0 +1,106 @@
+import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+
+import { CoreEntity } from "./CoreEntity.js";
+
+export enum DocType {
+  Passport,
+  DriversLicense,
+  IdCard,
+}
+
+@Entity("users")
+export class User extends CoreEntity {
+  @Column({
+    default: false,
+    nullable: false,
+    type: "boolean",
+  })
+  banned: boolean;
+
+  @Column({
+    length: 2,
+    nullable: false,
+    type: "varchar",
+  })
+  country: string;
+
+  @Column({
+    nullable: false,
+    type: "varchar",
+  })
+  dni: string;
+
+  @Column({
+    nullable: false,
+    type: "varchar",
+  })
+  documentType: DocType;
+
+  @Column({
+    nullable: false,
+    type: "varchar",
+    unique: true,
+  })
+  email: string;
+
+  @Column({
+    nullable: false,
+    type: "varchar",
+  })
+  firstName: string;
+
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({
+    nullable: false,
+    type: "varchar",
+  })
+  identityAddr: string;
+
+  @Column({
+    default: false,
+    nullable: false,
+    type: "boolean",
+  })
+  isActive: boolean;
+
+  @Column({
+    nullable: false,
+    type: "varchar",
+  })
+  lastName: string;
+
+  @Column({
+    type: "varchar",
+  })
+  phone: string;
+
+  @Column({
+    nullable: false,
+    type: "varchar",
+    unique: true,
+  })
+  reputationProfileAddr: string;
+
+  @Column({
+    nullable: false,
+    type: "varchar",
+    unique: true,
+  })
+  userProfileAddr: string;
+
+  @Column({
+    default: false,
+    nullable: false,
+    type: "boolean",
+  })
+  verified: boolean;
+
+  // Pubkey
+  @Column({
+    nullable: false,
+    type: "varchar",
+  })
+  wallet: string;
+}

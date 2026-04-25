@@ -4,7 +4,10 @@
     "outDir": "./dist",
     "rootDir": "./",
     "moduleResolution": "node16",
-    "module": "node16"
+    "module": "node16",
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "strictPropertyInitialization": false
   },
   "include": ["**/*.ts"],
   "exclude": ["dist"]

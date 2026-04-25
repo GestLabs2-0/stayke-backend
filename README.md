@@ -78,9 +78,10 @@ All useful commands are ready in the `package.json` to automate your workflow:
 
 ## 🗄️ Database & Migrations
 
-We use **TypeORM** to manage our PostgreSQL database. 
+We use **TypeORM** to manage our PostgreSQL database.
 
 ### How to manage and create migrations:
+
 1. Ensure your database is running and the `.env` variables are correctly set (`DB_NAME`, `DB_HOST`, etc.).
 2. Run `npm run migrate` (or `yarn migrate` if using yarn). This script will present an interactive menu:
    - **Run all pending migrations**: Executes all migrations inside `src/database/migrations` that haven't been run yet.
@@ -89,7 +90,6 @@ We use **TypeORM** to manage our PostgreSQL database.
    - **Generate new migration**: Useful when you make changes to files inside `src/database/entities`. It automatically compares existing entities with the current DB schema and generates a new migration file. You will just be prompted for a name.
 
 **Important:** Never manually modify an old migration once it has been applied to a shared/production database. Always generate a new one!
-
 
 ---
 

@@ -22,10 +22,6 @@ const TASKS = [
 
 type Task = (typeof TASKS)[number]["value"];
 
-function typeormCmd(command: string, extra = ""): string {
-  return `npx typeorm-ts-node-esm migration:${command} -d ${DATASOURCE_PATH} ${extra}`.trim();
-}
-
 async function run(): Promise<void> {
   const task = await rawlist<Task>({
     choices: TASKS,
@@ -33,21 +29,6 @@ async function run(): Promise<void> {
   });
 
   switch (task) {
-    case "run": {
-      shell.exec(typeormCmd("run"));
-      break;
-    }
-
-    case "revert": {
-      shell.exec(typeormCmd("revert"));
-      break;
-    }
-
-    case "show": {
-      shell.exec(typeormCmd("show"));
-      break;
-    }
-
     case "generate": {
       const name = await input({
         default: "staykeSchema",
@@ -57,7 +38,26 @@ async function run(): Promise<void> {
       shell.exec(typeormCmd("generate", outPath));
       break;
     }
+
+    case "revert": {
+      shell.exec(typeormCmd("revert"));
+      break;
+    }
+
+    case "run": {
+      shell.exec(typeormCmd("run"));
+      break;
+    }
+
+    case "show": {
+      shell.exec(typeormCmd("show"));
+      break;
+    }
   }
+}
+
+function typeormCmd(command: string, extra = ""): string {
+  return `npx typeorm-ts-node-esm migration:${command} -d ${DATASOURCE_PATH} ${extra}`.trim();
 }
 
 run().catch((err: unknown) => {
