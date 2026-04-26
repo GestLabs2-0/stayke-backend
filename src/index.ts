@@ -1,12 +1,17 @@
-import express from "express";
+import app from "#app.js";
+import { AppDataSource } from "#database/appDataSource.js";
+import { buildRepositories } from "#database/repositories/globalRepository.js";
 
-const app = express();
-const port = process.env.PORT ?? "3000";
+try {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+  const port: number = app.get("PORT");
 
-app.get("/", (req, res) => {
-  res.send("Hello World!");
-});
+  await AppDataSource.initialize();
+  buildRepositories(AppDataSource);
 
-app.listen(port, () => {
-  console.log(`Example app listening at http://localhost:${port}`);
-});
+  app.listen(port, () => {
+    console.log(`Example app listening at http://localhost:${port.toString()}`);
+  });
+} catch (error) {
+  console.log(error);
+}

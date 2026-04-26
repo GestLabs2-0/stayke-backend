@@ -1,9 +1,8 @@
+import { registerController } from "#controllers/usersController.js";
 import { Router } from "express";
 
 const userRouter = Router();
 
-userRouter.post("/register", () => {
-  //TODO: Implement user registration logic here
-});
+userRouter.post("/register", registerController);
 
 export default userRouter;

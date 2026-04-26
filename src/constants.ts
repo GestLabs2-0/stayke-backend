@@ -11,3 +11,8 @@ export const DB = {
 };
 
 export const BASE_URI = "/api/v1.0";
+
+export const PRIVY_KEYS = {
+  appId: verifyEnvVariable("PRIVY_APP_ID"),
+  appSecret: verifyEnvVariable("PRIVY_APP_SECRET"),
+};

@@ -3,9 +3,9 @@ import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
 import { CoreEntity } from "./CoreEntity.js";
 
 export enum DocType {
-  Passport,
-  DriversLicense,
-  IdCard,
+  DriversLicense = "DriversLicense",
+  IdCard = "IdCard",
+  Passport = "Passport",
 }
 
 @Entity("users")
@@ -31,8 +31,9 @@ export class User extends CoreEntity {
   dni: string;
 
   @Column({
+    enum: DocType,
     nullable: false,
-    type: "varchar",
+    type: "enum",
   })
   documentType: DocType;
 
@@ -59,6 +60,12 @@ export class User extends CoreEntity {
   identityAddr: string;
 
   @Column({
+    nullable: true,
+    type: "varchar",
+  })
+  image: string;
+
+  @Column({
     default: false,
     nullable: false,
     type: "boolean",
@@ -75,6 +82,13 @@ export class User extends CoreEntity {
     type: "varchar",
   })
   phone: string;
+
+  @Column({
+    nullable: false,
+    type: "varchar",
+    unique: true,
+  })
+  privyId: string;
 
   @Column({
     nullable: false,
