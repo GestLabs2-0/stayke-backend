@@ -8,9 +8,6 @@ importers:
 
   .:
     dependencies:
-      '@codama/renderers-js':
-        specifier: ^2.2.0
-        version: 2.2.0(typescript@5.9.3)
       '@privy-io/node':
         specifier: ^0.14.0
         version: 0.14.0(@solana/kit@6.8.0(typescript@5.9.3))
@@ -29,9 +26,6 @@ importers:
       '@solana/kit':
         specifier: ^6.8.0
         version: 6.8.0(typescript@5.9.3)
-      codama:
-        specifier: ^1.6.0
-        version: 1.6.0
       express:
         specifier: ^5.2.1
         version: 5.2.1
@@ -48,6 +42,9 @@ importers:
       '@codama/nodes-from-anchor':
         specifier: ^1.4.1
         version: 1.4.1(typescript@5.9.3)
+      '@codama/renderers-js':
+        specifier: ^2.2.0
+        version: 2.2.0(typescript@5.9.3)
       '@eslint/js':
         specifier: ^9.39.2
         version: 9.39.4
@@ -75,6 +72,9 @@ importers:
       '@vitest/ui':
         specifier: ^4.0.18
         version: 4.1.4(vitest@4.1.4)
+      codama:
+        specifier: ^1.6.0
+        version: 1.6.0
       eslint:
         specifier: ^9.39.2
         version: 9.39.4

@@ -25,6 +25,7 @@
   },
   "devDependencies": {
     "@codama/nodes-from-anchor": "^1.4.1",
+    "@codama/renderers-js": "^2.2.0",
     "@eslint/js": "^9.39.2",
     "@inquirer/prompts": "^8.4.1",
     "@tsconfig/node24": "^24.0.4",
@@ -34,6 +35,7 @@
     "@vitest/coverage-v8": "^4.0.18",
     "@vitest/eslint-plugin": "^1.6.7",
     "@vitest/ui": "^4.0.18",
+    "codama": "^1.6.0",
     "eslint": "^9.39.2",
     "eslint-plugin-perfectionist": "^5.5.0",
     "husky": "^9.1.7",
@@ -47,14 +49,12 @@
     "vitest": "^4.0.18"
   },
   "dependencies": {
-    "@codama/renderers-js": "^2.2.0",
     "@privy-io/node": "^0.14.0",
     "@solana-program/compute-budget": "^0.15.0",
     "@solana-program/memo": "^0.11.0",
     "@solana-program/system": "^0.12.0",
     "@solana-program/token": "^0.13.0",
     "@solana/kit": "^6.8.0",
-    "codama": "^1.6.0",
     "express": "^5.2.1",
     "pg": "^8.20.0",
     "reflect-metadata": "^0.2.2",
