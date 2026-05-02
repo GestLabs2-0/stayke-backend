@@ -24,3 +24,12 @@ export const DIDIT_KEYS = {
 };
 
 export const FRONTEND_URL = verifyEnvVariable("FRONTEND_URL");
+
+export const STAYKE = {
+  STAYKE_CORE_AUTHORITY_PATH: verifyEnvVariable("STAYKE_CORE_AUTHORITY_PATH"),
+};
+
+export const SOLANA = {
+  RPC_URL: verifyEnvVariable("SOLANA_RPC_URL"),
+  WS_URL: verifyEnvVariable("SOLANA_WS_URL"),
+};

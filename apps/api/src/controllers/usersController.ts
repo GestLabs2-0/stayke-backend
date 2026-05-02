@@ -3,6 +3,7 @@ import { Response } from "express";
 import { VerificationProgress } from "#database/models/UserEntity.js";
 import { GlobalRepository } from "#database/repositories/globalRepository.js";
 import DiditClient from "#services/DiditClient.js";
+import { GlobalSolanaService } from "#services/SolanaService.js";
 import { RequestRegister, RequestUser, RequestWebhookDidit, ResponseAPI } from "#types/express.js";
 import { parseDoctype } from "#utils/parseDocType.js";
 
@@ -121,6 +122,14 @@ export const diditWebhookController = async (req: RequestWebhookDidit, res: Resp
     }
 
     if (status === "Approved") {
+      const verificationSuccess = await GlobalSolanaService.verifyUser(user.identityAddr, user.userProfileAddr);
+      if (!verificationSuccess) {
+        console.error(`Blockchain verification failed for vendor_data: ${vendor_data}`);
+        user.verified = VerificationProgress.Failed;
+        await UserRepo.save(user);
+        res.status(500).json({ error: "Blockchain verification failed" });
+        return;
+      }
       user.verified = VerificationProgress.Verified;
     } else if (status === "Declined") {
       console.log(`Didit verification declined for vendor_data: ${vendor_data}`);

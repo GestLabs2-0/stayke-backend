@@ -2,10 +2,12 @@ import type { Express } from "express";
 
 import { AppDataSource } from "#database/appDataSource.js";
 import { buildRepositories } from "#database/repositories/globalRepository.js";
+import { initSolanaService } from "#services/SolanaService.js";
 
 try {
   await AppDataSource.initialize();
   buildRepositories(AppDataSource);
+  await initSolanaService();
 
   const imported = await import("./app.js");
   const app = imported.default as Express;

@@ -52,7 +52,12 @@ async function main() {
 				program.name.toLowerCase()
 			);
 			program.codama
-				.accept(renderVisitor(generatedPath, { syncPackageJson: true }))
+				.accept(
+					renderVisitor(generatedPath, {
+						syncPackageJson: true,
+						generatedFolder: "src/",
+					})
+				)
 				.then(() => {
 					console.log(generatedPath, ": Done");
 				})
