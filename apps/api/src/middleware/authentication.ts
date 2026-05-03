@@ -20,7 +20,6 @@ export const authenticaMiddleware = async (req: RequestAPI, res: ResponseAPI, ne
     }
 
     const privyUser = await privyService.utils().auth().verifyAccessToken(token);
-    // privyUser.user_id
 
     const user = await UserRepo.findOneBy({ privyId: privyUser.user_id });
 
