@@ -92,7 +92,6 @@ export class SolanaService {
 
   async verifyUser(identity: string, userProfile: string) {
     try {
-      // const signer = createNoopSigner(this.keypair.address);
       const configPda = await findConfigPda();
 
       const verifyInstruction = await getVerifyIdentityInstructionAsync({
@@ -104,22 +103,20 @@ export class SolanaService {
 
       const { value: latestBlockhash } = await this.getLastBlockhash();
 
-      const transaction = await pipe(
+      const transaction = pipe(
         createTransactionMessage({ version: 0 }),
         (tx) => setTransactionMessageFeePayerSigner(this.keypair, tx),
         (tx) => setTransactionMessageLifetimeUsingBlockhash(latestBlockhash, tx),
         (tx) => appendTransactionMessageInstructions([verifyInstruction], tx),
-        (tx) => this.estimateComputeLimitTx(tx),
+        (tx) => compileTransaction(tx),
       );
 
-      const compiledTx = compileTransaction(transaction);
-
-      assertIsTransactionWithinSizeLimit(compiledTx);
-      const signatures = await this.keypair.signTransactions([compiledTx]);
+      assertIsTransactionWithinSizeLimit(transaction);
+      const signatures = await this.keypair.signTransactions([transaction]);
       const signedTx = {
-        ...compiledTx,
+        ...transaction,
         signatures: {
-          ...compiledTx.signatures,
+          ...transaction.signatures,
           ...signatures[0],
         },
       };

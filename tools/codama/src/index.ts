@@ -51,7 +51,7 @@ async function main() {
 				"../../../packages",
 				program.name.toLowerCase()
 			);
-			program.codama
+			await program.codama
 				.accept(
 					renderVisitor(generatedPath, {
 						syncPackageJson: true,
@@ -72,7 +72,7 @@ async function main() {
 				.then((val) => val)
 				.catch((error) => console.log(error));
 
-			const pkg = JSON.parse(packageFileRead!);
+			const pkg = JSON.parse(packageFileRead as string);
 
 			pkg.name = `@generated/${program.name.toLowerCase().replace(/_/g, "-")}`;
 
