@@ -1,9 +1,11 @@
-name: CI
+name: API CI
 
 on:
   push:
-    branches:
-      - main
+    paths:
+      - "apps/api/**"
+      - "packages/**"
+  pull_request:
 
 jobs:
   quality-checks:
@@ -13,32 +15,33 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup pnpm
         uses: actions/setup-node@v4
         with:
-          node-version-file: ".nvmrc"
-          cache: "npm"
-          
-      - name: Install pnpm
-        run: npm i pnpm
+          node-version: 24
+          cache: pnpm
 
       - name: Install dependencies
         run: pnpm ci
 
       - name: Run tests
-        run: pnpm run test:run
+        run: pnpm --filter api test:run
 
       - name: Run TypeScript type checking
-        run: pnpm run type-check
+        run: pnpm --filter api type-check
 
       - name: Run ESLint and fix
-        run: pnpm run lint:fix
+        run: pnpm --filter api lint:fix
 
       - name: Format with Prettier
-        run: pnpm run format
+        run: pnpm --filter api format
 
       - name: Check for remaining ESLint errors
-        run: pnpm run lint
+        run: pnpm --filter api lint
 
       - name: Check for remaining formatting issues
-        run: pnpm run format:check
+        run: pnpm --filter api format:check
