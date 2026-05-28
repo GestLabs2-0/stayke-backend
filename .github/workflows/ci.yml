@@ -3,8 +3,8 @@ name: API CI
 on:
   push:
     paths:
-      - "apps/api/**"
-      - "packages/**"
+      - 'apps/api/**'
+      - 'packages/**'
   pull_request:
 
 jobs:

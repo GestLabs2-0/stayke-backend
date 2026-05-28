@@ -1,0 +1,167 @@
+---
+description: Documentacion Swagger/OpenAPI para endpoints NestJS con Zod + nestjs-zod
+globs: src/**/*.controller.ts,src/**/*.schema.ts
+alwaysApply: false
+---
+
+# Documentacion Swagger/OpenAPI con Zod + nestjs-zod
+
+Este proyecto usa `@nestjs/swagger@8.x` + `zod@4.x` + `nestjs-zod@5.x` para documentacion OpenAPI.
+La filosofia es **una sola fuente de verdad**: un schema Zod define validacion, tipos TypeScript y documentacion OpenAPI.
+
+## Stack y configuracion existente
+
+- `SwaggerModule` configurado en `src/main.ts` con `cleanupOpenApiDoc()` de nestjs-zod
+- `ZodValidationPipe` global registrado en `src/app.module.ts`
+- Swagger UI disponible en `/docs`
+- Schemas y decoradores compartidos en `src/shared/swagger/`
+
+## Convencion de nomenclatura
+
+- Archivos y carpetas en **camelCase**: `errorResponses.schema.ts`, `apiStandardErrors.decorator.ts`
+- Schemas Zod: `PascalCase` + sufijo `Schema` (ej: `CreateBranchSchema`)
+- DTOs derivados: `PascalCase` + sufijo `Dto` (ej: `CreateBranchDto`)
+
+## Reglas para schemas Zod (archivos *.schema.ts)
+
+1. **Siempre usar `.describe()`** en cada campo para generar la documentacion OpenAPI:
+   ```typescript
+   const CreateBranchSchema = z.object({
+     name: z.string().max(100).describe('Nombre de la sucursal'),
+     code: z.string().describe('Codigo unico de la sucursal'),
+   });
+   ```
+
+2. **Siempre derivar DTOs con `createZodDto()`**, nunca crear clases DTO manuales:
+   ```typescript
+   import { createZodDto } from 'nestjs-zod';
+   export class CreateBranchDto extends createZodDto(CreateBranchSchema) {}
+   ```
+
+3. **Estructura de schemas por dominio**:
+   - Schema de entidad: `BranchSchema` (la entidad completa como viene de la DB)
+   - Schema de creacion: `CreateBranchSchema` (campos requeridos para crear)
+   - Schema de actualizacion: `UpdateBranchSchema` (campos opcionales via `.partial()` o manual)
+   - Schema de query: extender `BasePaginationQuerySchema` para filtros paginados
+   - Schema de response: usar `apiResponseSchema(EntitySchema)` para respuestas unitarias
+   - Schema de response paginada: usar `paginatedResponseSchema(EntitySchema)` para listas
+
+4. **Usar factories de `src/shared/swagger/schemas/apiResponse.schema.ts`**:
+   ```typescript
+   import { apiResponseSchema, paginatedResponseSchema } from '@/shared/swagger/schemas/apiResponse.schema';
+   const BranchResponseSchema = apiResponseSchema(BranchSchema);
+   const BranchListResponseSchema = paginatedResponseSchema(BranchSchema);
+   ```
+
+5. **Paginacion**: extender `BasePaginationQuerySchema` para queries paginadas:
+   ```typescript
+   import { BasePaginationQuerySchema } from '@/shared/swagger/schemas/pagination.schema';
+   const BranchQuerySchema = BasePaginationQuerySchema.extend({
+     search: z.string().optional().describe('Buscar por nombre o codigo'),
+     isActive: z.coerce.boolean().optional().describe('Filtrar por estado activo'),
+   });
+   ```
+
+## Reglas para controllers (archivos *.controller.ts)
+
+### Decoradores requeridos en CADA controller
+
+1. **`@ApiTags('NombreDelDominio')`** a nivel de clase (obligatorio)
+2. **`@ApiCookieAuth()`** a nivel de clase si requiere autenticacion (la mayoria)
+
+### Decoradores requeridos en CADA endpoint
+
+1. **`@ApiOperation({ summary: '...' })`** -- descripcion corta de lo que hace
+2. **Respuesta de exito** -- uno de: `@ApiOkResponse()`, `@ApiCreatedResponse()`, o `ApiResponse({ status: 204 })`
+3. **Respuestas de error** -- uno de los decoradores compuestos segun el tipo de operacion
+
+### Mapeo por tipo de operacion CRUD
+
+| Operacion     | Metodo HTTP | Respuesta exito           | Decorador de errores      |
+|---------------|-------------|---------------------------|---------------------------|
+| Listar        | GET         | `@ApiOkResponse`          | `@ApiStandardErrors()`    |
+| Obtener por ID| GET :id     | `@ApiOkResponse`          | `@ApiErrorsWithNotFound()`|
+| Crear         | POST        | `@ApiCreatedResponse`     | `@ApiStandardErrors()`    |
+| Actualizar    | PUT/PATCH   | `@ApiOkResponse` o 204    | `@ApiErrorsWithNotFound()`|
+| Eliminar      | DELETE      | `@ApiOkResponse` o 204    | `@ApiErrorsWithConflict()`|
+
+### Ejemplo completo de un controller CRUD
+
+```typescript
+import { Controller, Get, Post, Put, Delete, Param, Body, Query } from '@nestjs/common';
+import { ApiCookieAuth, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+
+import { ApiStandardErrors } from '@/shared/swagger/decorators/apiStandardErrors.decorator';
+import { ApiErrorsWithNotFound } from '@/shared/swagger/decorators/apiErrorsWithNotFound.decorator';
+import { ApiErrorsWithConflict } from '@/shared/swagger/decorators/apiErrorsWithConflict.decorator';
+
+import { CreateBranchDto, UpdateBranchDto, BranchResponseDto, BranchListResponseDto, BranchQueryDto } from '../schemas/branch.schema';
+
+@ApiTags('Branch')
+@ApiCookieAuth()
+@Controller('branch')
+export class BranchController {
+  @Get()
+  @ApiOperation({ summary: 'Listar sucursales' })
+  @ApiOkResponse({ type: BranchListResponseDto })
+  @ApiStandardErrors()
+  findAll(@Query() query: BranchQueryDto) { ... }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Obtener sucursal por ID' })
+  @ApiOkResponse({ type: BranchResponseDto })
+  @ApiErrorsWithNotFound()
+  findOne(@Param('id') id: number) { ... }
+
+  @Post()
+  @ApiOperation({ summary: 'Crear sucursal' })
+  @ApiCreatedResponse({ type: BranchResponseDto })
+  @ApiStandardErrors()
+  create(@Body() dto: CreateBranchDto) { ... }
+
+  @Put(':id')
+  @ApiOperation({ summary: 'Actualizar sucursal' })
+  @ApiOkResponse({ type: BranchResponseDto })
+  @ApiErrorsWithNotFound()
+  update(@Param('id') id: number, @Body() dto: UpdateBranchDto) { ... }
+
+  @Delete(':id')
+  @ApiOperation({ summary: 'Eliminar sucursal' })
+  @ApiOkResponse({ description: 'Eliminado exitosamente' })
+  @ApiErrorsWithConflict()
+  remove(@Param('id') id: number) { ... }
+}
+```
+
+## Checklist de verificacion
+
+Al crear o revisar un endpoint, verifica que:
+
+- [ ] El controller tiene `@ApiTags()` con el nombre del dominio
+- [ ] El controller tiene `@ApiCookieAuth()` si requiere autenticacion
+- [ ] Cada metodo tiene `@ApiOperation({ summary })` con descripcion clara en espanol
+- [ ] Cada metodo tiene respuesta de exito (`@ApiOkResponse`, `@ApiCreatedResponse`, o status 204)
+- [ ] Cada metodo tiene un decorador de errores compuesto apropiado al tipo de operacion
+- [ ] Los DTOs del `@Body()` y `@Query()` derivan de `createZodDto(schema)`, no son clases manuales
+- [ ] Los schemas Zod tienen `.describe()` en cada campo
+- [ ] Los schemas de respuesta usan `apiResponseSchema()` o `paginatedResponseSchema()`
+- [ ] Las queries paginadas extienden `BasePaginationQuerySchema`
+- [ ] No hay endpoints sin documentar en el controller
+
+## Imports disponibles (importar directamente desde cada archivo)
+
+```typescript
+// Decoradores compuestos de errores
+import { ApiStandardErrors } from '@/shared/swagger/decorators/apiStandardErrors.decorator';
+import { ApiErrorsWithNotFound } from '@/shared/swagger/decorators/apiErrorsWithNotFound.decorator';
+import { ApiErrorsWithConflict } from '@/shared/swagger/decorators/apiErrorsWithConflict.decorator';
+
+// Factories de schemas de respuesta
+import { apiResponseSchema, paginatedResponseSchema } from '@/shared/swagger/schemas/apiResponse.schema';
+
+// Schemas y DTOs de paginacion
+import { BasePaginationQuerySchema, BasePaginationQueryDto, PaginationMetaSchema, PaginationMetaDto } from '@/shared/swagger/schemas/pagination.schema';
+
+// DTOs de error (para uso directo si se necesitan respuestas custom)
+import { ServerErrorDto, AuthErrorDto, ForbiddenDto, NotFoundDto, ConflictDto, ValidationErrorDto } from '@/shared/swagger/schemas/errorResponses.schema';
+```
