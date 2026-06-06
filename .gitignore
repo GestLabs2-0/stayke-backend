@@ -15,3 +15,5 @@ debug.log
 .addresses.yaml
 .deployBlockNumbers.yaml
 global-bundle.pem
+# Local Pi runtime state
+.atl/

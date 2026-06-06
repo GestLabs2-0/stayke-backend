@@ -49,8 +49,9 @@ export class AuthService {
 
 		const user = await this.usersService.create(dto);
 
-		const { password: _, ...userWithoutPassword } = user as User & { password: string };
-		void _;
-		return userWithoutPassword;
+		const { password, ...safeUser } = user;
+		void password;
+
+		return safeUser;
 	}
 }
