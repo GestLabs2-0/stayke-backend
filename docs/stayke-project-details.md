@@ -18,17 +18,18 @@ Stayke es una plataforma descentralizada de alquileres a corto plazo construida 
 
 ### Modelo híbrido
 
-| Capa | Responsabilidad | Tecnología |
-|---|---|---|
+| Capa     | Responsabilidad                                  | Tecnología              |
+| -------- | ------------------------------------------------ | ----------------------- |
 | On-chain | Garantías, escrow, identidad, reputación, baneos | Anchor (Rust) en Solana |
-| Backend | Listados, búsqueda, chat, KYC, imágenes | Tradicional (a definir) |
-| Frontend | Interfaz de usuario, integración wallet | Next.js |
+| Backend  | Listados, búsqueda, chat, KYC, imágenes          | Tradicional (a definir) |
+| Frontend | Interfaz de usuario, integración wallet          | Next.js                 |
 
 La `pubkey` del usuario es la **foreign key universal** que une ambas capas.
 
 ### Principio de separación
 
 El backend **no replica lógica de negocio** que vive on-chain. Solo almacena:
+
 - Referencias a PDAs (direcciones de accounts on-chain)
 - Datos que el contrato no necesita: imágenes, texto libre, chat, estado de KYC
 - Caché de estado on-chain para búsquedas (eventualmente consistente)
@@ -37,16 +38,16 @@ El backend **no replica lógica de negocio** que vive on-chain. Solo almacena:
 
 ## Stack técnico
 
-| Componente | Decisión | Alternativas consideradas |
-|---|---|---|
-| Blockchain | Solana | — |
-| Smart contracts | Anchor (Rust) | — |
-| Frontend | Next.js | — |
-| Wallet / Auth | Privy | Dynamic, Magic, Turnkey, Civic |
-| KYC | Sumsub | Civic Pass, Stripe Identity |
-| Lending / Yield | Kamino Finance | MarginFi, Drift |
-| Token de pago | USDC | — |
-| Liquid staking (opcional) | Marinade (mSOL) / Jito (jitoSOL) | — |
+| Componente                | Decisión                         | Alternativas consideradas      |
+| ------------------------- | -------------------------------- | ------------------------------ |
+| Blockchain                | Solana                           | —                              |
+| Smart contracts           | Anchor (Rust)                    | —                              |
+| Frontend                  | Next.js                          | —                              |
+| Wallet / Auth             | Privy                            | Dynamic, Magic, Turnkey, Civic |
+| KYC                       | Sumsub                           | Civic Pass, Stripe Identity    |
+| Lending / Yield           | Kamino Finance                   | MarginFi, Drift                |
+| Token de pago             | USDC                             | —                              |
+| Liquid staking (opcional) | Marinade (mSOL) / Jito (jitoSOL) | —                              |
 
 ---
 
@@ -75,6 +76,7 @@ El backend **no replica lógica de negocio** que vive on-chain. Solo almacena:
 ```
 
 **Seguridades del esquema:**
+
 - Nonce de uso único — se elimina al verificarse (previene replay attacks)
 - TTL corto en el nonce (5-15 min)
 - El usuario nunca maneja contraseñas — la wallet es su identidad
@@ -89,10 +91,10 @@ Privy abstrae completamente la wallet para el usuario no-crypto. El usuario se r
 
 ### Dos cuentas por usuario
 
-| Account | Propósito | Estado |
-|---|---|---|
+| Account                      | Propósito                                               | Estado                      |
+| ---------------------------- | ------------------------------------------------------- | --------------------------- |
 | `IdentityAccount` (on-chain) | Vinculado al documento real. Se congela al verificarse. | Inmutable post-verificación |
-| `UserProfile` (on-chain) | Cuenta de uso normal. Linked al `IdentityAccount`. | Mutable |
+| `UserProfile` (on-chain)     | Cuenta de uso normal. Linked al `IdentityAccount`.      | Mutable                     |
 
 ### Por qué dos cuentas
 
@@ -114,6 +116,7 @@ Ejemplos:
 ```
 
 **DocType:**
+
 - `NID` — National ID (cédula, DNI, Aadhaar...)
 - `CPF` — Brasil
 - `CURP` — México
@@ -149,11 +152,11 @@ Programa Anchor → crea/actualiza IdentityAccount
 
 ### Roadmap de verificación
 
-| Versión | Modelo |
-|---|---|
-| V1 (hackathon) | Admin/oracle firma verificaciones |
-| V2 | Ban automático por patrón, apelación a jurado |
-| V3 | ZK proof o integración Civic/Worldcoin con volumen suficiente |
+| Versión        | Modelo                                                        |
+| -------------- | ------------------------------------------------------------- |
+| V1 (hackathon) | Admin/oracle firma verificaciones                             |
+| V2             | Ban automático por patrón, apelación a jurado                 |
+| V3             | ZK proof o integración Civic/Worldcoin con volumen suficiente |
 
 ---
 
@@ -210,32 +213,34 @@ El mínimo requerido siempre debe estar disponible para cubrir posibles slashes.
 
 ### Yield
 
-| Estrategia | APY aprox | Activo | Volatilidad |
-|---|---|---|---|
-| Kamino USDC lending | ~4-10% | USDC | Ninguna |
-| mSOL (Marinade) | ~5.95% | SOL | Expuesto a precio SOL |
-| jitoSOL (Jito) | ~6-7% | SOL | Expuesto a precio SOL |
+| Estrategia          | APY aprox | Activo | Volatilidad           |
+| ------------------- | --------- | ------ | --------------------- |
+| Kamino USDC lending | ~4-10%    | USDC   | Ninguna               |
+| mSOL (Marinade)     | ~5.95%    | SOL    | Expuesto a precio SOL |
+| jitoSOL (Jito)      | ~6-7%     | SOL    | Expuesto a precio SOL |
 
 ### Tiers de confianza por stake
 
-| Tier | Perfil | Beneficios |
-|---|---|---|
-| Sin depósito | Usuario casual | Acceso básico, fee estándar |
-| Tier 1 | Usuario con depósito mínimo | Fee reducido, badge de confianza, propiedades premium |
-| Tier 2 | Usuario con depósito alto | Fee mínimo, poder de voto en disputas, yield compartido |
+| Tier         | Perfil                      | Beneficios                                              |
+| ------------ | --------------------------- | ------------------------------------------------------- |
+| Sin depósito | Usuario casual              | Acceso básico, fee estándar                             |
+| Tier 1       | Usuario con depósito mínimo | Fee reducido, badge de confianza, propiedades premium   |
+| Tier 2       | Usuario con depósito alto   | Fee mínimo, poder de voto en disputas, yield compartido |
 
-*Los montos exactos por tier están pendientes de definir.*
+_Los montos exactos por tier están pendientes de definir._
 
 ### Tokens de reputación de Stayke
 
 Token interno de la plataforma. Difícil de conseguir, no especulativo.
 
 **Usos definidos:**
+
 - Reduce el fee de Stayke por reserva (aumenta ganancia del host)
 - Descuento para huéspedes por cantidad de reservas
 - Porcentaje adicional del yield de lending
 
 **Pendiente de definir:**
+
 - Cómo se obtienen exactamente
 - Si hay un marketplace de intercambio entre usuarios
 - Máximo de tokens en circulación
@@ -281,12 +286,12 @@ Ningún sistema puede banear de forma 100% certera. El objetivo es **encarecer l
 
 ### Slash progresivo
 
-| Evento | Consecuencia |
-|---|---|
-| 1 disputa perdida | Warning |
-| 2 disputas perdidas | Restricción temporal automática |
-| 3 disputas perdidas | Ban automático, apelación posible |
-| Infracción muy grave | Slash total + ban inmediato |
+| Evento               | Consecuencia                      |
+| -------------------- | --------------------------------- |
+| 1 disputa perdida    | Warning                           |
+| 2 disputas perdidas  | Restricción temporal automática   |
+| 3 disputas perdidas  | Ban automático, apelación posible |
+| Infracción muy grave | Slash total + ban inmediato       |
 
 El slash siempre se ejecuta primero sobre la porción en lending (más líquida), luego sobre la porción en staking si la hubiera.
 
@@ -343,13 +348,13 @@ Nivel 2 — Usuario avanzado
 
 ## Cronograma sugerido
 
-| Semana | Foco |
-|---|---|
-| 1 (6–12 abr) | Flujo de reserva en papel + contratos `IdentityAccount` y `UserProfile` |
-| 2 (13–19 abr) | `BookingAccount` + Escrow funcional en devnet |
-| 3 (20–26 abr) | Frontend mínimo con Privy + flujo navegable |
-| 4 (27 abr–3 may) | Sumsub + oracle + `DisputeAccount` básico |
-| 5 (4–11 may) | Demo, video de presentación, documentación para Colosseum |
+| Semana           | Foco                                                                    |
+| ---------------- | ----------------------------------------------------------------------- |
+| 1 (6–12 abr)     | Flujo de reserva en papel + contratos `IdentityAccount` y `UserProfile` |
+| 2 (13–19 abr)    | `BookingAccount` + Escrow funcional en devnet                           |
+| 3 (20–26 abr)    | Frontend mínimo con Privy + flujo navegable                             |
+| 4 (27 abr–3 may) | Sumsub + oracle + `DisputeAccount` básico                               |
+| 5 (4–11 may)     | Demo, video de presentación, documentación para Colosseum               |
 
 ---
 
@@ -367,8 +372,8 @@ Nivel 2 — Usuario avanzado
 
 ## Equipo
 
-| Persona | Rol |
-|---|---|
+| Persona        | Rol                      |
+| -------------- | ------------------------ |
 | Gabriel Torres | Smart contracts / Anchor |
-| José Medina | Frontend / Integraciones |
-| Raúl González | Backend / Integraciones |
+| José Medina    | Frontend / Integraciones |
+| Raúl González  | Backend / Integraciones  |

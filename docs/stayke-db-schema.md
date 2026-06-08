@@ -235,13 +235,13 @@ erDiagram
 
 Las columnas `*_pda` son **referencias**, no réplicas. El backend no duplica lógica del contrato — solo guarda la dirección del account on-chain para poder consultarlo cuando lo necesite.
 
-| Tabla | PDA referenciada |
-|---|---|
-| `users` | `identity_pda`, `profile_pda`, `reputation_pda` |
-| `user_deposits` | `kamino_vault_pda`, `staking_pda` |
-| `bookings` | `booking_pda`, `escrow_pda` |
-| `disputes` | `dispute_pda` |
-| `properties` | `content_hash_pda` |
+| Tabla           | PDA referenciada                                |
+| --------------- | ----------------------------------------------- |
+| `users`         | `identity_pda`, `profile_pda`, `reputation_pda` |
+| `user_deposits` | `kamino_vault_pda`, `staking_pda`               |
+| `bookings`      | `booking_pda`, `escrow_pda`                     |
+| `disputes`      | `dispute_pda`                                   |
+| `properties`    | `content_hash_pda`                              |
 
 ### Depósito inicial vs escrow de reserva
 

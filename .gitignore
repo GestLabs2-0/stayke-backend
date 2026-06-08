@@ -1,2 +1,19 @@
 node_modules/
 dist/
+.tmp
+.idea
+.env
+coverage/
+.npm
+.vscode
+.nyc_output
+k6-results
+.yarn
+config.development.ts
+debug.log
+.yarn
+.addresses.yaml
+.deployBlockNumbers.yaml
+global-bundle.pem
+# Local Pi runtime state
+.atl/

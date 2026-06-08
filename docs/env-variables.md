@@ -5,6 +5,7 @@ Este documento detalla las variables de entorno utilizadas en el módulo `apps/a
 ## Servidor
 
 - **`PORT`**
+
   - **Uso:** Define el puerto en el cual el servidor Express escuchará las peticiones HTTP iniciales.
   - **Obligatoria:** Sí.
   - **Valor por defecto:** `3030` (sugerido).
@@ -33,11 +34,11 @@ La API utiliza variables nativas para la conexión de TypeORM contra PostgreSQL.
 - **`DB_PASSWORD`**
   - **Uso:** La contraseña ligada al rol o usuario de base de datos.
   - **Obligatoria:** Sí.
-  - **Valor por defecto:** (Vacío/Ninguno, debe ser proveído).
-- **`DB_NAME`**
+  - **Valor por defecto:** `postgres` (entorno local con Docker).
+- **`DB_DATABASE`**
   - **Uso:** El identificador o nombre exacto de la base de datos a usar.
   - **Obligatoria:** Sí.
-  - **Valor por defecto:** (Vacío/Ninguno, debe ser proveído).
+  - **Valor por defecto:** `backoffice`.
 
 ## Privy (Autenticación In-App Wallet)
 

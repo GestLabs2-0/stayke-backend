@@ -1,9 +1,0 @@
-{
-	"extends": "@tsconfig/node24/tsconfig.json",
-	"compilerOptions": {
-		"rootDir": "./",
-		"moduleResolution": "nodenext",
-		"module": "nodenext"
-	},
-	"include": ["**/*.ts"]
-}

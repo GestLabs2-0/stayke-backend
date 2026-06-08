@@ -1,0 +1,12 @@
+dist/
+coverage/
+node_modules/
+tsconfig.json
+tsconfig.prod.json
+yarn-error.log
+.nyc_output
+.vscode
+.yarn
+.env
+.DS_Store
+.husky/
