@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, Repository } from 'typeorm';
 
@@ -14,6 +14,22 @@ export class UsersStaykeService {
 	) {}
 
 	async createNewUser(data: UserStaykeDto): Promise<User_stayke> {
+		const findUser = await this.userStaykeRepository.findOne({
+			where: { owner: data.owner },
+		});
+
+		if (findUser) {
+			throw new HttpException('User already exist', HttpStatus.CONFLICT);
+		}
+
+		const emailVerify = await this.userStaykeRepository.findOne({
+			where: { email: data.email },
+		});
+
+		if (emailVerify) {
+			throw new HttpException('This email is already registered', HttpStatus.CONFLICT);
+		}
+
 		const newUser = this.userStaykeRepository.create(
 			data as unknown as DeepPartial<User_stayke>,
 		);

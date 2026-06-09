@@ -2,7 +2,7 @@ import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
 export const userStaykeSchema = z.object({
-	owner: z.string().describe('owner public key'),
+	owner: z.string().max(44).describe('owner public key'),
 	identity: z.string().max(44).describe('identity public key'),
 	reputation: z.string().max(44).describe('reputation public key'),
 	deposited: z.string().max(78).describe('deposited money in usdc'),
