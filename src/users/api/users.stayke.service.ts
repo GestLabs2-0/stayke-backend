@@ -1,9 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, Repository } from 'typeorm';
 
 import { User_stayke } from '../entities/user.stayke.entity.js';
 import { UserStaykeDto } from '../schemas/user.stayke.schema.js';
+import { userUpdateDto } from '../schemas/user.update.schema.js';
 
 @Injectable()
 export class UsersStaykeService {
@@ -17,5 +18,18 @@ export class UsersStaykeService {
 			data as unknown as DeepPartial<User_stayke>,
 		);
 		return this.userStaykeRepository.save(newUser);
+	}
+
+	async editUser(owner: string, data: userUpdateDto) {
+		const findUser = await this.userStaykeRepository.findOne({
+			where: { owner },
+		});
+
+		if (!findUser) {
+			throw new NotFoundException('User not found');
+		}
+
+		const newData = Object.assign(findUser, data);
+		return this.userStaykeRepository.save(newData);
 	}
 }
