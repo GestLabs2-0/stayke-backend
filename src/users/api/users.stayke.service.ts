@@ -20,7 +20,12 @@ export class UsersStaykeService {
 		return this.userStaykeRepository.save(newUser);
 	}
 
-	async editUser(owner: string, data: userUpdateDto) {
+	async getUsers(): Promise<User_stayke[]> {
+		const users = await this.userStaykeRepository.find();
+		return users;
+	}
+
+	async editUser(owner: string, data: userUpdateDto): Promise<User_stayke> {
 		const findUser = await this.userStaykeRepository.findOne({
 			where: { owner },
 		});
