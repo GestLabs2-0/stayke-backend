@@ -12,14 +12,10 @@ export class UsersStaykeService {
 		private readonly userStaykeRepository: Repository<User_stayke>,
 	) {}
 
-	async create(data: UserStaykeDto): Promise<User_stayke> {
-		const user = this.userStaykeRepository.create(
+	async createNewUser(data: UserStaykeDto): Promise<User_stayke> {
+		const newUser = this.userStaykeRepository.create(
 			data as unknown as DeepPartial<User_stayke>,
 		);
-		return this.userStaykeRepository.save(user);
-	}
-
-	async findByOwner(owner: string): Promise<User_stayke | null> {
-		return this.userStaykeRepository.findOne({ where: { owner } });
+		return this.userStaykeRepository.save(newUser);
 	}
 }
