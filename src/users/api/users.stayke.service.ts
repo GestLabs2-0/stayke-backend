@@ -50,6 +50,14 @@ export class UsersStaykeService {
 			throw new NotFoundException('User not found');
 		}
 
+		const emailVerify = await this.userStaykeRepository.findOne({
+			where: { email: data.email },
+		});
+
+		if (emailVerify) {
+			throw new HttpException('This email is already registered', HttpStatus.CONFLICT);
+		}
+
 		const newData = Object.assign(findUser, data);
 		return this.userStaykeRepository.save(newData);
 	}
