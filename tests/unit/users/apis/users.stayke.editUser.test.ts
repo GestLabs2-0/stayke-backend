@@ -65,7 +65,6 @@ describe('UsersStayke - editUser', () => {
 			const result = service.editUser(owner, validData);
 			await expect(result).rejects.toThrow(HttpException);
 			await expect(result).rejects.toThrow('This email is already registered');
-
 			expect(mockRepository.findOne.mock.calls).toHaveLength(2);
 		});
 	});
