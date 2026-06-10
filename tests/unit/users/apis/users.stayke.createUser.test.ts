@@ -39,8 +39,18 @@ describe('UsersStayke - createNewUser', () => {
 			mockRepository.findOne.mockResolvedValue(null);
 			mockRepository.create.mockReturnValue(validUser as unknown as User_stayke);
 			mockRepository.save.mockResolvedValue(validUser as unknown as User_stayke);
+
 			const result = await service.createNewUser(validUser);
+
 			expect(result).toEqual(validUser);
+			expect(mockRepository.findOne.mock.calls[0][0]).toEqual({
+				where: { owner: validUser.owner },
+			});
+			expect(mockRepository.findOne.mock.calls[1][0]).toEqual({
+				where: { email: validUser.email },
+			});
+			expect(mockRepository.create.mock.calls[0][0]).toEqual(validUser);
+			expect(mockRepository.save.mock.calls[0][0]).toEqual(validUser);
 			expect(mockRepository.findOne.mock.calls).toHaveLength(2);
 			expect(mockRepository.create.mock.calls).toHaveLength(1);
 			expect(mockRepository.save.mock.calls).toHaveLength(1);
@@ -53,6 +63,9 @@ describe('UsersStayke - createNewUser', () => {
 			await expect(result).rejects.toThrow(HttpException);
 			await expect(result).rejects.toThrow('User already exist');
 
+			expect(mockRepository.findOne.mock.calls[0][0]).toEqual({
+				where: { owner: validUser.owner },
+			});
 			expect(mockRepository.findOne.mock.calls).toHaveLength(1);
 		});
 
@@ -65,6 +78,12 @@ describe('UsersStayke - createNewUser', () => {
 			await expect(result).rejects.toThrow(HttpException);
 			await expect(result).rejects.toThrow('This email is already registered');
 
+			expect(mockRepository.findOne.mock.calls[0][0]).toEqual({
+				where: { owner: validUser.owner },
+			});
+			expect(mockRepository.findOne.mock.calls[1][0]).toEqual({
+				where: { email: validUser.email },
+			});
 			expect(mockRepository.findOne.mock.calls).toHaveLength(2);
 		});
 	});
