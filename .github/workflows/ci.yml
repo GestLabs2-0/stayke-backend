@@ -1,47 +1,57 @@
-name: API CI
+name: CI
 
 on:
   push:
-    paths:
-      - 'apps/api/**'
-      - 'packages/**'
+    branches: [main, develop]
   pull_request:
+    branches: [main, develop]
 
 jobs:
-  quality-checks:
+  test:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
-
-      - name: Setup pnpm
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 24
-          cache: pnpm
+          node-version-file: .nvmrc
+
+      - name: Enable Corepack & set Yarn version
+        run: |
+          corepack enable
+          corepack prepare yarn@4.12.0 --activate
+
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-yarn-${{ hashFiles('yarn.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-yarn-
 
       - name: Install dependencies
-        run: pnpm ci
+        run: yarn install --immutable
+
+      - name: Lint code
+        run: yarn lint
+
+      - name: Create .env file
+        run: |
+          cp .env.example .env
+          cat <<EOF >> .env
+          NODE_ENV=test
+          JWT_SECRET=${{ secrets.JWT_SECRET || 'ci-test-secret' }}
+          DB_HOST=localhost
+          EOF
+
+      - name: Start Docker services
+        run: docker compose -f docker-compose.dev.yml up -d --wait --wait-timeout 60
 
       - name: Run tests
-        run: pnpm --filter api test:run
+        run: yarn test
 
-      - name: Run TypeScript type checking
-        run: pnpm --filter api type-check
-
-      - name: Run ESLint and fix
-        run: pnpm --filter api lint:fix
-
-      - name: Format with Prettier
-        run: pnpm --filter api format
-
-      - name: Check for remaining ESLint errors
-        run: pnpm --filter api lint
-
-      - name: Check for remaining formatting issues
-        run: pnpm --filter api format:check
+      - name: Stop Docker services
+        if: always()
+        run: docker compose -f docker-compose.dev.yml down -v
