@@ -1,36 +1,57 @@
-name: NestJS CI
+name: CI
 
 on:
   push:
-    branches: [main, dev, staging]
+    branches: [main, develop]
   pull_request:
-    branches: [main, dev, staging]
+    branches: [main, develop]
 
 jobs:
-  quality-checks:
+  test:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Enable Corepack
-        run: corepack enable
-
-      - name: Set up Node.js
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '24'
-          cache: 'yarn'
+          node-version-file: .nvmrc
+
+      - name: Enable Corepack & set Yarn version
+        run: |
+          corepack enable
+          corepack prepare yarn@4.12.0 --activate
+
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-yarn-${{ hashFiles('yarn.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-yarn-
 
       - name: Install dependencies
         run: yarn install --immutable
 
-      - name: Run lint fix
-        run: yarn lint:fix
-
-      - name: Run lint
+      - name: Lint code
         run: yarn lint
+
+      - name: Create .env file
+        run: |
+          cp .env.example .env
+          cat <<EOF >> .env
+          NODE_ENV=test
+          JWT_SECRET=${{ secrets.JWT_SECRET || 'ci-test-secret' }}
+          DB_HOST=localhost
+          EOF
+
+      - name: Start Docker services
+        run: docker compose -f docker-compose.dev.yml up -d --wait --wait-timeout 60
 
       - name: Run tests
         run: yarn test
+
+      - name: Stop Docker services
+        if: always()
+        run: docker compose -f docker-compose.dev.yml down -v
