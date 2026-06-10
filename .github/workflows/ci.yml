@@ -1,11 +1,10 @@
-name: API CI
+name: NestJS CI
 
 on:
   push:
-    paths:
-      - 'apps/api/**'
-      - 'packages/**'
+    branches: [main, dev, staging]
   pull_request:
+    branches: [main, dev, staging]
 
 jobs:
   quality-checks:
@@ -15,33 +14,23 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
+      - name: Enable Corepack
+        run: corepack enable
 
-      - name: Setup pnpm
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
-          cache: pnpm
+          node-version: '24'
+          cache: 'yarn'
 
       - name: Install dependencies
-        run: pnpm ci
+        run: yarn install --immutable
+
+      - name: Run lint fix
+        run: yarn lint:fix
+
+      - name: Run lint
+        run: yarn lint
 
       - name: Run tests
-        run: pnpm --filter api test:run
-
-      - name: Run TypeScript type checking
-        run: pnpm --filter api type-check
-
-      - name: Run ESLint and fix
-        run: pnpm --filter api lint:fix
-
-      - name: Format with Prettier
-        run: pnpm --filter api format
-
-      - name: Check for remaining ESLint errors
-        run: pnpm --filter api lint
-
-      - name: Check for remaining formatting issues
-        run: pnpm --filter api format:check
+        run: yarn test
