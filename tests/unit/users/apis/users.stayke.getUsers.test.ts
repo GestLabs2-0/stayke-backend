@@ -1,7 +1,7 @@
 import { Repository } from 'typeorm';
 
 import { UsersStaykeService } from '@/src/users/api/users.stayke.service.js';
-import { User_stayke } from '@/src/users/entities/user.stayke.entity.js';
+import { UsersStayke } from '@/src/users/entities/user.stayke.entity.js';
 import { createMock, Mock } from '@/tests/utils/mock.js';
 
 const mockUsers = [
@@ -39,16 +39,16 @@ const mockUsers = [
 
 describe('UsersStayke - getUsers', () => {
 	let service: UsersStaykeService;
-	let mockRepository: Mock<Repository<User_stayke>>;
+	let mockRepository: Mock<Repository<UsersStayke>>;
 
 	beforeEach(() => {
-		mockRepository = createMock<Repository<User_stayke>>();
+		mockRepository = createMock<Repository<UsersStayke>>();
 		service = new UsersStaykeService(mockRepository);
 	});
 
 	describe('getUsers', () => {
 		it('should return all users', async () => {
-			mockRepository.find.mockResolvedValue(mockUsers as unknown as User_stayke[]);
+			mockRepository.find.mockResolvedValue(mockUsers as unknown as UsersStayke[]);
 
 			const result = await service.getUsers();
 

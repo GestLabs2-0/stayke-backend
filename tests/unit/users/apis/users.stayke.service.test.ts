@@ -3,7 +3,7 @@ import { Repository } from 'typeorm';
 import { z } from 'zod';
 
 import { UsersStaykeService } from '@/src/users/api/users.stayke.service.js';
-import { User_stayke } from '@/src/users/entities/user.stayke.entity.js';
+import { UsersStayke } from '@/src/users/entities/user.stayke.entity.js';
 import { userStaykeSchema } from '@/src/users/schemas/user.stayke.schema.js';
 import { userUpdateSchema } from '@/src/users/schemas/user.update.schema.js';
 import { createMock, Mock } from '@/tests/utils/mock.js';
@@ -36,7 +36,7 @@ const validUpdateData: ValidUpdateData = {
 	email: 'jhondoe@gmail.com',
 };
 
-function makeExistingUser(): User_stayke {
+function makeExistingUser(): UsersStayke {
 	return {
 		owner,
 		identity: 'IdentityPubkey1',
@@ -51,10 +51,10 @@ function makeExistingUser(): User_stayke {
 		lastName: 'ApellidoViejo',
 		dateOfBirth: '1990-01-01',
 		email: 'viejo@email.com',
-	} as unknown as User_stayke;
+	} as unknown as UsersStayke;
 }
 
-function makeMergedUser(): User_stayke {
+function makeMergedUser(): UsersStayke {
 	return {
 		owner,
 		identity: 'IdentityPubkey1',
@@ -69,12 +69,12 @@ function makeMergedUser(): User_stayke {
 		lastName: 'Doe',
 		dateOfBirth: '1990-07-02',
 		email: 'jhondoe@gmail.com',
-	} as unknown as User_stayke;
+	} as unknown as UsersStayke;
 }
 
 const otherOwner = 'OtherOwnerPubkey';
 
-function makeOtherUser(): User_stayke {
+function makeOtherUser(): UsersStayke {
 	return {
 		owner: otherOwner,
 		identity: 'IdentityPubkey1',
@@ -89,11 +89,11 @@ function makeOtherUser(): User_stayke {
 		lastName: 'ApellidoViejo',
 		dateOfBirth: '1990-01-01',
 		email: 'jhondoe@gmail.com',
-	} as unknown as User_stayke;
+	} as unknown as UsersStayke;
 }
 
 const mockUsers = [
-	validUser as unknown as User_stayke,
+	validUser as unknown as UsersStayke,
 	{
 		owner: 'OwnerPubkey2',
 		identity: 'IdentityPubkey2',
@@ -108,27 +108,27 @@ const mockUsers = [
 		lastName: 'Gomez',
 		dateOfBirth: '1990-03-22',
 		email: 'maria@example.com',
-	} as unknown as User_stayke,
+	} as unknown as UsersStayke,
 ];
 
 describe('UsersStaykeService', () => {
 	let service: UsersStaykeService;
-	let mockRepository: Mock<Repository<User_stayke>>;
+	let mockRepository: Mock<Repository<UsersStayke>>;
 
 	beforeEach(() => {
-		mockRepository = createMock<Repository<User_stayke>>();
+		mockRepository = createMock<Repository<UsersStayke>>();
 		service = new UsersStaykeService(mockRepository);
 	});
 
 	describe('createNewUser', () => {
 		it('should create a user successfully', async () => {
 			mockRepository.findOne.mockResolvedValue(null);
-			mockRepository.create.mockReturnValue(validUser as unknown as User_stayke);
-			mockRepository.save.mockResolvedValue(validUser as unknown as User_stayke);
+			mockRepository.create.mockReturnValue(validUser as unknown as UsersStayke);
+			mockRepository.save.mockResolvedValue(validUser as unknown as UsersStayke);
 
 			const result = await service.createNewUser(validUser);
 
-			expect(result).toEqual(validUser as unknown as User_stayke);
+			expect(result).toEqual(validUser as unknown as UsersStayke);
 			expect(mockRepository.findOne.mock.calls[0][0]).toEqual({
 				where: { owner: validUser.owner },
 			});
@@ -137,7 +137,7 @@ describe('UsersStaykeService', () => {
 			});
 			expect(mockRepository.create.mock.calls[0][0]).toEqual(validUser);
 			expect(mockRepository.save.mock.calls[0][0]).toEqual(
-				validUser as unknown as User_stayke,
+				validUser as unknown as UsersStayke,
 			);
 			expect(mockRepository.findOne.mock.calls).toHaveLength(2);
 			expect(mockRepository.create.mock.calls).toHaveLength(1);
@@ -145,7 +145,7 @@ describe('UsersStaykeService', () => {
 		});
 
 		it('should throw if owner already exists', async () => {
-			mockRepository.findOne.mockResolvedValue(validUser as unknown as User_stayke);
+			mockRepository.findOne.mockResolvedValue(validUser as unknown as UsersStayke);
 
 			const result = service.createNewUser(validUser);
 			await expect(result).rejects.toThrow(HttpException);
@@ -160,7 +160,7 @@ describe('UsersStaykeService', () => {
 		it('should throw if email already exists', async () => {
 			mockRepository.findOne
 				.mockResolvedValueOnce(null)
-				.mockResolvedValueOnce(validUser as unknown as User_stayke);
+				.mockResolvedValueOnce(validUser as unknown as UsersStayke);
 
 			const result = service.createNewUser(validUser);
 			await expect(result).rejects.toThrow(HttpException);
@@ -282,7 +282,7 @@ describe('UsersStaykeService', () => {
 				lastName: 'Change',
 				dateOfBirth: '1992-05-10',
 				email: 'viejo@email.com',
-			} as unknown as User_stayke;
+			} as unknown as UsersStayke;
 
 			mockRepository.findOne.mockResolvedValueOnce(existingUser);
 			mockRepository.save.mockResolvedValue(expected);

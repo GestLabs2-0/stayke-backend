@@ -3,7 +3,7 @@ import { Repository } from 'typeorm';
 import { z } from 'zod';
 
 import { UsersStaykeService } from '@/src/users/api/users.stayke.service.js';
-import { User_stayke } from '@/src/users/entities/user.stayke.entity.js';
+import { UsersStayke } from '@/src/users/entities/user.stayke.entity.js';
 import { userUpdateSchema } from '@/src/users/schemas/user.update.schema.js';
 import { createMock, Mock } from '@/tests/utils/mock.js';
 
@@ -19,7 +19,7 @@ const validData: ValidData = {
 	email: 'jhondoe@gmail.com',
 };
 
-function makeExistingUser(): User_stayke {
+function makeExistingUser(): UsersStayke {
 	return {
 		owner,
 		identity: 'IdentityPubkey1',
@@ -34,10 +34,10 @@ function makeExistingUser(): User_stayke {
 		lastName: 'ApellidoViejo',
 		dateOfBirth: '1990-01-01',
 		email: 'viejo@email.com',
-	} as unknown as User_stayke;
+	} as unknown as UsersStayke;
 }
 
-function makeMergedUser(): User_stayke {
+function makeMergedUser(): UsersStayke {
 	return {
 		owner,
 		identity: 'IdentityPubkey1',
@@ -52,10 +52,10 @@ function makeMergedUser(): User_stayke {
 		lastName: 'Doe',
 		dateOfBirth: '1990-07-02',
 		email: 'jhondoe@gmail.com',
-	} as unknown as User_stayke;
+	} as unknown as UsersStayke;
 }
 
-function makeOtherUser(): User_stayke {
+function makeOtherUser(): UsersStayke {
 	return {
 		owner: otherOwner,
 		identity: 'IdentityPubkey1',
@@ -70,15 +70,15 @@ function makeOtherUser(): User_stayke {
 		lastName: 'ApellidoViejo',
 		dateOfBirth: '1990-01-01',
 		email: 'jhondoe@gmail.com',
-	} as unknown as User_stayke;
+	} as unknown as UsersStayke;
 }
 
 describe('UsersStayke - editUser', () => {
 	let service: UsersStaykeService;
-	let mockRepository: Mock<Repository<User_stayke>>;
+	let mockRepository: Mock<Repository<UsersStayke>>;
 
 	beforeEach(() => {
-		mockRepository = createMock<Repository<User_stayke>>();
+		mockRepository = createMock<Repository<UsersStayke>>();
 		service = new UsersStaykeService(mockRepository);
 	});
 
@@ -168,7 +168,7 @@ describe('UsersStayke - editUser', () => {
 				lastName: 'Change',
 				dateOfBirth: '1992-05-10',
 				email: 'viejo@email.com',
-			} as unknown as User_stayke;
+			} as unknown as UsersStayke;
 
 			mockRepository.findOne.mockResolvedValueOnce(existingUser);
 			mockRepository.save.mockResolvedValue(expected);

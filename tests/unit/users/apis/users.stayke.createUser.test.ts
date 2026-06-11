@@ -3,7 +3,7 @@ import { Repository } from 'typeorm';
 import { z } from 'zod';
 
 import { UsersStaykeService } from '@/src/users/api/users.stayke.service.js';
-import { User_stayke } from '@/src/users/entities/user.stayke.entity.js';
+import { UsersStayke } from '@/src/users/entities/user.stayke.entity.js';
 import { userStaykeSchema } from '@/src/users/schemas/user.stayke.schema.js';
 import { createMock, Mock } from '@/tests/utils/mock.js';
 
@@ -27,18 +27,18 @@ const validUser: ValidUser = {
 
 describe('UsersStayke - createNewUser', () => {
 	let service: UsersStaykeService;
-	let mockRepository: Mock<Repository<User_stayke>>;
+	let mockRepository: Mock<Repository<UsersStayke>>;
 
 	beforeEach(() => {
-		mockRepository = createMock<Repository<User_stayke>>();
+		mockRepository = createMock<Repository<UsersStayke>>();
 		service = new UsersStaykeService(mockRepository);
 	});
 
 	describe('createNewUser', () => {
 		it('should create a user sucsessfully', async () => {
 			mockRepository.findOne.mockResolvedValue(null);
-			mockRepository.create.mockReturnValue(validUser as unknown as User_stayke);
-			mockRepository.save.mockResolvedValue(validUser as unknown as User_stayke);
+			mockRepository.create.mockReturnValue(validUser as unknown as UsersStayke);
+			mockRepository.save.mockResolvedValue(validUser as unknown as UsersStayke);
 
 			const result = await service.createNewUser(validUser);
 
@@ -57,7 +57,7 @@ describe('UsersStayke - createNewUser', () => {
 		});
 
 		it('should throw if owner already exists', async () => {
-			mockRepository.findOne.mockResolvedValue(validUser as unknown as User_stayke);
+			mockRepository.findOne.mockResolvedValue(validUser as unknown as UsersStayke);
 
 			const result = service.createNewUser(validUser);
 			await expect(result).rejects.toThrow(HttpException);
@@ -72,7 +72,7 @@ describe('UsersStayke - createNewUser', () => {
 		it('should throw if email already exists', async () => {
 			mockRepository.findOne
 				.mockResolvedValueOnce(null)
-				.mockResolvedValueOnce(validUser as unknown as User_stayke);
+				.mockResolvedValueOnce(validUser as unknown as UsersStayke);
 
 			const result = service.createNewUser(validUser);
 			await expect(result).rejects.toThrow(HttpException);

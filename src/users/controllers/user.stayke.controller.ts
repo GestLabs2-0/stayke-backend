@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
 import { UsersStaykeService } from '../api/users.stayke.service.js';
-import { User_stayke } from '../entities/user.stayke.entity.js';
+import { UsersStayke } from '../entities/user.stayke.entity.js';
 import { UserStaykeDto } from '../schemas/user.stayke.schema.js';
 import { userUpdateDto } from '../schemas/user.update.schema.js';
 
@@ -12,13 +12,13 @@ export class UserStaykeController {
 	constructor(private readonly usersStaykeService: UsersStaykeService) {}
 
 	@Get('users')
-	async getUsers(): Promise<User_stayke[]> {
+	async getUsers(): Promise<UsersStayke[]> {
 		const users = await this.usersStaykeService.getUsers();
 		return users;
 	}
 
 	@Post('create')
-	async createUser(@Body() data: UserStaykeDto): Promise<User_stayke> {
+	async createUser(@Body() data: UserStaykeDto): Promise<UsersStayke> {
 		const newUser = await this.usersStaykeService.createNewUser(data);
 		return newUser;
 	}

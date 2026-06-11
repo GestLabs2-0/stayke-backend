@@ -2,18 +2,18 @@ import { HttpException, HttpStatus, Injectable, NotFoundException } from '@nestj
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, Repository } from 'typeorm';
 
-import { User_stayke } from '../entities/user.stayke.entity.js';
+import { UsersStayke } from '../entities/user.stayke.entity.js';
 import { UserStaykeDto } from '../schemas/user.stayke.schema.js';
 import { userUpdateDto } from '../schemas/user.update.schema.js';
 
 @Injectable()
 export class UsersStaykeService {
 	constructor(
-		@InjectRepository(User_stayke)
-		private readonly userStaykeRepository: Repository<User_stayke>,
+		@InjectRepository(UsersStayke)
+		private readonly userStaykeRepository: Repository<UsersStayke>,
 	) {}
 
-	async createNewUser(data: UserStaykeDto): Promise<User_stayke> {
+	async createNewUser(data: UserStaykeDto): Promise<UsersStayke> {
 		const findUser = await this.userStaykeRepository.findOne({
 			where: { owner: data.owner },
 		});
@@ -31,17 +31,17 @@ export class UsersStaykeService {
 		}
 
 		const newUser = this.userStaykeRepository.create(
-			data as unknown as DeepPartial<User_stayke>,
+			data as unknown as DeepPartial<UsersStayke>,
 		);
 		return this.userStaykeRepository.save(newUser);
 	}
 
-	async getUsers(): Promise<User_stayke[]> {
+	async getUsers(): Promise<UsersStayke[]> {
 		const users = await this.userStaykeRepository.find();
 		return users;
 	}
 
-	async editUser(owner: string, data: userUpdateDto): Promise<User_stayke> {
+	async editUser(owner: string, data: userUpdateDto): Promise<UsersStayke> {
 		const findUser = await this.userStaykeRepository.findOne({
 			where: { owner },
 		});
