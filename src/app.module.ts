@@ -3,12 +3,11 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ZodValidationPipe } from 'nestjs-zod';
-
-import { AuthModule } from '@/src/auth/auth.module.js';
-import { HealthModule } from '@/src/health/health.module.js';
 import { buildTypeOrmOptionsFromConfig } from '@/shared/database/databaseOptions.js';
 import { RequestLoggerInterceptor } from '@/shared/interceptors/requestLogger.interceptor.js';
 import { LoggerModule } from '@/shared/logger/logger.module.js';
+import { AuthModule } from '@/src/auth/auth.module.js';
+import { HealthModule } from '@/src/health/health.module.js';
 
 @Module({
 	imports: [

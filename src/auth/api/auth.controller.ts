@@ -18,10 +18,9 @@ import {
 	ApiTags,
 	ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
-
-import { User } from '@/src/users/entities/user.entity.js';
 import { ApiStandardErrors } from '@/shared/swagger/decorators/apiStandardErrors.decorator.js';
 import { ValidationErrorDto } from '@/shared/swagger/schemas/errorResponses.schema.js';
+import { User } from '@/src/users/entities/user.entity.js';
 import { CurrentUser } from '../decorators/currentUser.decorator.js';
 import { JwtAuthGuard } from '../guards/jwtAuth.guard.js';
 import {
