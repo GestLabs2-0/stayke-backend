@@ -19,7 +19,7 @@ import { UsersStaykeService } from '../api/users.stayke.service.js';
 import { UserStaykeDto } from '../schemas/user.stayke.schema.js';
 
 @ApiTags('Stayke Users')
-@Controller('stayke-users')
+@Controller('users')
 export class UserStaykeController {
 	constructor(private readonly usersStaykeService: UsersStaykeService) {}
 
