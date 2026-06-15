@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DeepPartial, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 
 import { User_stayke } from '../entities/user.stayke.entity.js';
-import { UserStaykeDto } from '../schemas/user.stayke.schema.js';
+import { CreateUserDto } from '../schemas/user.stayke.schema.js';
 
 @Injectable()
 export class UsersStaykeService {
@@ -12,10 +12,8 @@ export class UsersStaykeService {
 		private readonly userStaykeRepository: Repository<User_stayke>,
 	) {}
 
-	async createNewUser(data: UserStaykeDto): Promise<User_stayke> {
-		const newUser = this.userStaykeRepository.create(
-			data as unknown as DeepPartial<User_stayke>,
-		);
+	async createNewUser(data: CreateUserDto): Promise<User_stayke> {
+		const newUser = this.userStaykeRepository.create(data);
 		return this.userStaykeRepository.save(newUser);
 	}
 }

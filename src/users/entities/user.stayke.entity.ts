@@ -22,7 +22,7 @@ export class User_stayke extends BaseEntity {
 	@Column({ type: 'varchar', length: 44, unique: true })
 	reputation!: string;
 
-	@Column({ type: 'varchar', length: 78 })
+	@Column({ type: 'varchar', length: 78, default: '0' })
 	deposited!: string;
 
 	@Column({ type: 'varchar', length: 78, nullable: true })
