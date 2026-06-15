@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { address } from '@solana/kit';
 import { Repository } from 'typeorm';
 
 import { User_stayke } from '../entities/user.stayke.entity.js';
@@ -18,7 +19,12 @@ export class UsersStaykeService {
 		return this.userStaykeRepository.save(newUser);
 	}
 
-	async editUser(owner: string, data: userUpdateDto) {
+	async editUser(owner: string, data: userUpdateDto): Promise<User_stayke> {
+		try {
+			address(owner);
+		} catch {
+			throw new BadRequestException('Invalid Solana Address');
+		}
 		const findUser = await this.userStaykeRepository.findOne({
 			where: { owner },
 		});

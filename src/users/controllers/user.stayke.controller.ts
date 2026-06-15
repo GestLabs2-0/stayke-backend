@@ -24,8 +24,14 @@ export class UserStaykeController {
 	}
 
 	@Put('edit/:owner')
+	@ApiOkResponse({ type: CreateUserResponseDto })
+	@ApiUnprocessableEntityResponse({ type: ValidationErrorDto })
 	async updateUser(@Param('owner') owner: string, @Body() data: userUpdateDto) {
 		const editUser = await this.usersStaykeService.editUser(owner, data);
-		return editUser;
+		return {
+			status: true,
+			data: editUser,
+			message: 'User Updated',
+		};
 	}
 }
