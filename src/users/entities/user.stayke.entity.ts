@@ -1,9 +1,20 @@
-import { BaseEntity, Column, Entity, PrimaryColumn } from 'typeorm';
+import { BaseEntity, Check, Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity('stayke_users')
+@Check(`CHAR_LENGTH(owner) >= 32`)
+@Check(`CHAR_LENGTH(user_profile) >= 32`)
+@Check(`CHAR_LENGTH(identity) >= 32`)
+@Check(`CHAR_LENGTH(reputation) >= 32`)
+@Check(`CHAR_LENGTH(active_stay) >= 32`)
 export class User_stayke extends BaseEntity {
-	@PrimaryColumn({ type: 'varchar', length: 44 })
+	@PrimaryGeneratedColumn('increment')
+	id!: number;
+
+	@Column({ type: 'varchar', length: 44, unique: true })
 	owner!: string;
+
+	@Column({ type: 'varchar', length: 44, unique: true })
+	user_profile!: string;
 
 	@Column({ type: 'varchar', length: 44, unique: true })
 	identity!: string;
@@ -11,7 +22,7 @@ export class User_stayke extends BaseEntity {
 	@Column({ type: 'varchar', length: 44, unique: true })
 	reputation!: string;
 
-	@Column({ type: 'varchar', length: 78 })
+	@Column({ type: 'varchar', length: 78, default: '0' })
 	deposited!: string;
 
 	@Column({ type: 'varchar', length: 78, nullable: true })
@@ -36,8 +47,8 @@ export class User_stayke extends BaseEntity {
 	lastName!: string;
 
 	@Column({ type: 'date' })
-	dateOfBirth!: string;
+	dateOfBirth!: Date;
 
-	@Column({ type: 'varchar', length: 45 })
+	@Column({ type: 'varchar' })
 	email!: string;
 }
