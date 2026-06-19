@@ -48,6 +48,6 @@ export class User_stayke extends BaseEntity {
 	@Column({ type: 'date' })
 	dateOfBirth!: Date;
 
-	@Column({ type: 'varchar' })
-	email!: string;
+	@Column({ type: 'varchar', nullable: true })
+	email?: string;
 }

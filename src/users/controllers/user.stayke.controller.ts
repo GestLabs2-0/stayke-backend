@@ -14,7 +14,12 @@ export class UserStaykeController {
 	@ApiOkResponse({ type: CreateUserResponseDto })
 	@ApiUnprocessableEntityResponse({ type: ValidationErrorDto })
 	async createUser(@Body() data: CreateUserDto) {
-		const newUser = await this.usersStaykeService.createNewUser(data);
+		const { email, ...destructuredData } = data;
+
+		const newUser = await this.usersStaykeService.createNewUser({
+			...destructuredData,
+			...(email ? { email } : {}),
+		});
 		return {
 			status: true,
 			data: newUser,
