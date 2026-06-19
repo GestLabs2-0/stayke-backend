@@ -13,17 +13,11 @@ export class UserRepo implements ForUsersRepo {
 		private readonly repo: Repository<UsersStayke>,
 	) {}
 
-	async findByOwner(owner: string): Promise<User | null> {
-		const user = await this.repo.findOne({
-			where: { owner },
-		});
-		return user;
-	}
-
-	async findByEmail(email: string): Promise<User | null> {
-		const user = await this.repo.findOne({
-			where: { email },
-		});
+	async findBy(criteria: Record<string, string>): Promise<User | null> {
+		const where = Object.entries(criteria).map(([key, value]) => ({
+			[key]: value,
+		}));
+		const user = await this.repo.findOne({ where });
 		return user;
 	}
 
@@ -32,18 +26,21 @@ export class UserRepo implements ForUsersRepo {
 		return data;
 	}
 
-	async save(user: User | CreateUserDto): Promise<User> {
+	async saveEditUser(user: User): Promise<User> {
 		const entity = new UsersStayke();
-		entity.owner = user.owner;
-		entity.name = user.name;
-		entity.lastName = user.lastName;
-		entity.dateOfBirth = user.dateOfBirth;
-		entity.email = (user as User).email ?? '';
-		entity.identity = (user as User).identity ?? '';
-		entity.reputation = (user as User).reputation ?? '';
-		entity.deposited = (user as User).deposited ?? '0';
-
+		Object.assign(entity, user);
 		const saved = await this.repo.save(entity);
+		return saved;
+	}
+
+	async save(user: CreateUserDto): Promise<User> {
+		const newUser = {
+			...user,
+			identity: '',
+			reputation: '',
+			deposited: '',
+		};
+		const saved = await this.repo.save(newUser);
 		return saved;
 	}
 }

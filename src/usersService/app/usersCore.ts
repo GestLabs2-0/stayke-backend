@@ -1,3 +1,4 @@
+import { address } from '@solana/kit';
 import type { ForUsersRepo } from '../ports/drivens/ForUsersRepo.js';
 import type { ForManagingUsers } from '../ports/drivers/ForManagingUsers.js';
 import type { CreateUserDto } from './schemas/CreateUser.js';
@@ -8,13 +9,22 @@ export class UsersCore implements ForManagingUsers {
 	constructor(private readonly repo: ForUsersRepo) {}
 
 	async createNewUser(data: CreateUserDto): Promise<User | null> {
-		const exist = await this.repo.findByOwner(data.owner);
-		if (exist) {
-			throw new Error('User Already Exists');
+		try {
+			address(data.owner);
+		} catch {
+			throw new Error('Invalid owner address');
 		}
-		const mail = await this.repo.findByEmail(data.email);
-		if (mail) {
-			throw new Error('Email Already Exist');
+
+		const verify = await this.repo.findBy({
+			owner: data.owner,
+			email: data.email,
+		});
+
+		if (verify) {
+			if (verify.email === data.email) {
+				throw new Error('Email Already Exist');
+			}
+			throw new Error('User Already Exist');
 		}
 
 		return this.repo.save(data);
@@ -25,21 +35,26 @@ export class UsersCore implements ForManagingUsers {
 	}
 
 	async editUser(owner: string, data: EditUserDto): Promise<User | null> {
-		const findUser = await this.repo.findByOwner(owner);
+		try {
+			address(owner);
+		} catch {
+			throw new Error('Invalid owner address');
+		}
+
+		const findUser = await this.repo.findBy({ owner });
 
 		if (!findUser) {
 			throw new Error('User not found');
 		}
 
 		if (data.email) {
-			const emailVerify = await this.repo.findByEmail(data.email);
-
-			if (emailVerify) {
+			const emailUser = await this.repo.findBy({ email: data.email });
+			if (emailUser) {
 				throw new Error('This email is already registered');
 			}
 		}
 
 		const newData = Object.assign(findUser, data);
-		return this.repo.save(newData);
+		return this.repo.saveEditUser(newData);
 	}
 }

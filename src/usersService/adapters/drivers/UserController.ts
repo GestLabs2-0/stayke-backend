@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Inject, Param, Post, Put } from '@nestjs/common';
-import { ForManagingUsers } from '../../ports/drivers/ForManagingUsers.js';
+import type { ForManagingUsers } from '../../ports/drivers/ForManagingUsers.js';
 import { FOR_MANAGING_USERS } from '../../tokens.js';
 import { CreateUserDto, EditUserDto } from './user.dtos.js';
 

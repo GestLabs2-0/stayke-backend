@@ -12,7 +12,7 @@ export const UserSchema = z.object({
 	active_stay: z.string().max(44).nullable(),
 	name: z.string().max(30),
 	lastName: z.string().max(30),
-	dateOfBirth: z.string(),
+	dateOfBirth: z.string().date(),
 	email: z.email().optional(),
 });
 

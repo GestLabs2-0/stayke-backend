@@ -1,5 +1,5 @@
 {
-	"$schema": "https://biomejs.dev/schemas/2.4.16/schema.json",
+	"$schema": "https://biomejs.dev/schemas/2.5.0/schema.json",
 	"vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
 	"files": { "includes": ["**", "!!**/dist"] },
 	"formatter": {
@@ -33,7 +33,7 @@
 	"linter": {
 		"enabled": true,
 		"rules": {
-			"recommended": false,
+			"preset": "none",
 			"complexity": {
 				"noAdjacentSpacesInRegex": "error",
 				"noArguments": "error",
@@ -53,7 +53,8 @@
 				"useFlatMap": "error",
 				"useIndexOf": "error",
 				"useLiteralKeys": "error",
-				"useOptionalChain": "error"
+				"useOptionalChain": "error",
+				"useArrayFind": "error"
 			},
 			"correctness": {
 				"noConstAssign": "error",
@@ -84,26 +85,19 @@
 			},
 			"nursery": {
 				"noBaseToString": "error",
-				"noDuplicateEnumValues": "error",
 				"noFloatingPromises": "error",
-				"noForIn": "error",
 				"noImpliedEval": "error",
 				"noMisusedPromises": "error",
-				"noUnnecessaryConditions": "error",
 				"noUnnecessaryTemplateExpression": "error",
 				"noUnsafePlusOperands": "error",
 				"useArraySome": "error",
-				"useConsistentEnumValueType": "error",
 				"useDomNodeTextContent": "error",
 				"useDomQuerySelector": "error",
-				"useFind": "error",
-				"useGlobalThis": "error",
 				"useMathMinMax": "error",
 				"useNullishCoalescing": "error",
 				"useReduceTypeParameter": "error",
 				"useRegexpExec": "error",
 				"useRegexpTest": "error",
-				"useSpread": "error",
 				"useStringStartsEndsWith": "error"
 			},
 			"style": {
@@ -137,7 +131,10 @@
 				"useThrowNewError": "error",
 				"useThrowOnlyError": "error",
 				"useTrimStartEnd": "error",
-				"useUnifiedTypeSignatures": "error"
+				"useUnifiedTypeSignatures": "error",
+				"useConsistentEnumValueType": "error",
+				"useGlobalThis": "error",
+				"useSpreadOverApply": "error"
 			},
 			"suspicious": {
 				"noAssignInExpressions": "error",
@@ -187,7 +184,9 @@
 				"useGetterReturn": "error",
 				"useIsArray": "error",
 				"useNamespaceKeyword": "error",
-				"useNumberToFixedDigitsArgument": "error"
+				"useNumberToFixedDigitsArgument": "error",
+				"noDuplicateEnumValues": "error",
+				"noForIn": "error"
 			}
 		},
 		"includes": [
@@ -254,20 +253,19 @@
 			"javascript": { "globals": [] },
 			"linter": {
 				"rules": {
-					"complexity": { "useLiteralKeys": "off", "useOptionalChain": "off" },
+					"complexity": {
+						"useLiteralKeys": "off",
+						"useOptionalChain": "off",
+						"useArrayFind": "off"
+					},
 					"nursery": {
 						"noBaseToString": "off",
 						"noFloatingPromises": "off",
-						"noForIn": "off",
 						"noImpliedEval": "off",
 						"noMisusedPromises": "off",
-						"noUnnecessaryConditions": "off",
 						"noUnnecessaryTemplateExpression": "off",
 						"noUnsafePlusOperands": "off",
-						"useArraySortCompare": "off",
-						"useConsistentEnumValueType": "off",
 						"useExhaustiveSwitchCases": "off",
-						"useFind": "off",
 						"useNullishCoalescing": "off",
 						"useReduceTypeParameter": "off",
 						"useRegexpExec": "off",
@@ -280,9 +278,15 @@
 							"options": { "strictCase": false, "requireAscii": false }
 						},
 						"useReadonlyClassProperties": "off",
-						"useThrowOnlyError": "off"
+						"useThrowOnlyError": "off",
+						"useConsistentEnumValueType": "off"
 					},
-					"suspicious": { "noDeprecatedImports": "off", "useAwait": "off" }
+					"suspicious": {
+						"noDeprecatedImports": "off",
+						"useAwait": "off",
+						"noForIn": "off",
+						"useArraySortCompare": "off"
+					}
 				}
 			}
 		},

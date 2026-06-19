@@ -2,8 +2,11 @@ import { UsersCore } from '@/src/usersService/app/usersCore.js';
 import { ForUsersRepo } from '@/src/usersService/ports/drivens/ForUsersRepo.js';
 import { createMock, Mock } from '@/tests/utils/mock.js';
 
+const OWNER_A = '9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm';
+const OWNER_B = 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa';
+
 const createUserData = {
-	owner: 'TestOwnerPubkey1',
+	owner: OWNER_A,
 	name: 'Juan',
 	lastName: 'Perez',
 	dateOfBirth: '1995-06-15',
@@ -11,7 +14,7 @@ const createUserData = {
 };
 
 const validUser = {
-	owner: 'TestOwnerPubkey1',
+	owner: OWNER_A,
 	identity: '',
 	reputation: '',
 	deposited: '0',
@@ -37,54 +40,38 @@ describe('UsersCore', () => {
 
 	describe('createNewUser', () => {
 		it('should create a user successfully', async () => {
-			mockRepo.findByOwner.mockResolvedValue(null);
-			mockRepo.findByEmail.mockResolvedValue(null);
-			mockRepo.save.mockResolvedValue({
-				owner: 'TestOwnerPubkey1',
-				identity: '',
-				reputation: '',
-				deposited: '0',
-				lending: null,
-				staked: null,
-				is_verified: false,
-				listings: null,
-				active_stay: null,
-				name: 'Juan',
-				lastName: 'Perez',
-				dateOfBirth: '1995-06-15',
-				email: 'juan@example.com',
-			});
+			mockRepo.findBy.mockResolvedValue(null);
+			mockRepo.save.mockResolvedValue(validUser);
 
 			const result = await core.createNewUser(createUserData);
 
 			expect(result).toMatchObject(createUserData);
-			expect(mockRepo.findByOwner).toHaveBeenCalledWith('TestOwnerPubkey1');
-			expect(mockRepo.findByEmail).toHaveBeenCalledWith('juan@example.com');
+			expect(mockRepo.findBy).toHaveBeenCalledWith({
+				owner: OWNER_A,
+				email: 'juan@example.com',
+			});
 			expect(mockRepo.save).toHaveBeenCalledWith(createUserData);
 		});
 
 		it('should throw if owner already exists', async () => {
-			mockRepo.findByOwner.mockResolvedValue(validUser);
+			const userWithSameOwner = { ...validUser, email: 'otro@email.com' };
+			mockRepo.findBy.mockResolvedValue(userWithSameOwner);
 
 			await expect(core.createNewUser(createUserData)).rejects.toThrow(
-				'User Already Exists',
+				'User Already Exist',
 			);
 
-			expect(mockRepo.findByOwner).toHaveBeenCalledWith('TestOwnerPubkey1');
-			expect(mockRepo.findByEmail).not.toHaveBeenCalled();
 			expect(mockRepo.save).not.toHaveBeenCalled();
 		});
 
 		it('should throw if email already exists', async () => {
-			mockRepo.findByOwner.mockResolvedValue(null);
-			mockRepo.findByEmail.mockResolvedValue(validUser);
+			const userWithSameEmail = { ...validUser, owner: OWNER_B };
+			mockRepo.findBy.mockResolvedValue(userWithSameEmail);
 
 			await expect(core.createNewUser(createUserData)).rejects.toThrow(
 				'Email Already Exist',
 			);
 
-			expect(mockRepo.findByOwner).toHaveBeenCalledWith('TestOwnerPubkey1');
-			expect(mockRepo.findByEmail).toHaveBeenCalledWith('juan@example.com');
 			expect(mockRepo.save).not.toHaveBeenCalled();
 		});
 	});
@@ -103,55 +90,55 @@ describe('UsersCore', () => {
 			const editData = { name: 'Pedro' };
 			const mergedUser = { ...validUser, ...editData };
 
-			mockRepo.findByOwner.mockResolvedValue(validUser);
-			mockRepo.save.mockResolvedValue(mergedUser);
+			mockRepo.findBy.mockResolvedValue(validUser);
+			mockRepo.saveEditUser.mockResolvedValue(mergedUser);
 
 			const result = await core.editUser(validUser.owner, editData);
 
 			expect(result).toMatchObject(mergedUser);
-			expect(mockRepo.findByOwner).toHaveBeenCalledWith(validUser.owner);
-			expect(mockRepo.save).toHaveBeenCalled();
+			expect(mockRepo.findBy).toHaveBeenCalledWith({ owner: validUser.owner });
+			expect(mockRepo.saveEditUser).toHaveBeenCalled();
 		});
 
 		it('should throw if user not found', async () => {
-			mockRepo.findByOwner.mockResolvedValue(null);
+			mockRepo.findBy.mockResolvedValue(null);
 
-			await expect(core.editUser('unknownOwner', { name: 'test' })).rejects.toThrow(
+			await expect(core.editUser(OWNER_B, { name: 'test' })).rejects.toThrow(
 				'User not found',
 			);
 
-			expect(mockRepo.findByOwner).toHaveBeenCalledWith('unknownOwner');
-			expect(mockRepo.save).not.toHaveBeenCalled();
+			expect(mockRepo.findBy).toHaveBeenCalledWith({ owner: OWNER_B });
+			expect(mockRepo.saveEditUser).not.toHaveBeenCalled();
 		});
 
 		it('should throw if email already exists during edit', async () => {
 			const editData = { email: 'nuevo@email.com' };
+			const otherUser = { ...validUser, owner: OWNER_B, email: 'nuevo@email.com' };
 
-			mockRepo.findByOwner.mockResolvedValue(validUser);
-			mockRepo.findByEmail.mockResolvedValue(validUser);
+			mockRepo.findBy.mockResolvedValueOnce(validUser);
+			mockRepo.findBy.mockResolvedValueOnce(otherUser);
 
 			await expect(core.editUser(validUser.owner, editData)).rejects.toThrow(
 				'This email is already registered',
 			);
 
-			expect(mockRepo.findByOwner).toHaveBeenCalledWith(validUser.owner);
-			expect(mockRepo.findByEmail).toHaveBeenCalledWith('nuevo@email.com');
-			expect(mockRepo.save).not.toHaveBeenCalled();
+			expect(mockRepo.findBy).toHaveBeenNthCalledWith(1, { owner: validUser.owner });
+			expect(mockRepo.findBy).toHaveBeenNthCalledWith(2, { email: 'nuevo@email.com' });
+			expect(mockRepo.saveEditUser).not.toHaveBeenCalled();
 		});
 
 		it('should save when editing without changing email', async () => {
 			const editData = { name: 'SoloNombre', lastName: 'Cambio' };
 			const mergedUser = { ...validUser, ...editData };
 
-			mockRepo.findByOwner.mockResolvedValue(validUser);
-			mockRepo.save.mockResolvedValue(mergedUser);
+			mockRepo.findBy.mockResolvedValue(validUser);
+			mockRepo.saveEditUser.mockResolvedValue(mergedUser);
 
 			const result = await core.editUser(validUser.owner, editData);
 
 			expect(result).toMatchObject(mergedUser);
-			expect(mockRepo.findByOwner).toHaveBeenCalledWith(validUser.owner);
-			expect(mockRepo.findByEmail).not.toHaveBeenCalled();
-			expect(mockRepo.save).toHaveBeenCalled();
+			expect(mockRepo.findBy).toHaveBeenCalledWith({ owner: validUser.owner });
+			expect(mockRepo.saveEditUser).toHaveBeenCalled();
 		});
 	});
 });
