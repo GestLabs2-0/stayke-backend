@@ -1,4 +1,6 @@
-import { BaseEntity, Check, Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Check, Column, Entity } from 'typeorm';
+
+import { BaseEntity } from '@/src/shared/entities/base.entity.js';
 
 @Entity('stayke_users')
 @Check(`CHAR_LENGTH(owner) >= 32`)
@@ -7,9 +9,6 @@ import { BaseEntity, Check, Column, Entity, PrimaryGeneratedColumn } from 'typeo
 @Check(`CHAR_LENGTH(reputation) >= 32`)
 @Check(`CHAR_LENGTH(active_stay) >= 32`)
 export class User_stayke extends BaseEntity {
-	@PrimaryGeneratedColumn('increment')
-	id!: number;
-
 	@Column({ type: 'varchar', length: 44, unique: true })
 	owner!: string;
 

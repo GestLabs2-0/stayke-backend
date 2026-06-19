@@ -9,6 +9,7 @@ import { HealthModule } from '@/src/health/health.module.js';
 import { buildTypeOrmOptionsFromConfig } from '@/shared/database/databaseOptions.js';
 import { RequestLoggerInterceptor } from '@/shared/interceptors/requestLogger.interceptor.js';
 import { LoggerModule } from '@/shared/logger/logger.module.js';
+import { UsersStaykeModule } from './users/users.stayke.module.js';
 
 @Module({
 	imports: [
@@ -20,6 +21,7 @@ import { LoggerModule } from '@/shared/logger/logger.module.js';
 		LoggerModule,
 		HealthModule,
 		AuthModule,
+		UsersStaykeModule,
 	],
 	providers: [
 		{ provide: APP_PIPE, useClass: ZodValidationPipe },
