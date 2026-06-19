@@ -1,11 +1,11 @@
-import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
-import { CreateUserDto } from '../../app/schemas/CreateUser.js';
-import { EditUserDto } from '../../app/schemas/EditUser.js';
+import { Body, Controller, Get, Inject, Param, Post, Put } from '@nestjs/common';
 import { ForManagingUsers } from '../../ports/drivers/ForManagingUsers.js';
+import { FOR_MANAGING_USERS } from '../../tokens.js';
+import { CreateUserDto, EditUserDto } from './user.dtos.js';
 
 @Controller('Users')
 export class UserController {
-	constructor(private readonly usersCore: ForManagingUsers) {}
+	constructor(@Inject(FOR_MANAGING_USERS) private readonly usersCore: ForManagingUsers) {}
 
 	@Post()
 	async createUser(@Body() data: CreateUserDto) {

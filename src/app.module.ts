@@ -8,6 +8,7 @@ import { RequestLoggerInterceptor } from '@/shared/interceptors/requestLogger.in
 import { LoggerModule } from '@/shared/logger/logger.module.js';
 import { AuthModule } from '@/src/auth/auth.module.js';
 import { HealthModule } from '@/src/health/health.module.js';
+import { UsersModule } from './usersService/usersModule.js';
 
 @Module({
 	imports: [
@@ -19,6 +20,7 @@ import { HealthModule } from '@/src/health/health.module.js';
 		LoggerModule,
 		HealthModule,
 		AuthModule,
+		UsersModule,
 	],
 	providers: [
 		{ provide: APP_PIPE, useClass: ZodValidationPipe },

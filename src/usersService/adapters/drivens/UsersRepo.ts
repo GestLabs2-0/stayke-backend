@@ -38,7 +38,7 @@ export class UserRepo implements ForUsersRepo {
 		entity.name = user.name;
 		entity.lastName = user.lastName;
 		entity.dateOfBirth = user.dateOfBirth;
-		entity.email = user.email;
+		entity.email = (user as User).email ?? '';
 		entity.identity = (user as User).identity ?? '';
 		entity.reputation = (user as User).reputation ?? '';
 		entity.deposited = (user as User).deposited ?? '0';

@@ -1,7 +1,11 @@
-export interface CreateUserDto {
-	owner: string;
-	name: string;
-	lastName: string;
-	dateOfBirth: string;
-	email: string;
-}
+import { z } from 'zod';
+
+export const CreateUserSchema = z.object({
+	owner: z.string().max(44),
+	name: z.string().max(30),
+	lastName: z.string().max(30),
+	dateOfBirth: z.string(),
+	email: z.email(),
+});
+
+export type CreateUserDto = z.infer<typeof CreateUserSchema>;
