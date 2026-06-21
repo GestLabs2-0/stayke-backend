@@ -1,56 +1,29 @@
-import {
-	Body,
-	Controller,
-	Get,
-	HttpCode,
-	HttpStatus,
-	NotFoundException,
-	Param,
-	Post,
-} from '@nestjs/common';
-import {
-	ApiCreatedResponse,
-	ApiOkResponse,
-	ApiOperation,
-	ApiTags,
-} from '@nestjs/swagger';
+import { Body, Controller, Post } from '@nestjs/common';
+import { ApiOkResponse, ApiTags, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
 
+import { ValidationErrorDto } from '@/src/shared/swagger/schemas/errorResponses.schema.js';
 import { UsersStaykeService } from '../api/users.stayke.service.js';
-import { UserStaykeDto } from '../schemas/user.stayke.schema.js';
+import { CreateUserDto, CreateUserResponseDto } from '../schemas/user.stayke.schema.js';
 
 @ApiTags('Stayke Users')
 @Controller('users')
 export class UserStaykeController {
 	constructor(private readonly usersStaykeService: UsersStaykeService) {}
 
-	@Post()
-	@HttpCode(HttpStatus.CREATED)
-	@ApiOperation({ summary: 'Crear un usuario Stayke' })
-	@ApiCreatedResponse({ type: UserStaykeDto })
-	async create(@Body() dto: UserStaykeDto): Promise<{
-		status: boolean;
-		data: UserStaykeDto;
-		message: string;
-	}> {
-		const data = await this.usersStaykeService.create(dto);
-		return { status: true, data, message: 'Usuario Stayke creado exitosamente' };
-	}
+	@Post('create')
+	@ApiOkResponse({ type: CreateUserResponseDto })
+	@ApiUnprocessableEntityResponse({ type: ValidationErrorDto })
+	async createUser(@Body() data: CreateUserDto) {
+		const { email, ...destructuredData } = data;
 
-	@Get(':owner')
-	@HttpCode(HttpStatus.OK)
-	@ApiOperation({ summary: 'Obtener usuario Stayke por owner' })
-	@ApiOkResponse({ type: UserStaykeDto })
-	async findByOwner(@Param('owner') owner: string): Promise<{
-		status: boolean;
-		data: UserStaykeDto;
-		message: string;
-	}> {
-		const data = await this.usersStaykeService.findByOwner(owner);
-
-		if (!data) {
-			throw new NotFoundException('Usuario Stayke no encontrado');
-		}
-
-		return { status: true, data, message: 'Usuario Stayke obtenido exitosamente' };
+		const newUser = await this.usersStaykeService.createNewUser({
+			...destructuredData,
+			...(email ? { email } : {}),
+		});
+		return {
+			status: true,
+			data: newUser,
+			message: 'User Created',
+		};
 	}
 }
