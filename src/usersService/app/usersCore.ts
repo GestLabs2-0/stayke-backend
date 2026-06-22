@@ -9,13 +9,9 @@ export class UsersCore implements ForManagingUsers {
 	constructor(private readonly repo: ForUsersRepo) {}
 
 	async createNewUser(data: CreateUserDto): Promise<User | null> {
-		try {
-			address(data.owner);
-		} catch {
-			throw new Error('Invalid owner address');
-		}
+		this.solanaAddress(data.owner);
 
-		const verify = await this.repo.findBy({
+		const verify = await this.repo.findOne({
 			owner: data.owner,
 			email: data.email,
 		});
@@ -27,34 +23,50 @@ export class UsersCore implements ForManagingUsers {
 			throw new Error('User Already Exist');
 		}
 
-		return this.repo.save(data);
+		const newUser: User = {
+			...data,
+			identity: '',
+			reputation: '',
+			deposited: '',
+			lending: null,
+			staked: null,
+			is_verified: false,
+			listings: null,
+			active_stay: null,
+		};
+
+		return this.repo.save(newUser);
 	}
 
-	async getUsers(): Promise<User[]> {
-		return await this.repo.find();
+	async getUsers(limit?: number, offset?: number): Promise<User[]> {
+		return await this.repo.find(limit, offset);
 	}
 
 	async editUser(owner: string, data: EditUserDto): Promise<User | null> {
-		try {
-			address(owner);
-		} catch {
-			throw new Error('Invalid owner address');
-		}
-
-		const findUser = await this.repo.findBy({ owner });
-
-		if (!findUser) {
-			throw new Error('User not found');
-		}
+		this.solanaAddress(owner);
 
 		if (data.email) {
-			const emailUser = await this.repo.findBy({ email: data.email });
+			const emailUser = await this.repo.findOne({ email: data.email });
 			if (emailUser) {
 				throw new Error('This email is already registered');
 			}
 		}
 
+		const findUser = await this.repo.findOne({ owner });
+
+		if (!findUser) {
+			throw new Error('User not found');
+		}
+
 		const newData = Object.assign(findUser, data);
 		return this.repo.saveEditUser(newData);
+	}
+
+	private solanaAddress(addr: string): void {
+		try {
+			address(addr);
+		} catch {
+			throw new Error('Invalid owner address');
+		}
 	}
 }

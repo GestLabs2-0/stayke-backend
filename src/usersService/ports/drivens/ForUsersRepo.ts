@@ -1,9 +1,10 @@
-import { CreateUserDto } from '../../app/schemas/CreateUser.js';
 import type { User } from '../../app/schemas/User.js';
+import { findBy } from '../../app/types/findBy.type.js';
 
 export interface ForUsersRepo {
-	findBy(criteria: Record<string, string>): Promise<User | null>;
-	save(user: CreateUserDto): Promise<User>;
+	findOne(criteria: Partial<findBy>): Promise<User | null>;
+	findBy(criteria: Partial<findBy>): Promise<User[]>;
+	save(user: User): Promise<User>;
 	saveEditUser(user: User): Promise<User>;
-	find(): Promise<User[]>;
+	find(limit?: number, offset?: number): Promise<User[]>;
 }

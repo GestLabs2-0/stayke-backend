@@ -4,6 +4,6 @@ import { User } from '../../app/schemas/User.js';
 
 export interface ForManagingUsers {
 	createNewUser(data: CreateUserDto): Promise<User | null>;
-	getUsers(): Promise<User[]>;
+	getUsers(limit?: number, offset?: number): Promise<User[]>;
 	editUser(owner: string, data: EditUserDto): Promise<User | null>;
 }

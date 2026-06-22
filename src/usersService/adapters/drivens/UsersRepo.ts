@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { UsersStayke } from '@/src/users/entities/user.stayke.entity.js';
-import { CreateUserDto } from '../../app/schemas/CreateUser.js';
 import { User } from '../../app/schemas/User.js';
+import { findBy } from '../../app/types/findBy.type.js';
 import type { ForUsersRepo } from '../../ports/drivens/ForUsersRepo.js';
 
 @Injectable()
@@ -13,7 +13,7 @@ export class UserRepo implements ForUsersRepo {
 		private readonly repo: Repository<UsersStayke>,
 	) {}
 
-	async findBy(criteria: Record<string, string>): Promise<User | null> {
+	async findOne(criteria: Partial<findBy>): Promise<User | null> {
 		const where = Object.entries(criteria).map(([key, value]) => ({
 			[key]: value,
 		}));
@@ -21,26 +21,33 @@ export class UserRepo implements ForUsersRepo {
 		return user;
 	}
 
-	async find(): Promise<User[]> {
-		const data = await this.repo.find();
+	async findBy(criteria: Partial<findBy>): Promise<User[]> {
+		const where = Object.entries(criteria).map(([key, value]) => ({
+			[key]: value,
+		}));
+		const users = await this.repo.findBy(where);
+		return users;
+	}
+
+	async find(limit?: number, offset?: number): Promise<User[]> {
+		const data = await this.repo.find({
+			take: limit ?? 10,
+			skip: offset ?? 0,
+		});
 		return data;
 	}
 
 	async saveEditUser(user: User): Promise<User> {
-		const entity = new UsersStayke();
-		Object.assign(entity, user);
-		const saved = await this.repo.save(entity);
-		return saved;
+		const entity = this.toEntity(user);
+		return await this.repo.save(entity);
 	}
 
-	async save(user: CreateUserDto): Promise<User> {
-		const newUser = {
-			...user,
-			identity: '',
-			reputation: '',
-			deposited: '',
-		};
-		const saved = await this.repo.save(newUser);
+	private toEntity(user: User): UsersStayke {
+		return Object.assign(new UsersStayke(), user);
+	}
+
+	async save(user: User): Promise<User> {
+		const saved = await this.repo.save(this.toEntity(user));
 		return saved;
 	}
 }
