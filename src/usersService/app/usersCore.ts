@@ -14,12 +14,14 @@ import type { User } from './schemas/User.js';
 export class UsersCore implements ForManagingUsers {
 	constructor(private readonly repo: ForUsersRepo) {}
 
-	async createNewUser(data: CreateUserDto): Promise<User | null> {
+	async createNewUser(data: CreateUserDto): Promise<User> {
 		this.solanaAddress(data.owner);
+
+		const email = data.email?.toLowerCase();
 
 		const verify = await this.repo.findOne({
 			owner: data.owner,
-			email: data.email,
+			email,
 		});
 
 		if (verify) {
@@ -31,14 +33,15 @@ export class UsersCore implements ForManagingUsers {
 
 		const newUser: User = {
 			...data,
+			email,
 			identity: '',
 			reputation: '',
 			deposited: '',
 			lending: null,
 			staked: null,
-			is_verified: false,
+			isVerified: false,
 			listings: null,
-			active_stay: null,
+			activeStay: null,
 		};
 
 		return this.repo.save(newUser);
@@ -48,11 +51,13 @@ export class UsersCore implements ForManagingUsers {
 		return await this.repo.find(limit, offset);
 	}
 
-	async editUser(owner: string, data: EditUserDto): Promise<User | null> {
+	async editUser(owner: string, data: EditUserDto): Promise<User> {
 		this.solanaAddress(owner);
 
-		if (data.email) {
-			const emailUser = await this.repo.findOne({ email: data.email });
+		const normalizedEmail = data.email?.toLowerCase();
+
+		if (normalizedEmail) {
+			const emailUser = await this.repo.findOne({ email: normalizedEmail });
 			if (emailUser) {
 				throw new EmailAlreadyExistsError(data.email);
 			}
@@ -64,7 +69,11 @@ export class UsersCore implements ForManagingUsers {
 			throw new UserNotFoundError(owner);
 		}
 
-		const newData = Object.assign(findUser, data);
+		const newData = {
+			...findUser,
+			...data,
+			...(normalizedEmail ? { email: normalizedEmail } : {}),
+		};
 		return this.repo.saveEditUser(newData);
 	}
 

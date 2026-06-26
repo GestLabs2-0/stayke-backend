@@ -1,3 +1,8 @@
+import {
+	EmailAlreadyExistsError,
+	UserAlreadyExistsError,
+	UserNotFoundError,
+} from '@/src/usersService/app/errors.js';
 import { UsersCore } from '@/src/usersService/app/usersCore.js';
 import { ForUsersRepo } from '@/src/usersService/ports/drivens/ForUsersRepo.js';
 import { createMock, Mock } from '@/tests/utils/mock.js';
@@ -20,9 +25,9 @@ const validUser = {
 	deposited: '',
 	lending: null,
 	staked: null,
-	is_verified: false,
+	isVerified: false,
 	listings: null,
-	active_stay: null,
+	activeStay: null,
 	name: 'Juan',
 	lastName: 'Perez',
 	dateOfBirth: '1995-06-15',
@@ -58,10 +63,28 @@ describe('UsersCore', () => {
 			mockRepo.findOne.mockResolvedValue(userWithSameOwner);
 
 			await expect(core.createNewUser(createUserData)).rejects.toThrow(
-				'User Already Exist',
+				UserAlreadyExistsError,
 			);
 
 			expect(mockRepo.save).not.toHaveBeenCalled();
+		});
+
+		it('should normalize email to lowercase on creation', async () => {
+			mockRepo.findOne.mockResolvedValue(null);
+			mockRepo.save.mockResolvedValue(validUser);
+
+			await core.createNewUser({
+				...createUserData,
+				email: 'JUAN@Example.COM',
+			});
+
+			expect(mockRepo.findOne).toHaveBeenCalledWith({
+				owner: OWNER_A,
+				email: 'juan@example.com',
+			});
+			expect(mockRepo.save).toHaveBeenCalledWith(
+				expect.objectContaining({ email: 'juan@example.com' }),
+			);
 		});
 
 		it('should throw if email already exists', async () => {
@@ -69,7 +92,7 @@ describe('UsersCore', () => {
 			mockRepo.findOne.mockResolvedValue(userWithSameEmail);
 
 			await expect(core.createNewUser(createUserData)).rejects.toThrow(
-				'Email Already Exist',
+				EmailAlreadyExistsError,
 			);
 
 			expect(mockRepo.save).not.toHaveBeenCalled();
@@ -77,11 +100,23 @@ describe('UsersCore', () => {
 	});
 
 	describe('getUsers', () => {
-		it('get users', async () => {
+		it('should return users', async () => {
 			mockRepo.find.mockResolvedValue([validUser]);
 			const result = await core.getUsers();
 			expect(result).toEqual([validUser]);
-			expect(mockRepo.find).toHaveBeenCalled();
+			expect(mockRepo.find).toHaveBeenCalledWith(undefined, undefined);
+		});
+
+		it('should pass limit and offset to repo', async () => {
+			mockRepo.find.mockResolvedValue([validUser]);
+			await core.getUsers(5, 10);
+			expect(mockRepo.find).toHaveBeenCalledWith(5, 10);
+		});
+
+		it('should pass through raw values without validation', async () => {
+			mockRepo.find.mockResolvedValue([validUser]);
+			await core.getUsers(999, -1);
+			expect(mockRepo.find).toHaveBeenCalledWith(999, -1);
 		});
 	});
 
@@ -104,7 +139,7 @@ describe('UsersCore', () => {
 			mockRepo.findOne.mockResolvedValue(null);
 
 			await expect(core.editUser(OWNER_B, { name: 'test' })).rejects.toThrow(
-				'User not found',
+				UserNotFoundError,
 			);
 
 			expect(mockRepo.findOne).toHaveBeenCalledWith({ owner: OWNER_B });
@@ -118,11 +153,27 @@ describe('UsersCore', () => {
 			mockRepo.findOne.mockResolvedValueOnce(otherUser);
 
 			await expect(core.editUser(validUser.owner, editData)).rejects.toThrow(
-				'This email is already registered',
+				EmailAlreadyExistsError,
 			);
 
 			expect(mockRepo.findOne).toHaveBeenCalledWith({ email: 'nuevo@email.com' });
 			expect(mockRepo.saveEditUser).not.toHaveBeenCalled();
+		});
+
+		it('should normalize email to lowercase on edit', async () => {
+			mockRepo.findOne
+				.mockResolvedValueOnce(null) // no conflict with existing email
+				.mockResolvedValueOnce(validUser); // user found by owner
+			mockRepo.saveEditUser.mockResolvedValue(validUser);
+
+			await core.editUser(validUser.owner, { email: 'JUAN@Example.COM' });
+
+			expect(mockRepo.findOne).toHaveBeenCalledWith({
+				email: 'juan@example.com',
+			});
+			expect(mockRepo.saveEditUser).toHaveBeenCalledWith(
+				expect.objectContaining({ email: 'juan@example.com' }),
+			);
 		});
 
 		it('should save when editing without changing email', async () => {

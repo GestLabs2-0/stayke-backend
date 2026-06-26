@@ -81,8 +81,15 @@ export class UserController {
 		@Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
 		@Query('offset', new ParseIntPipe({ optional: true })) offset?: number,
 	) {
-		const result = await this.usersCore.getUsers(limit, offset);
-		return { success: true, data: result } satisfies apiResponse<typeof result>;
+		const safeLimit = limit !== undefined && limit > 0 ? Math.min(limit, 100) : 10;
+		const safeOffset = offset !== undefined && offset >= 0 ? offset : 0;
+
+		const result = await this.usersCore.getUsers(safeLimit, safeOffset);
+		return {
+			success: true,
+			data: result,
+			message: 'Users retrieved successfully',
+		} satisfies apiResponse<typeof result>;
 	}
 
 	@Put(':owner')

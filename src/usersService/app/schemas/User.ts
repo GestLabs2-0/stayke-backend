@@ -15,14 +15,14 @@ export const UserSchema = z.object({
 		.string()
 		.max(78, 'La dirección de staking debe tener máximo 78 caracteres')
 		.nullable(),
-	is_verified: z.boolean(),
+	isVerified: z.boolean(),
 	listings: z
 		.number()
 		.int('El número de listados debe ser un entero')
 		.min(0, 'El número de listados no puede ser negativo')
 		.max(65_535, 'El número de listados no puede superar 65,535')
 		.nullable(),
-	active_stay: z
+	activeStay: z
 		.string()
 		.max(44, 'El PDA de estadía activa debe tener máximo 44 caracteres')
 		.nullable(),

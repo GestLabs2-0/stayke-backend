@@ -20,14 +20,14 @@ export class UsersStayke extends BaseEntity {
 	@Column({ type: 'varchar', length: 78, nullable: true })
 	staked!: string;
 
-	@Column({ type: 'boolean', default: false })
-	is_verified!: boolean;
+	@Column({ type: 'boolean', default: false, name: 'is_verified' })
+	isVerified!: boolean;
 
 	@Column({ type: 'integer', nullable: true })
 	listings!: number;
 
-	@Column({ type: 'varchar', length: 44, nullable: true })
-	active_stay!: string;
+	@Column({ type: 'varchar', length: 44, nullable: true, name: 'active_stay' })
+	activeStay!: string;
 
 	@Column({ type: 'varchar', length: 30 })
 	name!: string;

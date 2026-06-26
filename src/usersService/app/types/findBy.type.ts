@@ -5,9 +5,9 @@ export type findBy = {
 	deposited: string;
 	lending: string;
 	staked: string;
-	is_verified: string;
-	listing: number | null;
-	active_stay: string | null;
+	isVerified: string;
+	listings: number | null;
+	activeStay: string | null;
 	name: string;
 	lastName: string;
 	dateOfBirth: string;
