@@ -1,0 +1,22 @@
+import { address } from '@solana/kit';
+import { z } from 'zod';
+
+export const LoginRequestSchema = z.object({
+	address: z
+		.string()
+		.max(44, 'La dirección Solana debe tener máximo 44 caracteres')
+		.refine(
+			val => {
+				try {
+					address(val);
+					return true;
+				} catch {
+					return false;
+				}
+			},
+			{ message: 'La dirección Solana no es válida' },
+		),
+	signature: z.string().min(1, 'La firma es requerida'),
+});
+
+export type LoginRequest = z.infer<typeof LoginRequestSchema>;
