@@ -1,11 +1,13 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Inject,
   Post,
   Res,
+  UseGuards,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
@@ -18,6 +20,8 @@ import type {
   CookieOptions,
   ReplyWithCookies,
 } from "../../app/types/auth.types.js";
+import { JwtAuthGuard } from '@/shared/guards/jwtAuth.guard.js';
+import { CurrentUser } from '@/shared/decorators/currentUser.decorator.js';
 import type { ForManagingAuth } from "../../ports/drivers/ForManagingAuth.js";
 import { FOR_MANAGING_AUTH } from "../../tokens.js";
 import { LoginRequestDto, NonceRequestDto } from "./auth.dtos.js";
@@ -105,6 +109,37 @@ export class AuthController {
   })
   @ApiOkResponse({
     description: "Sesión cerrada exitosamente",
+  })
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Obtener perfil del usuario autenticado',
+    description:
+      'Devuelve los datos del perfil del usuario autenticado mediante el accessToken.',
+  })
+  @ApiOkResponse({
+    description: 'Perfil obtenido exitosamente',
+  })
+  @ApiStandardErrors()
+  async me(@CurrentUser() user: { address: string }) {
+    const data = await this.auth.me(user.address);
+    return {
+      success: true,
+      data,
+      message: 'Perfil obtenido exitosamente',
+    };
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Cerrar sesión',
+    description:
+      'Elimina las cookies accessToken y refreshToken del navegador, cerrando la sesión activa del usuario.',
+  })
+  @ApiOkResponse({
+    description: 'Sesión cerrada exitosamente',
   })
   logout(@Res({ passthrough: true }) reply: ReplyWithCookies) {
     const isProduction = this.configService.get("NODE_ENV") === "production";
