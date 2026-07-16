@@ -1,4 +1,4 @@
-import { z, type ZodType } from 'zod';
+import { type ZodType, z } from 'zod';
 
 export function apiResponseSchema<T extends ZodType>(dataSchema: T) {
 	return z.object({
