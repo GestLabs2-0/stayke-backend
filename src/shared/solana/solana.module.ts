@@ -1,6 +1,7 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { SolanaService } from './solana.service.js';
 
+@Global()
 @Module({
 	providers: [SolanaService],
 	exports: [SolanaService],
