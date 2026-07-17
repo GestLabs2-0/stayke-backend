@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import {
 	Address,
-	getBase58Decoder,
+	assertIsSignatureBytes,
+	getBase58Encoder,
 	getPublicKeyFromAddress,
 	getUtf8Encoder,
 	verifySignature,
@@ -21,7 +22,10 @@ export class SolanaService implements ForSignatureVerifier {
 		const nonceMessage = `${message}${nonce}`;
 		const publicKey = await getPublicKeyFromAddress(userKey);
 		const messageBytes = getUtf8Encoder().encode(nonceMessage);
-		const signatureBytes = getBase58Decoder().decode(signature);
+		const signatureBytes = getBase58Encoder().encode(signature);
+
+		assertIsSignatureBytes(signatureBytes);
+
 		return await verifySignature(publicKey, signatureBytes, messageBytes);
 	}
 }
