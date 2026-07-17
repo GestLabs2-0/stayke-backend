@@ -42,7 +42,7 @@ async function selectDatasource() {
 	return Object.values(DATASOURCES).find(ds => ds.value === selectedValue);
 }
 
-async function selectTask() {
+function selectTask() {
 	return rawlist({
 		message: '¿Que tarea quieres ejecutar?',
 		choices: TASKS_CONFIG,

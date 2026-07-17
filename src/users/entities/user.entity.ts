@@ -35,7 +35,7 @@ export class User extends BaseEntity {
 		this.password = await bcrypt.hash(this.password, salt);
 	}
 
-	async comparePassword(password: string): Promise<boolean> {
+	comparePassword(password: string): Promise<boolean> {
 		return bcrypt.compare(password, this.password);
 	}
 }

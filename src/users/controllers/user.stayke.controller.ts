@@ -1,42 +1,31 @@
-import { Body, Controller, Param, Post, Put } from '@nestjs/common';
-import { ApiOkResponse, ApiTags, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
+import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 
-import { ValidationErrorDto } from '@/src/shared/swagger/schemas/errorResponses.schema.js';
 import { UsersStaykeService } from '../api/users.stayke.service.js';
-import { CreateUserDto, CreateUserResponseDto } from '../schemas/user.stayke.schema.js';
+import { UsersStayke } from '../entities/user.stayke.entity.js';
+import { UserStaykeDto } from '../schemas/user.stayke.schema.js';
 import { userUpdateDto } from '../schemas/user.update.schema.js';
 
 @ApiTags('Stayke Users')
-@Controller('users')
+@Controller('stayke-users')
 export class UserStaykeController {
 	constructor(private readonly usersStaykeService: UsersStaykeService) {}
 
-	@Post('create')
-	@ApiOkResponse({ type: CreateUserResponseDto })
-	@ApiUnprocessableEntityResponse({ type: ValidationErrorDto })
-	async createUser(@Body() data: CreateUserDto) {
-		const { email, ...destructuredData } = data;
+	@Get('users')
+	async getUsers(): Promise<UsersStayke[]> {
+		const users = await this.usersStaykeService.getUsers();
+		return users;
+	}
 
-		const newUser = await this.usersStaykeService.createNewUser({
-			...destructuredData,
-			...(email ? { email } : {}),
-		});
-		return {
-			status: true,
-			data: newUser,
-			message: 'User Created',
-		};
+	@Post('create')
+	async createUser(@Body() data: UserStaykeDto): Promise<UsersStayke> {
+		const newUser = await this.usersStaykeService.createNewUser(data);
+		return newUser;
 	}
 
 	@Put('edit/:owner')
-	@ApiOkResponse({ type: CreateUserResponseDto })
-	@ApiUnprocessableEntityResponse({ type: ValidationErrorDto })
 	async updateUser(@Param('owner') owner: string, @Body() data: userUpdateDto) {
 		const editUser = await this.usersStaykeService.editUser(owner, data);
-		return {
-			status: true,
-			data: editUser,
-			message: 'User Updated',
-		};
+		return editUser;
 	}
 }

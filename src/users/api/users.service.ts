@@ -11,7 +11,7 @@ export class UsersService {
 		private readonly userRepository: Repository<User>,
 	) {}
 
-	async findByUsername(username: string, selectPassword = false): Promise<User | null> {
+	findByUsername(username: string, selectPassword = false): Promise<User | null> {
 		const qb = this.userRepository
 			.createQueryBuilder('user')
 			.where('user.username = :username', { username });
@@ -23,11 +23,11 @@ export class UsersService {
 		return qb.getOne();
 	}
 
-	async findById(id: number): Promise<User | null> {
+	findById(id: number): Promise<User | null> {
 		return this.userRepository.findOne({ where: { id } });
 	}
 
-	async create(data: Partial<User>): Promise<User> {
+	create(data: Partial<User>): Promise<User> {
 		const user = this.userRepository.create(data);
 		return this.userRepository.save(user);
 	}
