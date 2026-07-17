@@ -68,6 +68,20 @@ Privy gestiona la autenticación general y el onboarding de los usuarios en red.
   - **Obligatoria:** Sí.
   - **Valor por defecto:** (Vacío/Ninguno).
 
+## Redis
+
+- **`REDIS_HOST`**
+
+  - **Uso:** Host del servidor Redis para almacenamiento de nonces y sesiones.
+  - **Obligatoria:** No.
+  - **Valor por defecto:** `localhost`.
+
+- **`REDIS_PORT`**
+
+  - **Uso:** Puerto del servidor Redis.
+  - **Obligatoria:** No.
+  - **Valor por defecto:** `6379`.
+
 ## Autenticación JWT
 
 - **`JWT_SECRET`**
