@@ -1,12 +1,9 @@
 import { ConfigService } from '@nestjs/config';
+import type { FastifyReply } from 'fastify';
 
 import { AuthController } from '@/src/authService/adapters/drivers/AuthController.js';
 import type { AuthTokens } from '@/src/authService/app/schemas/AuthTokens.js';
 import type { NonceResponse } from '@/src/authService/app/schemas/NonceResponse.js';
-import type {
-	CookieOptions,
-	ReplyWithCookies,
-} from '@/src/authService/app/types/auth.types.js';
 import type { ForManagingAuth } from '@/src/authService/ports/drivers/ForManagingAuth.js';
 import { createMock, Mock } from '@/tests/utils/mock.js';
 
@@ -14,7 +11,6 @@ const VALID_ADDRESS = '9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm';
 const VALID_SIGNATURE = '5t7R8...';
 
 const mockNonceResponse: NonceResponse = {
-	nonce: 'abc123',
 	message: 'Stayke Auth - Nonce: abc123',
 	expiresAt: new Date('2026-07-14T12:00:00Z'),
 };
@@ -28,12 +24,10 @@ describe('AuthController', () => {
 	let controller: AuthController;
 	let mockAuth: Mock<ForManagingAuth>;
 	let mockConfigService: Mock<ConfigService>;
-	let mockReply: ReplyWithCookies;
-	let setCookieSpy: ReturnType<typeof vi.fn>;
+	let mockReply: { setCookie: ReturnType<typeof vi.fn> };
 
 	beforeEach(() => {
-		setCookieSpy = vi.fn();
-		mockReply = { setCookie: setCookieSpy };
+		mockReply = { setCookie: vi.fn() };
 		mockAuth = createMock<ForManagingAuth>();
 		mockConfigService = createMock<ConfigService>();
 		controller = new AuthController(mockAuth, mockConfigService);
@@ -58,7 +52,7 @@ describe('AuthController', () => {
 			} as never);
 
 			expect(result).toEqual({
-				success: true,
+				status: true,
 				data: mockNonceResponse,
 				message: 'Nonce generado exitosamente',
 			});
@@ -81,7 +75,7 @@ describe('AuthController', () => {
 
 			await controller.login(
 				{ address: VALID_ADDRESS, signature: VALID_SIGNATURE } as never,
-				mockReply,
+				mockReply as unknown as FastifyReply,
 			);
 
 			expect(mockAuth.login).toHaveBeenCalledWith(VALID_ADDRESS, VALID_SIGNATURE);
@@ -93,10 +87,10 @@ describe('AuthController', () => {
 
 			await controller.login(
 				{ address: VALID_ADDRESS, signature: VALID_SIGNATURE } as never,
-				mockReply,
+				mockReply as unknown as FastifyReply,
 			);
 
-			expect(setCookieSpy).toHaveBeenCalledWith(
+			expect(mockReply.setCookie).toHaveBeenCalledWith(
 				'accessToken',
 				mockAuthTokens.accessToken,
 				{
@@ -115,10 +109,10 @@ describe('AuthController', () => {
 
 			await controller.login(
 				{ address: VALID_ADDRESS, signature: VALID_SIGNATURE } as never,
-				mockReply,
+				mockReply as unknown as FastifyReply,
 			);
 
-			expect(setCookieSpy).toHaveBeenCalledWith(
+			expect(mockReply.setCookie).toHaveBeenCalledWith(
 				'refreshToken',
 				mockAuthTokens.refreshToken,
 				{
@@ -137,16 +131,16 @@ describe('AuthController', () => {
 
 			await controller.login(
 				{ address: VALID_ADDRESS, signature: VALID_SIGNATURE } as never,
-				mockReply,
+				mockReply as unknown as FastifyReply,
 			);
 
-			expect(setCookieSpy).toHaveBeenCalledWith(
+			expect(mockReply.setCookie).toHaveBeenCalledWith(
 				'accessToken',
 				expect.any(String),
 				expect.objectContaining({ secure: true }),
 			);
 
-			expect(setCookieSpy).toHaveBeenCalledWith(
+			expect(mockReply.setCookie).toHaveBeenCalledWith(
 				'refreshToken',
 				expect.any(String),
 				expect.objectContaining({ secure: true }),
@@ -159,13 +153,13 @@ describe('AuthController', () => {
 
 			const result = await controller.login(
 				{ address: VALID_ADDRESS, signature: VALID_SIGNATURE } as never,
-				mockReply,
+				mockReply as unknown as FastifyReply,
 			);
 
 			expect(result).toEqual({
-				success: true,
+				status: true,
 				data: mockAuthTokens,
-				message: 'Inicio de sesión exitoso',
+				message: 'Sesión iniciada exitosamente',
 			});
 		});
 
@@ -177,7 +171,7 @@ describe('AuthController', () => {
 			await expect(
 				controller.login(
 					{ address: VALID_ADDRESS, signature: VALID_SIGNATURE } as never,
-					mockReply,
+					mockReply as unknown as FastifyReply,
 				),
 			).rejects.toThrow(error);
 		});
@@ -187,9 +181,9 @@ describe('AuthController', () => {
 		it('should clear accessToken cookie', () => {
 			mockConfigService.get.mockReturnValue('development');
 
-			controller.logout(mockReply);
+			controller.logout(mockReply as unknown as FastifyReply);
 
-			expect(setCookieSpy).toHaveBeenCalledWith('accessToken', '', {
+			expect(mockReply.setCookie).toHaveBeenCalledWith('accessToken', '', {
 				httpOnly: true,
 				secure: false,
 				sameSite: 'lax',
@@ -201,9 +195,9 @@ describe('AuthController', () => {
 		it('should clear refreshToken cookie', () => {
 			mockConfigService.get.mockReturnValue('development');
 
-			controller.logout(mockReply);
+			controller.logout(mockReply as unknown as FastifyReply);
 
-			expect(setCookieSpy).toHaveBeenCalledWith('refreshToken', '', {
+			expect(mockReply.setCookie).toHaveBeenCalledWith('refreshToken', '', {
 				httpOnly: true,
 				secure: false,
 				sameSite: 'lax',
@@ -215,15 +209,15 @@ describe('AuthController', () => {
 		it('should set secure: true in production when clearing cookies', () => {
 			mockConfigService.get.mockReturnValue('production');
 
-			controller.logout(mockReply);
+			controller.logout(mockReply as unknown as FastifyReply);
 
-			expect(setCookieSpy).toHaveBeenCalledWith(
+			expect(mockReply.setCookie).toHaveBeenCalledWith(
 				'accessToken',
 				'',
 				expect.objectContaining({ secure: true }),
 			);
 
-			expect(setCookieSpy).toHaveBeenCalledWith(
+			expect(mockReply.setCookie).toHaveBeenCalledWith(
 				'refreshToken',
 				'',
 				expect.objectContaining({ secure: true }),
@@ -233,10 +227,10 @@ describe('AuthController', () => {
 		it('should return success response', () => {
 			mockConfigService.get.mockReturnValue('development');
 
-			const result = controller.logout(mockReply);
+			const result = controller.logout(mockReply as unknown as FastifyReply);
 
 			expect(result).toEqual({
-				success: true,
+				status: true,
 				data: null,
 				message: 'Sesión cerrada exitosamente',
 			});
