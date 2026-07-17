@@ -1,44 +1,42 @@
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
-import { DataSource } from 'typeorm';
+import { DataSource, DataSourceOptions } from 'typeorm';
 
-let container: StartedPostgreSqlContainer;
-let dataSource: DataSource;
-
-export async function startDb(): Promise<StartedPostgreSqlContainer> {
-	container = await new PostgreSqlContainer()
+export async function startDb(): Promise<[StartedPostgreSqlContainer, DataSource]> {
+	const container = await new PostgreSqlContainer('postgres:16-alpine')
 		.withDatabase('stayke_test')
 		.withUsername('test')
 		.withPassword('test')
 		.start();
 
-	dataSource = new DataSource({
-		type: 'postgres',
-		host: container.getHost(),
-		port: container.getPort(),
-		username: 'test',
-		password: 'test',
-		database: 'stayke_test',
-		entities: ['src/**/*.entity.ts'],
-		migrations: ['src/shared/database/migrations/*.ts'],
-		synchronize: false,
-	});
+	const base = getConnectionConfig(container);
+	const dataSource = new DataSource(base);
 
 	await dataSource.initialize();
-	await dataSource.runMigrations();
 
-	return container;
+	return [container, dataSource];
 }
 
-export function getDbContainer(): StartedPostgreSqlContainer {
-	return container;
+export function getConnectionConfig(
+	container: StartedPostgreSqlContainer,
+): DataSourceOptions {
+	return {
+		type: 'postgres' as const,
+		host: container.getHost(),
+		port: container.getPort(),
+		username: container.getUsername(),
+		password: container.getPassword(),
+		database: container.getDatabase(),
+		entities: ['src/**/*.entity.ts'],
+		migrations: ['src/shared/database/migrations/*.ts'],
+		synchronize: true,
+	};
 }
 
-export function getDataSource(): DataSource {
-	return dataSource;
-}
-
-export async function stopDb(): Promise<void> {
+export async function stopDb(
+	dataSource: DataSource,
+	container: StartedPostgreSqlContainer,
+): Promise<void> {
 	await dataSource?.destroy();
 	await container?.stop();
 }
