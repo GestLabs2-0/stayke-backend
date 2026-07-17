@@ -5,6 +5,7 @@ import {
 	UnprocessableEntityException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+
 import { UsersService } from '@/src/users/api/users.service.js';
 import type { User } from '@/src/users/entities/user.entity.js';
 import type { LoginDto, SignupDto } from '../schemas/auth.schema.js';

@@ -27,7 +27,8 @@
 			"!**/.yarn",
 			"!**/.env",
 			"!**/.DS_Store",
-			"!**/.husky/"
+			"!**/.husky/",
+			"!**/.github"
 		]
 	},
 	"linter": {
@@ -120,7 +121,9 @@
 				"useExplicitLengthCheck": "error",
 				"useFilenamingConvention": {
 					"level": "error",
-					"options": { "filenameCases": ["kebab-case", "camelCase", "PascalCase"] }
+					"options": {
+						"filenameCases": ["kebab-case", "camelCase", "PascalCase"]
+					}
 				},
 				"useForOf": "error",
 				"useLiteralEnumMembers": "error",
@@ -201,7 +204,8 @@
 			"!.DS_Store",
 			"!.husky",
 			"!coverage",
-			"!docker/"
+			"!docker/",
+			"!.github"
 		]
 	},
 	"javascript": {
@@ -222,7 +226,10 @@
 		"globals": ["exports"]
 	},
 	"html": {
-		"formatter": { "indentScriptAndStyle": false, "selfCloseVoidElements": "always" }
+		"formatter": {
+			"indentScriptAndStyle": false,
+			"selfCloseVoidElements": "always"
+		}
 	},
 	"overrides": [
 		{
@@ -246,7 +253,9 @@
 		},
 		{
 			"includes": ["**/*.ts"],
-			"linter": { "rules": { "style": { "useConsistentTypeDefinitions": "off" } } }
+			"linter": {
+				"rules": { "style": { "useConsistentTypeDefinitions": "off" } }
+			}
 		},
 		{
 			"includes": ["**/*.js", "**/*.mjs", "**/*.cjs"],
@@ -329,5 +338,23 @@
 			}
 		}
 	],
-	"assist": { "enabled": true, "actions": { "source": { "organizeImports": "on" } } }
+	"assist": {
+		"actions": {
+			"source": {
+				"organizeImports": {
+					"level": "on",
+					"options": {
+						"groups": [
+							[":BUN:", ":NODE:"],
+							":BLANK_LINE:",
+							[":PACKAGE:", "!@GestLabs2-0/**"],
+							":BLANK_LINE:",
+							"@GestLabs2-0/**",
+							[":ALIAS:", ":PATH:"]
+						]
+					}
+				}
+			}
+		}
+	}
 }

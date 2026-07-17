@@ -1,5 +1,4 @@
 import type { ZodType } from 'zod';
-
 import { z } from 'zod';
 
 import { PaginationMetaSchema } from './pagination.schema.js';
