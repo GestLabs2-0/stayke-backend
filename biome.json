@@ -27,7 +27,8 @@
 			"!**/.yarn",
 			"!**/.env",
 			"!**/.DS_Store",
-			"!**/.husky/"
+			"!**/.husky/",
+			"!**/.github"
 		]
 	},
 	"linter": {
@@ -203,7 +204,8 @@
 			"!.DS_Store",
 			"!.husky",
 			"!coverage",
-			"!docker/"
+			"!docker/",
+			"!.github"
 		]
 	},
 	"javascript": {
