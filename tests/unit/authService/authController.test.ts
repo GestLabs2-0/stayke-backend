@@ -1,11 +1,12 @@
 import { ConfigService } from '@nestjs/config';
+
 import { AuthController } from '@/src/authService/adapters/drivers/AuthController.js';
+import type { AuthTokens } from '@/src/authService/app/schemas/AuthTokens.js';
+import type { NonceResponse } from '@/src/authService/app/schemas/NonceResponse.js';
 import type {
 	CookieOptions,
 	ReplyWithCookies,
 } from '@/src/authService/app/types/auth.types.js';
-import type { AuthTokens } from '@/src/authService/app/schemas/AuthTokens.js';
-import type { NonceResponse } from '@/src/authService/app/schemas/NonceResponse.js';
 import type { ForManagingAuth } from '@/src/authService/ports/drivers/ForManagingAuth.js';
 import { createMock, Mock } from '@/tests/utils/mock.js';
 
@@ -42,7 +43,7 @@ describe('AuthController', () => {
 		it('should call auth.getNonce with the address', async () => {
 			mockAuth.getNonce.mockResolvedValue(mockNonceResponse);
 
-			const result = await controller.getNonce({
+			const _result = await controller.getNonce({
 				address: VALID_ADDRESS,
 			} as never);
 

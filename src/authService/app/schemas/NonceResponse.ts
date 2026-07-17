@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 export const NonceResponseSchema = z.object({
-	nonce: z.string().max(64).describe('Token de un solo uso para firmar'),
 	message: z
 		.string()
 		.max(2048, 'El mensaje a firmar no puede superar los 2048 caracteres')
