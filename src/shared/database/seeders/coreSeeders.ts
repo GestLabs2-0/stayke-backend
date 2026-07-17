@@ -1,13 +1,11 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
-import { userDown, userSeeder } from './userSeeder.js';
-
 export class CoreSeeder1740000000000 implements MigrationInterface {
-	public async up(queryRunner: QueryRunner): Promise<void> {
-		await userSeeder(queryRunner);
+	public async up(_queryRunner: QueryRunner): Promise<void> {
+		// Los seeders legacy de auth (users) fueron eliminados junto con el módulo auth/
 	}
 
-	public async down(queryRunner: QueryRunner): Promise<void> {
-		await userDown(queryRunner);
+	public async down(_queryRunner: QueryRunner): Promise<void> {
+		// No hay seeders que revertir
 	}
 }

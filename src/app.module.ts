@@ -8,7 +8,6 @@ import { buildTypeOrmOptionsFromConfig } from '@/shared/database/databaseOptions
 import { DomainErrorFilter } from '@/shared/filters/domainErrorFilter.js';
 import { RequestLoggerInterceptor } from '@/shared/interceptors/requestLogger.interceptor.js';
 import { LoggerModule } from '@/shared/logger/logger.module.js';
-import { AuthModule } from '@/src/auth/auth.module.js';
 import { HealthModule } from '@/src/health/health.module.js';
 import { UsersModule } from './usersService/usersModule.js';
 
@@ -21,7 +20,6 @@ import { UsersModule } from './usersService/usersModule.js';
 		}),
 		LoggerModule,
 		HealthModule,
-		AuthModule,
 		UsersModule,
 	],
 	providers: [

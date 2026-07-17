@@ -3,7 +3,7 @@ import { FastifyReply } from 'fastify';
 
 import { DomainError } from '@/src/usersService/app/errors.js';
 /* TODO: Tenemos dos opciones:
-  1. Usamos el DomainErrorFilter para manejar los errores, pero agregamos mas boilerplate para el repo cuando ya existe codigo que maneja las respuestas de los errores
+  1. Usamos el DomainErrorFilter para manejar los errores, pero agregamos boilerplate para el repo cuando ya existe codigo que maneja las respuestas de los errores
   2. Hacemos un Exception para los errores que tira Nest y los schemas de Zod y de esa manera evitamos crear tanto boilerplate eliminado todo lo que sea de Domain.
   Desde mi perspectiva, la opcion numero dos es mas rapida porque realmente nosotros no vamos a cambiar de framework para el backend a menos que nos mudemos a otro lenguaje como Golang, Python o Rust
 */
