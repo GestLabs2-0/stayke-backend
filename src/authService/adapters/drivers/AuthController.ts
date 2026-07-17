@@ -1,16 +1,20 @@
 import {
 	Body,
 	Controller,
+	Get,
 	HttpCode,
 	HttpStatus,
 	Inject,
 	Post,
 	Res,
+	UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { FastifyReply } from 'fastify';
 
+import { CurrentUser } from '@/shared/decorators/currentUser.decorator.js';
+import { JwtAuthGuard } from '@/shared/guards/jwtAuth.guard.js';
 import { ApiStandardErrors } from '@/shared/swagger/decorators/apiStandardErrors.decorator.js';
 import { buildResponse } from '@/src/shared/utils/buildResponse.js';
 import {
@@ -85,7 +89,24 @@ export class AuthController {
 			maxAge: 604_800, // 7 días
 		});
 
-		return buildResponse(data, 'Inicio de sesión exitoso', true);
+		return buildResponse(data, 'Sesión iniciada exitosamente', true);
+	}
+
+	@Get('me')
+	@UseGuards(JwtAuthGuard)
+	@HttpCode(HttpStatus.OK)
+	@ApiOperation({
+		summary: 'Obtener perfil del usuario autenticado',
+		description:
+			'Devuelve los datos del perfil del usuario autenticado mediante el accessToken.',
+	})
+	@ApiOkResponse({
+		description: 'Perfil obtenido exitosamente',
+	})
+	@ApiStandardErrors()
+	async me(@CurrentUser() user: { address: string }) {
+		const data = await this.auth.me(user.address);
+		return buildResponse(data, 'Perfil obtenido exitosamente', true);
 	}
 
 	@Post('logout')
