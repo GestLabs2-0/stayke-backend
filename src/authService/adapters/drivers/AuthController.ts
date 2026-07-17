@@ -9,12 +9,14 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import type { FastifyReply } from 'fastify';
+
 import { ApiStandardErrors } from '@/shared/swagger/decorators/apiStandardErrors.decorator.js';
+import { buildResponse } from '@/src/shared/utils/buildResponse.js';
 import {
 	AuthTokensDataResponseDto,
 	NonceDataResponseDto,
 } from '../../app/schemas/authSwagger.schema.js';
-import type { CookieOptions, ReplyWithCookies } from '../../app/types/auth.types.js';
 import type { ForManagingAuth } from '../../ports/drivers/ForManagingAuth.js';
 import { FOR_MANAGING_AUTH } from '../../tokens.js';
 import { LoginRequestDto, NonceRequestDto } from './auth.dtos.js';
@@ -42,11 +44,8 @@ export class AuthController {
 	@ApiStandardErrors()
 	async getNonce(@Body() dto: NonceRequestDto) {
 		const data = await this.auth.getNonce(dto.address);
-		return {
-			success: true,
-			data,
-			message: 'Nonce generado exitosamente',
-		};
+
+		return buildResponse(data, 'Nonce generado exitosamente', true);
 	}
 
 	@Post('login')
@@ -64,7 +63,7 @@ export class AuthController {
 	@ApiStandardErrors()
 	async login(
 		@Body() dto: LoginRequestDto,
-		@Res({ passthrough: true }) reply: ReplyWithCookies,
+		@Res({ passthrough: true }) reply: FastifyReply,
 	) {
 		const data = await this.auth.login(dto.address, dto.signature);
 
@@ -86,11 +85,7 @@ export class AuthController {
 			maxAge: 604_800, // 7 días
 		});
 
-		return {
-			success: true,
-			data,
-			message: 'Inicio de sesión exitoso',
-		};
+		return buildResponse(data, 'Inicio de sesión exitoso', true);
 	}
 
 	@Post('logout')
@@ -103,7 +98,7 @@ export class AuthController {
 	@ApiOkResponse({
 		description: 'Sesión cerrada exitosamente',
 	})
-	logout(@Res({ passthrough: true }) reply: ReplyWithCookies) {
+	logout(@Res({ passthrough: true }) reply: FastifyReply) {
 		const isProduction = this.configService.get('NODE_ENV') === 'production';
 
 		reply.setCookie('accessToken', '', {
@@ -122,10 +117,6 @@ export class AuthController {
 			maxAge: 0,
 		});
 
-		return {
-			success: true,
-			data: null,
-			message: 'Sesión cerrada exitosamente',
-		};
+		return buildResponse(null, 'Sesión cerrada exitosamente', true);
 	}
 }

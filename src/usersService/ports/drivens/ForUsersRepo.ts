@@ -6,5 +6,5 @@ export interface ForUsersRepo {
 	findBy(criteria: Partial<findBy>): Promise<User[]>;
 	save(user: User): Promise<User>;
 	saveEditUser(user: User): Promise<User>;
-	find(limit?: number, offset?: number): Promise<User[]>;
+	find(limit?: number, offset?: number): Promise<[User[], number]>;
 }

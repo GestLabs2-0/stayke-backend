@@ -1,6 +1,7 @@
 import { createZodDto } from 'nestjs-zod';
+
+import { apiResponseSchema } from '@/src/shared/swagger/schemas/apiResponse.schema.js';
 import { AuthTokensSchema } from './AuthTokens.js';
-import { apiResponseSchema } from './apiResponse.js';
 import { NonceResponseSchema } from './NonceResponse.js';
 
 const NonceDataResponseSchema = apiResponseSchema(NonceResponseSchema);

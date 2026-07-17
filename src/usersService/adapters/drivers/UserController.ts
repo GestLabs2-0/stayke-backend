@@ -18,9 +18,13 @@ import {
 	ApiQuery,
 	ApiTags,
 } from '@nestjs/swagger';
+
 import { ApiErrorsWithConflict } from '@/shared/swagger/decorators/apiErrorsWithConflict.decorator.js';
 import { ApiErrorsWithNotFound } from '@/shared/swagger/decorators/apiErrorsWithNotFound.decorator.js';
-import { apiResponse } from '../../app/schemas/apiResponse.js';
+import {
+	buildPaginatedResponse,
+	buildResponse,
+} from '@/src/shared/utils/buildResponse.js';
 import {
 	UserCreatedResponseDto,
 	UserListResponseDto,
@@ -49,11 +53,7 @@ export class UserController {
 	@ApiErrorsWithConflict()
 	async createUser(@Body() data: CreateUserDto) {
 		const result = await this.usersCore.createNewUser(data);
-		return {
-			success: true,
-			data: result,
-			message: 'User created successfully',
-		} satisfies apiResponse<typeof result>;
+		return buildResponse(result, 'User created successfully', true);
 	}
 
 	@Get()
@@ -84,12 +84,12 @@ export class UserController {
 		const safeLimit = limit !== undefined && limit > 0 ? Math.min(limit, 100) : 10;
 		const safeOffset = offset !== undefined && offset >= 0 ? offset : 0;
 
-		const result = await this.usersCore.getUsers(safeLimit, safeOffset);
-		return {
-			success: true,
-			data: result,
-			message: 'Users retrieved successfully',
-		} satisfies apiResponse<typeof result>;
+		const [users, total] = await this.usersCore.getUsers(safeLimit, safeOffset);
+		return buildPaginatedResponse(users, 'Users retrieved successfully', true, {
+			limit: safeLimit,
+			skip: safeOffset,
+			total,
+		});
 	}
 
 	@Put(':owner')
@@ -112,10 +112,7 @@ export class UserController {
 	@ApiErrorsWithConflict()
 	async editUser(@Param('owner') owner: string, @Body() data: EditUserDto) {
 		const result = await this.usersCore.editUser(owner, data);
-		return {
-			success: true,
-			data: result,
-			message: 'User updated successfully',
-		} satisfies apiResponse<typeof result>;
+
+		return buildResponse(result, 'User updated successfully', true);
 	}
 }

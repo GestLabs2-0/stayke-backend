@@ -1,4 +1,4 @@
-import { address } from '@solana/kit';
+import { address, isSignature } from '@solana/kit';
 import { z } from 'zod';
 
 export const LoginRequestSchema = z.object({
@@ -16,7 +16,19 @@ export const LoginRequestSchema = z.object({
 			},
 			{ message: 'La dirección Solana no es válida' },
 		),
-	signature: z.string().min(1, 'La firma es requerida'),
+	signature: z
+		.string()
+		.min(128, 'La firma es requerida')
+		.refine(
+			signature => {
+				if (isSignature(signature)) {
+					return true;
+				} else {
+					return false;
+				}
+			},
+			{ message: 'La signature no es valida' },
+		),
 });
 
 export type LoginRequest = z.infer<typeof LoginRequestSchema>;
