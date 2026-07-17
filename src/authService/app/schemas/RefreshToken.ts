@@ -1,6 +1,8 @@
 import { address } from '@solana/kit';
 import { z } from 'zod';
 
+// TODO: chequear la utilidad de este schema en los proximos PRs
+
 export const RefreshTokenSchema = z.object({
 	token: z
 		.string()

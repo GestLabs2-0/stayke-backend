@@ -49,6 +49,37 @@ services:
     networks:
       - backoffice-network
 
+  redis:
+      image: redis:alpine
+      container_name: redis
+      restart: unless-stopped
+      ports:
+        - "6379:6379"
+      volumes:
+        - redis-data:/data
+      networks:
+        - backoffice-network
+      healthcheck:
+        test:
+          - CMD
+          - redis-cli
+          - ping
+        retries: 3
+        timeout: 5s
+
+  redis-insight:
+    image: redis/redisinsight:latest
+    container_name: redis-insight
+    restart: unless-stopped
+    ports:
+      - "5540:5540"
+    volumes:
+      - redis-insight-data:/data
+    networks:
+      - backoffice-network
+    depends_on:
+      - redis
+
 networks:
   backoffice-network:
     driver: bridge
@@ -56,3 +87,7 @@ networks:
 volumes:
   postgres_data:
   dbgate_data:
+  redis-data:
+    driver: local
+  redis-insight-data:
+    driver: local
