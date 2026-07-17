@@ -4,31 +4,31 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 
 interface JwtPayload {
-  address: string;
+	address: string;
 }
 
 interface RequestWithCookies {
-  cookies?: Record<string, string>;
+	cookies?: Record<string, string>;
 }
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt-auth') {
-  constructor(configService: ConfigService) {
-    super({
-      jwtFromRequest: ExtractJwt.fromExtractors([
-        ExtractJwt.fromAuthHeaderAsBearerToken(),
-        (request: RequestWithCookies) => request.cookies?.accessToken ?? null,
-      ]),
-      ignoreExpiration: false,
-      secretOrKey: configService.getOrThrow<string>('JWT_SECRET'),
-    });
-  }
+	constructor(configService: ConfigService) {
+		super({
+			jwtFromRequest: ExtractJwt.fromExtractors([
+				ExtractJwt.fromAuthHeaderAsBearerToken(),
+				(request: RequestWithCookies) => request.cookies?.accessToken ?? null,
+			]),
+			ignoreExpiration: false,
+			secretOrKey: configService.getOrThrow<string>('JWT_SECRET'),
+		});
+	}
 
-  validate(payload: JwtPayload) {
-    if (typeof payload.address !== 'string') {
-      throw new UnauthorizedException('Token inválido');
-    }
+	validate(payload: JwtPayload) {
+		if (typeof payload.address !== 'string') {
+			throw new UnauthorizedException('Token inválido');
+		}
 
-    return { address: payload.address };
-  }
+		return { address: payload.address };
+	}
 }

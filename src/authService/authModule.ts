@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+
 import { AuthController } from './adapters/drivers/AuthController.js';
 import { FOR_MANAGING_AUTH } from './tokens.js';
 

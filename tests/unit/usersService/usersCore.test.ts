@@ -100,22 +100,24 @@ describe('UsersCore', () => {
 	});
 
 	describe('getUsers', () => {
-		it('should return users', async () => {
-			mockRepo.find.mockResolvedValue([validUser]);
+		it('should return users with total count', async () => {
+			mockRepo.find.mockResolvedValue([[validUser], 1]);
 			const result = await core.getUsers();
-			expect(result).toEqual([validUser]);
+			expect(result).toEqual([[validUser], 1]);
 			expect(mockRepo.find).toHaveBeenCalledWith(undefined, undefined);
 		});
 
 		it('should pass limit and offset to repo', async () => {
-			mockRepo.find.mockResolvedValue([validUser]);
-			await core.getUsers(5, 10);
+			mockRepo.find.mockResolvedValue([[validUser], 1]);
+			const [users] = await core.getUsers(5, 10);
+			expect(users).toEqual([validUser]);
 			expect(mockRepo.find).toHaveBeenCalledWith(5, 10);
 		});
 
 		it('should pass through raw values without validation', async () => {
-			mockRepo.find.mockResolvedValue([validUser]);
-			await core.getUsers(999, -1);
+			mockRepo.find.mockResolvedValue([[validUser], 1]);
+			const [users] = await core.getUsers(999, -1);
+			expect(users).toEqual([validUser]);
 			expect(mockRepo.find).toHaveBeenCalledWith(999, -1);
 		});
 	});

@@ -1,4 +1,5 @@
 import { address } from '@solana/kit';
+
 import type { ForUsersRepo } from '../ports/drivens/ForUsersRepo.js';
 import type { ForManagingUsers } from '../ports/drivers/ForManagingUsers.js';
 import {
@@ -47,7 +48,7 @@ export class UsersCore implements ForManagingUsers {
 		return this.repo.save(newUser);
 	}
 
-	async getUsers(limit?: number, offset?: number): Promise<User[]> {
+	async getUsers(limit?: number, offset?: number): Promise<[User[], number]> {
 		return await this.repo.find(limit, offset);
 	}
 
