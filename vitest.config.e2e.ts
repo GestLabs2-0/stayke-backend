@@ -4,6 +4,15 @@ import { defineConfig } from 'vitest/config';
 import { createVitestTestConfig } from './create-vitest-test-config.js';
 
 export default defineConfig({
-	test: createVitestTestConfig('e2e'),
+	test: {
+		...createVitestTestConfig('e2e'),
+		pool: 'forks',
+		fileParallelism: false,
+		poolOptions: {
+			forks: {
+				singleFork: true,
+			},
+		},
+	},
 	plugins: [swc.vite()],
 });
