@@ -7,6 +7,7 @@ import { buildTypeOrmOptionsFromConfig } from '@/shared/database/databaseOptions
 import { DomainErrorFilter } from '@/shared/filters/domainErrorFilter.js';
 import { RequestLoggerInterceptor } from '@/shared/interceptors/requestLogger.interceptor.js';
 import { LoggerModule } from '@/shared/logger/logger.module.js';
+import { RedisModule } from '@/shared/redis/redis.module.js';
 import { SolanaModule } from '@/shared/solana/solana.module.js';
 import { HealthModule } from '@/src/health/health.module.js';
 import { UsersModule } from './usersService/usersModule.js';
@@ -20,6 +21,7 @@ import { UsersModule } from './usersService/usersModule.js';
 		}),
 		LoggerModule,
 		SolanaModule,
+		RedisModule,
 		HealthModule,
 		UsersModule,
 	],

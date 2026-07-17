@@ -31,8 +31,4 @@ export class RedisService implements ForNonceStore {
 		await this.client.set(key, nonce, 'EX', NONCE_TTL);
 		return nonce;
 	}
-
-	getClient(): Redis {
-		return this.client;
-	}
 }
