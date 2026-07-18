@@ -7,10 +7,10 @@ export default defineConfig({
 	test: {
 		...createVitestTestConfig('e2e'),
 		pool: 'forks',
-		fileParallelism: false,
+		fileParallelism: true,
 		poolOptions: {
 			forks: {
-				singleFork: true,
+				singleFork: false,
 			},
 		},
 	},

@@ -4,7 +4,7 @@ import { DataSource, DataSourceOptions } from 'typeorm';
 
 export async function startDb(): Promise<[StartedPostgreSqlContainer, DataSource]> {
 	const container = await new PostgreSqlContainer('postgres:16-alpine')
-		.withDatabase('stayke_test')
+		.withDatabase(`stayke_test_${process.env.VITEST_WORKER_ID ?? 'main'}`)
 		.withUsername('test')
 		.withPassword('test')
 		.start();
