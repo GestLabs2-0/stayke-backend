@@ -1,13 +1,12 @@
+import {
+	BadRequestException,
+	ConflictException,
+	NotFoundException,
+} from '@nestjs/common';
 import { address } from '@solana/kit';
 
 import type { ForUsersRepo } from '../ports/drivens/ForUsersRepo.js';
 import type { ForManagingUsers } from '../ports/drivers/ForManagingUsers.js';
-import {
-	EmailAlreadyExistsError,
-	InvalidAddressError,
-	UserAlreadyExistsError,
-	UserNotFoundError,
-} from './errors.js';
 import type { CreateUserDto } from './schemas/CreateUser.js';
 import type { EditUserDto } from './schemas/EditUser.js';
 import type { User } from './schemas/User.js';
@@ -27,9 +26,9 @@ export class UsersCore implements ForManagingUsers {
 
 		if (verify) {
 			if (verify.email === data.email) {
-				throw new EmailAlreadyExistsError(data.email);
+				throw new ConflictException(`Email ${data.email} is already registered`);
 			}
-			throw new UserAlreadyExistsError(data.owner);
+			throw new ConflictException(`User with owner ${data.owner} already exists`);
 		}
 
 		const newUser: User = {
@@ -60,14 +59,14 @@ export class UsersCore implements ForManagingUsers {
 		if (normalizedEmail) {
 			const emailUser = await this.repo.findOne({ email: normalizedEmail });
 			if (emailUser) {
-				throw new EmailAlreadyExistsError(data.email);
+				throw new ConflictException(`Email ${data.email} is already registered`);
 			}
 		}
 
 		const findUser = await this.repo.findOne({ owner });
 
 		if (!findUser) {
-			throw new UserNotFoundError(owner);
+			throw new NotFoundException(`User with owner ${owner} not found`);
 		}
 
 		const newData = {
@@ -82,7 +81,7 @@ export class UsersCore implements ForManagingUsers {
 		try {
 			address(addr);
 		} catch {
-			throw new InvalidAddressError(addr);
+			throw new BadRequestException(`Invalid Solana address: ${addr}`);
 		}
 	}
 }

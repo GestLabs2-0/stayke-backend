@@ -19,5 +19,6 @@ import { FOR_MANAGING_USERS } from './tokens.js';
 			inject: [UserRepo],
 		},
 	],
+	exports: [UserRepo],
 })
 export class UsersModule {}

@@ -18,7 +18,7 @@ export const LoginRequestSchema = z.object({
 		),
 	signature: z
 		.string()
-		.min(128, 'La firma es requerida')
+		.min(1, 'La firma es requerida')
 		.refine(
 			signature => {
 				if (isSignature(signature)) {
