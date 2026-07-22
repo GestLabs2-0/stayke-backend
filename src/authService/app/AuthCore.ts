@@ -4,8 +4,9 @@ import type { Address } from '@solana/kit';
 
 import type { ForNonceStore } from '@/shared/redis/redis.interface.js';
 import type { ForSignatureVerifier } from '@/shared/solana/solana.interface.js';
+import type { UserProfile } from '@/src/types/auth.types.js';
 import type { ForUsersRepo } from '@/src/usersService/ports/drivens/ForUsersRepo.js';
-import type { ForManagingAuth, UserProfile } from '../ports/drivers/ForManagingAuth.js';
+import type { ForManagingAuth } from '../ports/drivers/ForManagingAuth.js';
 import type { AuthTokens } from './schemas/AuthTokens.js';
 import type { NonceResponse } from './schemas/NonceResponse.js';
 

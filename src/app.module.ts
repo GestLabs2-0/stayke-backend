@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ZodValidationPipe } from 'nestjs-zod';
 
 import { buildTypeOrmOptionsFromConfig } from '@/shared/database/databaseOptions.js';
+import { DiditModule } from '@/shared/didit/didit.module.js';
 import { HttpExceptionFilter } from '@/shared/filters/httpExceptionFilter.js';
 import { RequestLoggerInterceptor } from '@/shared/interceptors/requestLogger.interceptor.js';
 import { LoggerModule } from '@/shared/logger/logger.module.js';
@@ -22,6 +23,7 @@ import { UsersModule } from './usersService/usersModule.js';
 			useFactory: (config: ConfigService) => buildTypeOrmOptionsFromConfig(config),
 		}),
 		LoggerModule,
+		DiditModule,
 		SolanaModule,
 		RedisModule,
 		HealthModule,

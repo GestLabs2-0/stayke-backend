@@ -1,12 +1,5 @@
+import type { UserProfile } from '@/src/types/auth.types.js';
 import type { AuthTokens } from '../../app/schemas/AuthTokens.js';
-export type UserProfile = {
-	owner: string;
-	name: string;
-	lastName: string;
-	email?: string;
-	isVerified: boolean;
-};
-
 import type { NonceResponse } from '../../app/schemas/NonceResponse.js';
 
 export interface ForManagingAuth {

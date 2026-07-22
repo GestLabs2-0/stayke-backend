@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
+import type { findBy } from '@/src/types/findBy.types.js';
 import { User } from '../../app/schemas/User.js';
-import { findBy } from '../../app/types/findBy.type.js';
 import { UsersStayke } from '../../entities/user.stayke.entity.js';
 import type { ForUsersRepo } from '../../ports/drivens/ForUsersRepo.js';
 
