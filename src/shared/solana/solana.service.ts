@@ -24,14 +24,24 @@ import {
 } from '@solana/kit';
 
 import { getInitIdentityInstructionAsync } from '@GestLabs2-0/stayke-core/dist/src/instructions/initIdentity.js';
+import { getLinkIdentityInstructionAsync } from '@GestLabs2-0/stayke-core/dist/src/instructions/linkIdentity.js';
+import { findUserProfilePda } from '@GestLabs2-0/stayke-core/dist/src/pdas/userProfile.js';
 import type {
 	CreateIdentityInput,
 	CreateIdentityOutput,
+	LinkIdentityInput,
+	LinkIdentityOutput,
 } from '@/src/types/solana.types.js';
-import type { ForIdentityCreator, ForSignatureVerifier } from './solana.interface.js';
+import type {
+	ForIdentityCreator,
+	ForIdentityLinker,
+	ForSignatureVerifier,
+} from './solana.interface.js';
 
 @Injectable()
-export class SolanaService implements ForSignatureVerifier, ForIdentityCreator {
+export class SolanaService
+	implements ForSignatureVerifier, ForIdentityCreator, ForIdentityLinker
+{
 	private readonly _sendAndConfirm: ReturnType<typeof sendAndConfirmTransactionFactory>;
 
 	constructor(
@@ -55,15 +65,33 @@ export class SolanaService implements ForSignatureVerifier, ForIdentityCreator {
 			id: hash,
 		});
 
-		const signedTx = await this._buildAndSignTransaction(instruction);
-		await this._sendAndConfirm(signedTx as Parameters<typeof this._sendAndConfirm>[0], {
-			commitment: 'confirmed',
-		});
+		const signedTx = await this._sendTransaction(instruction);
 
 		return {
 			signature: getSignatureFromTransaction(signedTx),
 			identityPda: instruction.accounts[2].address,
 		};
+	}
+
+	async linkIdentity(input: LinkIdentityInput): Promise<LinkIdentityOutput> {
+		const [userProfilePda] = await findUserProfilePda({
+			authority: input.authority as Address,
+		});
+
+		const instruction = await getLinkIdentityInstructionAsync({
+			payer: this._signer,
+			authority: this._signer,
+			userProfile: userProfilePda,
+			id: input.id,
+		});
+
+		const signedTx = await this._sendTransaction(instruction);
+
+		return {
+			signature: getSignatureFromTransaction(signedTx),
+			identityPda: instruction.accounts[3].address,
+			userProfilePda: userProfilePda,
+		} as LinkIdentityOutput;
 	}
 
 	async verifySignatureLogin(
@@ -80,6 +108,16 @@ export class SolanaService implements ForSignatureVerifier, ForIdentityCreator {
 		assertIsSignatureBytes(signatureBytes);
 
 		return await verifySignature(publicKey, signatureBytes, messageBytes);
+	}
+
+	private async _sendTransaction(
+		instruction: Parameters<typeof appendTransactionMessageInstruction>[0],
+	) {
+		const signedTx = await this._buildAndSignTransaction(instruction);
+		await this._sendAndConfirm(signedTx as Parameters<typeof this._sendAndConfirm>[0], {
+			commitment: 'confirmed',
+		});
+		return signedTx;
 	}
 
 	private async _buildAndSignTransaction(
