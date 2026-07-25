@@ -5,6 +5,17 @@ __metadata:
   version: 8
   cacheKey: 10c0
 
+"@GestLabs2-0/stayke-core@npm:1.0.3":
+  version: 1.0.3
+  resolution: "@GestLabs2-0/stayke-core@npm:1.0.3::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40GestLabs2-0%2Fstayke-core%2F1.0.3%2F528f21acfcf295651bd8a89e58d7110cdb0a9fa6"
+  dependencies:
+    "@solana/program-client-core": "npm:^6.4.0"
+  peerDependencies:
+    "@solana/kit": ^6.4.0
+  checksum: 10c0/b93fc93640ebbd92225b211b386debbee489f819c5b528be04360e5eff258beda25ba407bb6f3fa599aa4ade4abe98a232ad5c918435960feb2db4ebfd2161b1
+  languageName: node
+  linkType: hard
+
 "@angular-devkit/core@npm:17.3.11":
   version: 17.3.11
   resolution: "@angular-devkit/core@npm:17.3.11"
@@ -2630,7 +2641,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@solana/program-client-core@npm:6.10.0":
+"@solana/program-client-core@npm:6.10.0, @solana/program-client-core@npm:^6.4.0":
   version: 6.10.0
   resolution: "@solana/program-client-core@npm:6.10.0"
   dependencies:
@@ -9891,6 +9902,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "stayke-backend@workspace:."
   dependencies:
+    "@GestLabs2-0/stayke-core": "npm:1.0.3"
     "@biomejs/biome": "npm:^2.4.16"
     "@commitlint/cli": "npm:19.5.0"
     "@commitlint/config-conventional": "npm:19.6.0"

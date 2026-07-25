@@ -1,5 +1,10 @@
 import type { Address } from '@solana/kit';
 
+import type {
+	CreateIdentityInput,
+	CreateIdentityOutput,
+} from '@/src/types/solana.types.js';
+
 export interface ForSignatureVerifier {
 	verifySignatureLogin(
 		userKey: Address,
@@ -7,4 +12,8 @@ export interface ForSignatureVerifier {
 		message: string,
 		signature: string,
 	): Promise<boolean>;
+}
+
+export interface ForIdentityCreator {
+	createIdentity(input: CreateIdentityInput): Promise<CreateIdentityOutput>;
 }

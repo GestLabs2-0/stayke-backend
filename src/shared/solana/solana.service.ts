@@ -1,18 +1,71 @@
-import { Injectable } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+
+import { Inject, Injectable } from '@nestjs/common';
 import {
 	Address,
+	appendTransactionMessageInstruction,
 	assertIsSignatureBytes,
+	createTransactionMessage,
 	getBase58Encoder,
 	getPublicKeyFromAddress,
+	getSignatureFromTransaction,
 	getUtf8Encoder,
+	type KeyPairSigner,
+	pipe,
+	type Rpc,
+	type RpcSubscriptions,
+	type SolanaRpcApiDevnet,
+	type SolanaRpcSubscriptionsApi,
+	sendAndConfirmTransactionFactory,
+	setTransactionMessageFeePayerSigner,
+	setTransactionMessageLifetimeUsingBlockhash,
+	signTransactionMessageWithSigners,
 	verifySignature,
 } from '@solana/kit';
 
-import type { ForSignatureVerifier } from './solana.interface.js';
+import { getInitIdentityInstructionAsync } from '@GestLabs2-0/stayke-core/dist/src/instructions/initIdentity.js';
+import type {
+	CreateIdentityInput,
+	CreateIdentityOutput,
+} from '@/src/types/solana.types.js';
+import type { ForIdentityCreator, ForSignatureVerifier } from './solana.interface.js';
 
-// Se inyecta en los adapters driven que requieran verificación de firma Solana
 @Injectable()
-export class SolanaService implements ForSignatureVerifier {
+export class SolanaService implements ForSignatureVerifier, ForIdentityCreator {
+	private readonly _sendAndConfirm: ReturnType<typeof sendAndConfirmTransactionFactory>;
+
+	constructor(
+		@Inject('SOLANA_RPC') readonly _rpc: Rpc<SolanaRpcApiDevnet>,
+		@Inject('SOLANA_RPC_SUBSCRIPTIONS')
+		readonly _rpcSubscriptions: RpcSubscriptions<SolanaRpcSubscriptionsApi>,
+		@Inject('SOLANA_KEYPAIR_SIGNER') readonly _signer: KeyPairSigner,
+	) {
+		this._sendAndConfirm = sendAndConfirmTransactionFactory({
+			rpc: this._rpc,
+			rpcSubscriptions: this._rpcSubscriptions,
+		});
+	}
+
+	async createIdentity(input: CreateIdentityInput): Promise<CreateIdentityOutput> {
+		const canonical = `${input.country}:${input.docType}:${input.docNumber}`;
+		const hash = createHash('sha256').update(canonical).digest();
+		const instruction = await getInitIdentityInstructionAsync({
+			payer: this._signer,
+			authority: this._signer,
+			id: hash,
+		});
+
+		const signedTx = await this._buildAndSignTransaction(instruction);
+		await this._sendAndConfirm(signedTx as Parameters<typeof this._sendAndConfirm>[0], {
+			commitment: 'confirmed',
+		});
+
+		return {
+			signature: getSignatureFromTransaction(signedTx),
+			identityPda: instruction.accounts[2].address,
+		};
+	}
+
 	async verifySignatureLogin(
 		userKey: Address,
 		nonce: number,
@@ -27,5 +80,18 @@ export class SolanaService implements ForSignatureVerifier {
 		assertIsSignatureBytes(signatureBytes);
 
 		return await verifySignature(publicKey, signatureBytes, messageBytes);
+	}
+
+	private async _buildAndSignTransaction(
+		instruction: Parameters<typeof appendTransactionMessageInstruction>[0],
+	) {
+		const { value: blockhash } = await this._rpc.getLatestBlockhash().send();
+		const txMessage = pipe(
+			createTransactionMessage({ version: 0 }),
+			msg => setTransactionMessageFeePayerSigner(this._signer, msg),
+			msg => setTransactionMessageLifetimeUsingBlockhash(blockhash, msg),
+			msg => appendTransactionMessageInstruction(instruction, msg),
+		);
+		return signTransactionMessageWithSigners(txMessage);
 	}
 }
