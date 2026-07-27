@@ -16,10 +16,7 @@ export interface ForSignatureVerifier {
 	): Promise<boolean>;
 }
 
-export interface ForIdentityCreator {
+export interface ForIdentityOps {
 	createIdentity(input: CreateIdentityInput): Promise<CreateIdentityOutput>;
-}
-
-export interface ForIdentityLinker {
 	linkIdentity(input: LinkIdentityInput): Promise<LinkIdentityOutput>;
 }

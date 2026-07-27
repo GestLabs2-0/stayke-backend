@@ -32,16 +32,10 @@ import type {
 	LinkIdentityInput,
 	LinkIdentityOutput,
 } from '@/src/types/solana.types.js';
-import type {
-	ForIdentityCreator,
-	ForIdentityLinker,
-	ForSignatureVerifier,
-} from './solana.interface.js';
+import type { ForIdentityOps, ForSignatureVerifier } from './solana.interface.js';
 
 @Injectable()
-export class SolanaService
-	implements ForSignatureVerifier, ForIdentityCreator, ForIdentityLinker
-{
+export class SolanaService implements ForSignatureVerifier, ForIdentityOps {
 	private readonly _sendAndConfirm: ReturnType<typeof sendAndConfirmTransactionFactory>;
 
 	constructor(
@@ -70,6 +64,7 @@ export class SolanaService
 		return {
 			signature: getSignatureFromTransaction(signedTx),
 			identityPda: instruction.accounts[2].address,
+			id: hash,
 		};
 	}
 

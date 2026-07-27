@@ -14,6 +14,7 @@ import { SolanaModule } from '@/shared/solana/solana.module.js';
 import { HealthModule } from '@/src/health/health.module.js';
 import { AuthModule } from './authService/authModule.js';
 import { UsersModule } from './usersService/usersModule.js';
+import { VerifyModule } from './verifyService/verifyModule.js';
 
 @Module({
 	imports: [
@@ -29,6 +30,7 @@ import { UsersModule } from './usersService/usersModule.js';
 		HealthModule,
 		UsersModule,
 		AuthModule,
+		VerifyModule,
 	],
 	providers: [
 		{ provide: APP_PIPE, useClass: ZodValidationPipe },

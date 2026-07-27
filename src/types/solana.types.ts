@@ -7,6 +7,7 @@ export interface CreateIdentityInput {
 export interface CreateIdentityOutput {
 	signature: string;
 	identityPda: string;
+	id: Uint8Array;
 }
 
 export interface LinkIdentityInput {
