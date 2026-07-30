@@ -1,0 +1,30 @@
+import { z } from 'zod';
+
+export const PropertySchema = z.object({
+	id: z.string(),
+	hostId: z.string().max(44),
+	title: z.string().max(255),
+	description: z.string(),
+	propertyType: z.enum(['casa', 'apto', 'cabaña', 'otro']),
+	countryCode: z.string().length(2),
+	city: z.string().max(100),
+	state: z.string().max(100),
+	address: z.string(),
+	addressHint: z.string().nullable(),
+	latitude: z.number().min(-90).max(90),
+	longitude: z.number().min(-180).max(180),
+	maxGuest: z.number().int().min(1).max(32_767),
+	bedrooms: z.number().int().min(0).max(32_767),
+	bathrooms: z.number().int().min(0).max(32_767),
+	price: z.number().min(0),
+	minNights: z.number().int().min(1).max(32_767),
+	maxNights: z.number().int().min(1).max(32_767),
+	checkinTime: z.string().regex(/^\d{2}:\d{2}$/),
+	checkoutTime: z.string().regex(/^\d{2}:\d{2}$/),
+	houseRules: z.string().nullable(),
+	hashedValue: z.string().length(64),
+	createdAt: z.date(),
+	updatedAt: z.date(),
+});
+
+export type Property = z.infer<typeof PropertySchema>;

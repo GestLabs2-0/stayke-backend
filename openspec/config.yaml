@@ -1,13 +1,23 @@
 strict_tdd: true
 context: |
-  stayke-backend is a Node.js/TypeScript ESM project.
-  Detected markers: package.json, tsconfig.json, yarn package manager, GitHub Actions.
-  Package managers: yarn.
-  Additional evidence: Test-like files detected (3); examples: tests/e2e/health.test.ts, tests/unit/app/health/api/health.controller.test.ts, tests/utils/mock.ts.
-  Primary test command: yarn test.
-  Unit tests: Vitest (yarn test).
-  Integration tests: Supertest (yarn test).
-  E2E tests: Playwright (yarn test:e2e).
+  stayke-backend is a NestJS (v10.4.6) + Fastify TypeScript ESM project.
+  Architecture: Hexagonal (Ports & Adapters) — 3 completed hexagons (usersService, authService, verifyService).
+  Package manager: Yarn v4.12.0 (corepack).
+  Path alias: @/ -> ./ (TypeScript paths).
+
+  Stack: TypeORM + PostgreSQL, Redis (ioredis), Solana (@solana/kit, devnet), Didit KYC (axios), JWT (httpOnly cookies), Zod validation (nestjs-zod), Swagger docs.
+
+  Shared services: SolanaService (signature verification + on-chain identity), DiditService (KYC sessions), RedisService (nonce store with TTL), HttpExceptionFilter (wraps NestJS exceptions -> {success,data,message}).
+
+  Filter: HttpExceptionFilter replaced previous DomainErrorFilter. All cores use NestJS native exceptions.
+
+  Latest dep: @GestLabs2-0/stayke-core@1.0.3 (Solana on-chain instructions + PDAs).
+
+  Conventions: .js extension in imports (EFH), conventional commits, husky + lint-staged + Biome. Swagger via @nestjs/swagger + nestjs-zod cleanup.
+
+  Active OpenSpec change: STK-documentar-swagger-users (2/2 tasks completed, not yet archived).
+
+  Latest commits: verifyHex, link solana, create Identity, shared redis, auth hexagon, e2e tests.
 rules:
   proposal:
     require_problem_statement: true
@@ -22,40 +32,43 @@ rules:
   verify:
     test_command: 'yarn test'
 testing:
-  detected: '2026-06-05'
+  detected: '2026-07-29'
   runner:
     command: 'yarn test'
     framework: 'Vitest'
   layers:
-    unit: 'Vitest'
-    integration: 'Supertest'
-    e2e: 'Playwright'
+    unit: 'Vitest (vitest.config.unit.ts)'
+    integration: 'via testcontainers (PostgreSQL + Redis in e2e tests)'
+    e2e: 'Supertest + testcontainers (vitest.config.e2e.ts, pool: forks)'
   commands:
     unit:
       - scope: '.'
-        command: 'yarn test'
+        command: 'yarn test:unit'
         framework: 'Vitest'
-    integration:
-      - scope: '.'
-        command: 'yarn test'
-        framework: 'Supertest'
     e2e:
       - scope: '.'
         command: 'yarn test:e2e'
-        framework: 'Playwright'
+        framework: 'Vitest + testcontainers'
+    all:
+      - scope: '.'
+        command: 'yarn test'
+        framework: 'Vitest (unit + e2e concurrently)'
   coverage:
-    command: ''
-    commands: []
+    command: 'yarn test'
+    commands:
+      - scope: '.'
+        command: 'yarn test'
+        framework: 'Istanbul + custom global calculation script'
 quality:
   lint: 'yarn lint'
   lint_commands:
     - scope: '.'
       command: 'yarn lint'
-      framework: 'linter'
+      framework: 'Biome'
   typecheck: ''
   typecheck_commands: []
   format: 'yarn format'
   format_commands:
     - scope: '.'
       command: 'yarn format'
-      framework: 'formatter'
+      framework: 'Biome'
