@@ -14,4 +14,4 @@ async function main() {
 	const _secretBase58 = getBase58Decoder().decode(keypairBytes);
 }
 
-main().catch(console.error);
+main().catch(console.log);
