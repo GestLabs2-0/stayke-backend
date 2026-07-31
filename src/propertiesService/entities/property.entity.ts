@@ -70,4 +70,7 @@ export class Property extends BaseEntity {
 
 	@Column({ type: 'char', length: 64, name: 'hashed_value' })
 	hashedValue!: string;
+
+	@Column({ type: 'boolean', name: 'is_active', default: true })
+	isActive!: boolean;
 }

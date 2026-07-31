@@ -17,4 +17,11 @@ export class PropertiesRepo implements ForPropertiesRepo {
 		const entity = Object.assign(new PropertyEntity(), property);
 		return this.repo.save(entity);
 	}
+
+	findOne(criteria: Partial<Property>): Promise<Property | null> {
+		const where = Object.entries(criteria).map(([key, value]) => ({
+			[key]: value,
+		}));
+		return this.repo.findOne({ where });
+	}
 }
