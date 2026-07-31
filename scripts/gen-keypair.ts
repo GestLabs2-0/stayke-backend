@@ -14,4 +14,5 @@ async function main() {
 	const _secretBase58 = getBase58Decoder().decode(keypairBytes);
 }
 
+// biome-ignore lint/suspicious/noConsole: ignore this error
 main().catch(console.log);
