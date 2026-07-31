@@ -43,6 +43,7 @@ export class UsersCore implements ForManagingUsers {
 			lending: 0,
 			staked: 0,
 			isVerified: false,
+			diditSessionStatus: 'Not Started',
 			listings: null,
 			activeStay: null,
 		};

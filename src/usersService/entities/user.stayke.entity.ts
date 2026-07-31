@@ -1,5 +1,7 @@
 import { BaseEntity, Column, Entity, PrimaryColumn } from 'typeorm';
 
+import type { DiditSessionStatus } from '@/src/types/didit.types.js';
+
 @Entity('stayke_users')
 export class UsersStayke extends BaseEntity {
 	@PrimaryColumn({ type: 'varchar', length: 44 })
@@ -25,6 +27,14 @@ export class UsersStayke extends BaseEntity {
 
 	@Column({ type: 'boolean', default: false, name: 'is_verified' })
 	isVerified!: boolean;
+
+	@Column({
+		type: 'varchar',
+		length: 30,
+		default: 'Not Started',
+		name: 'didit_session_status',
+	})
+	diditSessionStatus!: DiditSessionStatus;
 
 	@Column({ type: 'integer', nullable: true })
 	listings!: number;

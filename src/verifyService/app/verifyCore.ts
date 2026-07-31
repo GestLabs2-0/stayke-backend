@@ -3,6 +3,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import type { ForDiditClient } from '@/src/shared/didit/didit.interface.js';
 import type { ForIdentityOps } from '@/src/shared/solana/solana.interface.js';
 import type { VerificationDoc } from '@/src/types/verification.types.js';
+import { User } from '@/src/usersService/app/schemas/User.js';
 import type { ForUsersRepo } from '@/src/usersService/ports/drivens/ForUsersRepo.js';
 import type { ForManagingVerification } from '../ports/drivers/ForManagingVerification.js';
 import type { VerificationSession } from './schemas/VerificationSession.js';
@@ -15,20 +16,20 @@ export class VerifyCore implements ForManagingVerification {
 		private readonly repo: ForUsersRepo,
 	) {}
 
-	async startVerification(owner: string): Promise<VerificationSession> {
-		const user = await this.repo.findOne({ owner });
-		if (!user) {
-			throw new NotFoundException(`User with owner ${owner} not found`);
-		}
-
+	async startVerification(user: User): Promise<VerificationSession> {
 		const session = await this.didit.createSession({
 			workflow_id: 'stayke-v1.0',
-			vendor_data: owner,
+			vendor_data: user.owner,
 			expected_details: {
 				first_name: user.name,
 				last_name: user.lastName,
 				date_of_birth: user.dateOfBirth,
 			},
+		});
+
+		await this.repo.save({
+			...user,
+			diditSessionStatus: session.status,
 		});
 
 		return {
@@ -46,6 +47,16 @@ export class VerifyCore implements ForManagingVerification {
 		const session = await this.didit.getSessionStatus(sessionId);
 
 		if (session.status !== 'Approved') {
+			if (vendorData) {
+				const existingUser = await this.repo.findOne({ owner: vendorData });
+				if (existingUser) {
+					await this.repo.save({
+						...existingUser,
+						diditSessionStatus: session.status,
+					});
+				}
+			}
+
 			return { isVerified: false, identity: null };
 		}
 
@@ -73,23 +84,12 @@ export class VerifyCore implements ForManagingVerification {
 			...user,
 			identity: identityPda,
 			isVerified: true,
+			diditSessionStatus: session.status,
 		});
 
 		return {
 			isVerified: true,
 			identity: identityPda,
-		};
-	}
-
-	async getProgress(owner: string): Promise<VerifyProgress> {
-		const user = await this.repo.findOne({ owner });
-		if (!user) {
-			throw new NotFoundException(`User with owner ${owner} not found`);
-		}
-
-		return {
-			isVerified: user.isVerified,
-			identity: user.identity || null,
 		};
 	}
 }

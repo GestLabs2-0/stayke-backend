@@ -95,6 +95,7 @@ export class AuthCore implements ForManagingAuth {
 			deposited,
 			staked,
 			isVerified: false,
+			diditSessionStatus: 'Not Started',
 			listings,
 			activeStay,
 		});

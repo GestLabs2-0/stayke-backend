@@ -65,7 +65,7 @@ export class JwtStrategyDynamic extends PassportStrategy(Strategy, 'dynamic-jwt'
 
 		let user: User | null;
 
-		if (!payload.email) {
+		if (payload.email) {
 			user = await this.userRepo.findOne({ email: payload.email });
 		} else {
 			user = await this.userRepo.findOne({
@@ -77,10 +77,6 @@ export class JwtStrategyDynamic extends PassportStrategy(Strategy, 'dynamic-jwt'
 			throw new UnauthorizedException('Usuario no existe');
 		}
 
-		return {
-			dynamicUserId: payload.sub,
-			verifiedCredentials: payload.verified_credentials,
-			user,
-		};
+		return user;
 	}
 }

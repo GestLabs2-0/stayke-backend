@@ -3,7 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { StrategiesModule } from '@/shared/strategies/strategies.module.js';
 import { UserRepo } from './adapters/drivens/UsersRepo.js';
-import { UserController } from './adapters/drivers/UserController.js';
+import { UserController } from './adapters/drivers/user.controller.js';
 import { compose } from './app/compositionRoot.js';
 import { UsersStayke } from './entities/user.stayke.entity.js';
 import { FOR_MANAGING_USERS } from './tokens.js';

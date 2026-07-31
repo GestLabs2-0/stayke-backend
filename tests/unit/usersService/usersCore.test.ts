@@ -17,13 +17,14 @@ const createUserData = {
 
 const validUser = {
 	owner: OWNER_A,
-	identity: '',
+	identity: null,
 	reputation: '',
-	deposited: '',
+	deposited: 0,
 	userProfile: '',
-	lending: null,
-	staked: null,
+	lending: 0,
+	staked: 0,
 	isVerified: false,
+	diditSessionStatus: 'Not Started',
 	listings: null,
 	activeStay: null,
 	name: 'Juan',

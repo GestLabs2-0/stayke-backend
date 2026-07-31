@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { ERROR_MESSAGES } from '@/src/shared/zodCustom/validationMessages.js';
 import { zodSolanaAddress } from '@/src/shared/zodCustom/zodSolanaAddress.js';
+import { DIDIT_SESSION_STATUSES } from '@/src/types/didit.types.js';
 
 export const UserSchema = z.object({
 	// TODO: add validation for solana address
@@ -12,6 +13,7 @@ export const UserSchema = z.object({
 	lending: z.number().min(0, ERROR_MESSAGES.LENDING_NOT_NEGATIVE).default(0),
 	staked: z.number().min(0, ERROR_MESSAGES.STAKED_NOT_NEGATIVE).default(0),
 	isVerified: z.boolean(),
+	diditSessionStatus: z.enum(DIDIT_SESSION_STATUSES).default('Not Started'),
 	listings: z
 		.number()
 		.int(ERROR_MESSAGES.LISTINGS_INT)

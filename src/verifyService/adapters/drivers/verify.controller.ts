@@ -2,8 +2,9 @@ import { Body, Controller, Inject, Post, UseGuards } from '@nestjs/common';
 import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { CurrentUser } from '@/shared/decorators/currentUser.decorator.js';
-import { JwtAuthGuard } from '@/shared/guards/jwtAuth.guard.js';
+import { JwtAuthDynamicGuard } from '@/src/shared/guards/jwtAuthDynamic.guard.js';
 import { buildResponse } from '@/src/shared/utils/buildResponse.js';
+import { User } from '@/src/usersService/app/schemas/User.js';
 import type { ForManagingVerification } from '../../ports/drivers/ForManagingVerification.js';
 import { FOR_MANAGING_VERIFICATION } from '../../tokens.js';
 import { DiditWebhookDto } from './verify.dtos.js';
@@ -39,7 +40,7 @@ export class VerifyController {
 	}
 
 	@Post('start')
-	@UseGuards(JwtAuthGuard)
+	@UseGuards(JwtAuthDynamicGuard)
 	@ApiOperation({
 		summary: 'Start KYC verification',
 		description:
@@ -48,13 +49,13 @@ export class VerifyController {
 	@ApiOkResponse({
 		description: 'Verification session created',
 	})
-	async start(@CurrentUser() user: { address: string }) {
-		const result = await this.core.startVerification(user.address);
+	async start(@CurrentUser() user: User) {
+		const result = await this.core.startVerification(user);
 		return buildResponse(result, 'Verification session created', true);
 	}
 
 	@Post('progress')
-	@UseGuards(JwtAuthGuard)
+	@UseGuards(JwtAuthDynamicGuard)
 	@ApiOperation({
 		summary: 'Get verification progress',
 		description: 'Returns the current verification status for the authenticated user.',
@@ -62,8 +63,12 @@ export class VerifyController {
 	@ApiOkResponse({
 		description: 'Verification progress retrieved',
 	})
-	async progress(@CurrentUser() user: { address: string }) {
-		const result = await this.core.getProgress(user.address);
+	progress(@CurrentUser() user: User) {
+		const result = {
+			isVerified: user.isVerified,
+			identity: user.identity || null,
+			diditSessionStatus: user.diditSessionStatus,
+		};
 		return buildResponse(result, 'Verification progress retrieved', true);
 	}
 }

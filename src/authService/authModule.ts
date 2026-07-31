@@ -9,7 +9,7 @@ import { SolanaService } from '@/shared/solana/solana.service.js';
 import { StrategiesModule } from '@/shared/strategies/strategies.module.js';
 import { UserRepo } from '@/src/usersService/adapters/drivens/UsersRepo.js';
 import { UsersModule } from '@/src/usersService/usersModule.js';
-import { AuthController } from './adapters/drivers/AuthController.js';
+import { AuthController } from './adapters/drivers/auth.controller.js';
 import { compose } from './app/compositionRoot.js';
 import { FOR_MANAGING_AUTH } from './tokens.js';
 
