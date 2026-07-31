@@ -1,37 +1,29 @@
 import { z } from 'zod';
 
+import { ERROR_MESSAGES } from '@/src/shared/zodCustom/validationMessages.js';
+import { zodSolanaAddress } from '@/src/shared/zodCustom/zodSolanaAddress.js';
+
 export const UserSchema = z.object({
-	owner: z.string().max(44, 'La dirección Solana debe tener máximo 44 caracteres'),
-	identity: z.string().max(44, 'El PDA de identidad debe tener máximo 44 caracteres'),
-	reputation: z.string().max(44, 'El PDA de reputación debe tener máximo 44 caracteres'),
-	deposited: z
-		.string()
-		.max(78, 'La dirección de depósito debe tener máximo 78 caracteres'),
-	lending: z
-		.string()
-		.max(78, 'La dirección de lending debe tener máximo 78 caracteres')
-		.nullable(),
-	staked: z
-		.string()
-		.max(78, 'La dirección de staking debe tener máximo 78 caracteres')
-		.nullable(),
+	// TODO: add validation for solana address
+	owner: zodSolanaAddress(ERROR_MESSAGES.SOLANA_ADDRESS_MAX_LENGTH),
+	identity: zodSolanaAddress(ERROR_MESSAGES.IDENTITY_MAX_LENGTH).nullable(),
+	reputation: zodSolanaAddress(ERROR_MESSAGES.REPUTATION_MAX_LENGTH),
+	deposited: z.number().min(0, ERROR_MESSAGES.DEPOSITED_NOT_NEGATIVE).default(0),
+	lending: z.number().min(0, ERROR_MESSAGES.LENDING_NOT_NEGATIVE).default(0),
+	staked: z.number().min(0, ERROR_MESSAGES.STAKED_NOT_NEGATIVE).default(0),
 	isVerified: z.boolean(),
 	listings: z
 		.number()
-		.int('El número de listados debe ser un entero')
-		.min(0, 'El número de listados no puede ser negativo')
-		.max(65_535, 'El número de listados no puede superar 65,535')
+		.int(ERROR_MESSAGES.LISTINGS_INT)
+		.min(0, ERROR_MESSAGES.LISTINGS_NOT_NEGATIVE)
+		.max(65_535, ERROR_MESSAGES.LISTINGS_MAX)
 		.nullable(),
-	activeStay: z
-		.string()
-		.max(44, 'El PDA de estadía activa debe tener máximo 44 caracteres')
-		.nullable(),
-	name: z.string().max(30, 'El nombre debe tener máximo 30 caracteres'),
-	lastName: z.string().max(30, 'El apellido debe tener máximo 30 caracteres'),
-	dateOfBirth: z
-		.string()
-		.date('La fecha de nacimiento debe tener un formato de fecha válido'),
-	email: z.string().email('El email no tiene un formato válido').optional(),
+	activeStay: zodSolanaAddress(ERROR_MESSAGES.ACTIVE_STAY_MAX_LENGTH).nullable(),
+	name: z.string().max(30, ERROR_MESSAGES.NAME_MAX_LENGTH),
+	lastName: z.string().max(30, ERROR_MESSAGES.LAST_NAME_MAX_LENGTH),
+	dateOfBirth: z.string().date(ERROR_MESSAGES.DATE_OF_BIRTH_INVALID),
+	email: z.email(ERROR_MESSAGES.EMAIL_INVALID).optional(),
+	userProfile: zodSolanaAddress(ERROR_MESSAGES.USER_PROFILE_MAX_LENGTH),
 });
 
 export type User = z.infer<typeof UserSchema>;
