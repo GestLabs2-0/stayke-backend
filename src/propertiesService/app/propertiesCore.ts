@@ -23,6 +23,10 @@ export class PropertiesCore implements ForManagingProperties {
 		return this.repo.save(property);
 	}
 
+	listProperties(limit?: number, offset?: number): Promise<[Property[], number]> {
+		return this.repo.find(limit, offset);
+	}
+
 	async editProperty(id: number, data: EditPropertyDto): Promise<Property> {
 		const existing = await this.repo.findOne({ id });
 

@@ -1,18 +1,30 @@
 import {
 	Body,
 	Controller,
+	Get,
 	Inject,
 	Param,
 	ParseIntPipe,
 	Post,
 	Put,
+	Query,
 	UseGuards,
 } from '@nestjs/common';
-import { ApiBody, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import {
+	ApiBody,
+	ApiOkResponse,
+	ApiOperation,
+	ApiParam,
+	ApiQuery,
+	ApiTags,
+} from '@nestjs/swagger';
 
 import { CurrentUser } from '@/shared/decorators/currentUser.decorator.js';
 import { JwtAuthGuard } from '@/shared/guards/jwtAuth.guard.js';
-import { buildResponse } from '@/src/shared/utils/buildResponse.js';
+import {
+	buildPaginatedResponse,
+	buildResponse,
+} from '@/src/shared/utils/buildResponse.js';
 import type { ForManagingProperties } from '../../ports/drivers/ForManagingProperties.js';
 import { FOR_MANAGING_PROPERTIES } from '../../tokens.js';
 import { CreatePropertyDto, EditPropertyDto } from './properties.dtos.js';
@@ -57,5 +69,38 @@ export class PropertiesController {
 	async edit(@Param('id', ParseIntPipe) id: number, @Body() body: EditPropertyDto) {
 		const result = await this.core.editProperty(id, body);
 		return buildResponse(result, 'Property updated successfully', true);
+	}
+
+	@Get()
+	@ApiOperation({
+		summary: 'List all properties',
+		description: 'Retrieve a paginated list of all published properties.',
+	})
+	@ApiOkResponse({ description: 'List of properties' })
+	@ApiQuery({
+		name: 'limit',
+		required: false,
+		description: 'Number of properties to return (default: 10)',
+		example: 10,
+	})
+	@ApiQuery({
+		name: 'offset',
+		required: false,
+		description: 'Number of properties to skip (default: 0)',
+		example: 0,
+	})
+	async list(
+		@Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+		@Query('offset', new ParseIntPipe({ optional: true })) offset?: number,
+	) {
+		const safeLimit = limit !== undefined && limit > 0 ? Math.min(limit, 100) : 10;
+		const safeOffset = offset !== undefined && offset >= 0 ? offset : 0;
+
+		const [properties, total] = await this.core.listProperties(safeLimit, safeOffset);
+		return buildPaginatedResponse(properties, 'Properties retrieved successfully', true, {
+			limit: safeLimit,
+			skip: safeOffset,
+			total,
+		});
 	}
 }
