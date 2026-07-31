@@ -5,20 +5,23 @@ export class UsersStayke extends BaseEntity {
 	@PrimaryColumn({ type: 'varchar', length: 44 })
 	owner!: string;
 
-	@Column({ type: 'varchar', length: 44, unique: true })
+	@Column({ type: 'varchar', length: 44, unique: true, nullable: true })
 	identity!: string;
 
 	@Column({ type: 'varchar', length: 44, unique: true })
 	reputation!: string;
 
-	@Column({ type: 'varchar', length: 78 })
-	deposited!: string;
+	@Column({ type: 'varchar', length: 44, unique: true, name: 'user_profile' })
+	userProfile!: string;
 
-	@Column({ type: 'varchar', length: 78, nullable: true })
-	lending!: string;
+	@Column({ type: 'number' })
+	deposited!: number;
 
-	@Column({ type: 'varchar', length: 78, nullable: true })
-	staked!: string;
+	@Column({ type: 'number' })
+	lending!: number;
+
+	@Column({ type: 'number' })
+	staked!: number;
 
 	@Column({ type: 'boolean', default: false, name: 'is_verified' })
 	isVerified!: boolean;

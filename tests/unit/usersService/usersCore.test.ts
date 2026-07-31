@@ -20,6 +20,7 @@ const validUser = {
 	identity: '',
 	reputation: '',
 	deposited: '',
+	userProfile: '',
 	lending: null,
 	staked: null,
 	isVerified: false,

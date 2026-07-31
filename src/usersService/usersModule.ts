@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { StrategiesModule } from '@/shared/strategies/strategies.module.js';
@@ -9,7 +9,7 @@ import { UsersStayke } from './entities/user.stayke.entity.js';
 import { FOR_MANAGING_USERS } from './tokens.js';
 
 @Module({
-	imports: [TypeOrmModule.forFeature([UsersStayke]), StrategiesModule],
+	imports: [TypeOrmModule.forFeature([UsersStayke]), forwardRef(() => StrategiesModule)],
 	controllers: [UserController],
 	providers: [
 		UserRepo,

@@ -23,7 +23,7 @@ import { FOR_MANAGING_AUTH } from './tokens.js';
 			inject: [ConfigService],
 			useFactory: (config: ConfigService) => ({
 				secret: config.getOrThrow<string>('JWT_SECRET'),
-				signOptions: { expiresIn: '15m' },
+				signOptions: { expiresIn: Number(config.getOrThrow<string>('EXPIRES_IN_TOKEN')) },
 			}),
 		}),
 	],
