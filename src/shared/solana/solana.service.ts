@@ -1,16 +1,22 @@
 import { createHash } from 'node:crypto';
 
 import { Inject, Injectable } from '@nestjs/common';
+import type { SolanaSigner } from '@solana/keychain';
 import {
 	Address,
 	appendTransactionMessageInstruction,
+	assertIsFullySignedTransaction,
+	assertIsSendableTransaction,
 	assertIsSignatureBytes,
+	assertIsTransactionWithBlockhashLifetime,
+	assertIsTransactionWithinSizeLimit,
+	compileTransaction,
 	createTransactionMessage,
 	getBase58Encoder,
 	getPublicKeyFromAddress,
 	getSignatureFromTransaction,
 	getUtf8Encoder,
-	type KeyPairSigner,
+	Instruction,
 	pipe,
 	type Rpc,
 	type RpcSubscriptions,
@@ -19,13 +25,15 @@ import {
 	sendAndConfirmTransactionFactory,
 	setTransactionMessageFeePayerSigner,
 	setTransactionMessageLifetimeUsingBlockhash,
-	signTransactionMessageWithSigners,
+	signTransactionWithSigners,
 	verifySignature,
 } from '@solana/kit';
 
-import { getInitIdentityInstructionAsync } from '@GestLabs2-0/stayke-core/dist/src/instructions/initIdentity.js';
-import { getLinkIdentityInstructionAsync } from '@GestLabs2-0/stayke-core/dist/src/instructions/linkIdentity.js';
-import { findUserProfilePda } from '@GestLabs2-0/stayke-core/dist/src/pdas/userProfile.js';
+import {
+	findUserProfilePda,
+	getInitIdentityInstructionAsync,
+	getLinkIdentityInstructionAsync,
+} from '@GestLabs2-0/stayke-core';
 import type {
 	CreateIdentityInput,
 	CreateIdentityOutput,
@@ -36,17 +44,17 @@ import type { ForIdentityOps, ForSignatureVerifier } from './solana.interface.js
 
 @Injectable()
 export class SolanaService implements ForSignatureVerifier, ForIdentityOps {
-	private readonly _sendAndConfirm: ReturnType<typeof sendAndConfirmTransactionFactory>;
+	private readonly sendAndConfirm: ReturnType<typeof sendAndConfirmTransactionFactory>;
 
 	constructor(
-		@Inject('SOLANA_RPC') readonly _rpc: Rpc<SolanaRpcApiDevnet>,
+		@Inject('SOLANA_RPC') readonly rpc: Rpc<SolanaRpcApiDevnet>,
 		@Inject('SOLANA_RPC_SUBSCRIPTIONS')
-		readonly _rpcSubscriptions: RpcSubscriptions<SolanaRpcSubscriptionsApi>,
-		@Inject('SOLANA_KEYPAIR_SIGNER') readonly _signer: KeyPairSigner,
+		readonly rpcSubscriptions: RpcSubscriptions<SolanaRpcSubscriptionsApi>,
+		@Inject('SOLANA_KEYPAIR_SIGNER') readonly signer: SolanaSigner,
 	) {
-		this._sendAndConfirm = sendAndConfirmTransactionFactory({
-			rpc: this._rpc,
-			rpcSubscriptions: this._rpcSubscriptions,
+		this.sendAndConfirm = sendAndConfirmTransactionFactory({
+			rpc: this.rpc,
+			rpcSubscriptions: this.rpcSubscriptions,
 		});
 	}
 
@@ -54,12 +62,12 @@ export class SolanaService implements ForSignatureVerifier, ForIdentityOps {
 		const canonical = `${input.country}:${input.docType}:${input.docNumber}`;
 		const hash = createHash('sha256').update(canonical).digest();
 		const instruction = await getInitIdentityInstructionAsync({
-			payer: this._signer,
-			authority: this._signer,
+			payer: this.signer,
+			authority: this.signer,
 			id: hash,
 		});
 
-		const signedTx = await this._sendTransaction(instruction);
+		const signedTx = await this.sendTransaction(instruction);
 
 		return {
 			signature: getSignatureFromTransaction(signedTx),
@@ -74,13 +82,13 @@ export class SolanaService implements ForSignatureVerifier, ForIdentityOps {
 		});
 
 		const instruction = await getLinkIdentityInstructionAsync({
-			payer: this._signer,
-			authority: this._signer,
+			payer: this.signer,
+			authority: this.signer,
 			userProfile: userProfilePda,
 			id: input.id,
 		});
 
-		const signedTx = await this._sendTransaction(instruction);
+		const signedTx = await this.sendTransaction(instruction);
 
 		return {
 			signature: getSignatureFromTransaction(signedTx),
@@ -105,26 +113,30 @@ export class SolanaService implements ForSignatureVerifier, ForIdentityOps {
 		return await verifySignature(publicKey, signatureBytes, messageBytes);
 	}
 
-	private async _sendTransaction(
-		instruction: Parameters<typeof appendTransactionMessageInstruction>[0],
-	) {
-		const signedTx = await this._buildAndSignTransaction(instruction);
-		await this._sendAndConfirm(signedTx as Parameters<typeof this._sendAndConfirm>[0], {
+	private async sendTransaction(instruction: Instruction) {
+		const signedTx = await this.buildAndSignTransaction(instruction);
+
+		assertIsFullySignedTransaction(signedTx);
+		assertIsTransactionWithBlockhashLifetime(signedTx);
+
+		await this.sendAndConfirm(signedTx, {
 			commitment: 'confirmed',
 		});
 		return signedTx;
 	}
 
-	private async _buildAndSignTransaction(
-		instruction: Parameters<typeof appendTransactionMessageInstruction>[0],
-	) {
-		const { value: blockhash } = await this._rpc.getLatestBlockhash().send();
-		const txMessage = pipe(
+	private async buildAndSignTransaction(instruction: Instruction) {
+		const { value: blockhash } = await this.rpc.getLatestBlockhash().send();
+		const tx = pipe(
 			createTransactionMessage({ version: 0 }),
-			msg => setTransactionMessageFeePayerSigner(this._signer, msg),
-			msg => setTransactionMessageLifetimeUsingBlockhash(blockhash, msg),
-			msg => appendTransactionMessageInstruction(instruction, msg),
+			tx => setTransactionMessageFeePayerSigner(this.signer, tx),
+			tx => setTransactionMessageLifetimeUsingBlockhash(blockhash, tx),
+			tx => appendTransactionMessageInstruction(instruction, tx),
+			tx => compileTransaction(tx),
 		);
-		return signTransactionMessageWithSigners(txMessage);
+
+		assertIsTransactionWithinSizeLimit(tx);
+		assertIsSendableTransaction(tx);
+		return await signTransactionWithSigners([this.signer], tx);
 	}
 }
