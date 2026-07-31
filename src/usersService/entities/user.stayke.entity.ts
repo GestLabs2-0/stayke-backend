@@ -16,13 +16,13 @@ export class UsersStayke extends BaseEntity {
 	@Column({ type: 'varchar', length: 44, unique: true, name: 'user_profile' })
 	userProfile!: string;
 
-	@Column({ type: 'number' })
+	@Column({ type: 'integer' })
 	deposited!: number;
 
-	@Column({ type: 'number' })
+	@Column({ type: 'integer' })
 	lending!: number;
 
-	@Column({ type: 'number' })
+	@Column({ type: 'integer' })
 	staked!: number;
 
 	@Column({ type: 'boolean', default: false, name: 'is_verified' })
