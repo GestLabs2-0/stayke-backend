@@ -29,4 +29,8 @@ export class BookingsRepo implements ForBookingsRepo {
 			skip: filter.offset ?? 0,
 		});
 	}
+
+	findOne(idPda: string): Promise<Booking | null> {
+		return this.repo.findOne({ where: { idPda } });
+	}
 }

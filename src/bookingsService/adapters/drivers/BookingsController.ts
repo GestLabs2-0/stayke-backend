@@ -1,7 +1,17 @@
-import { Controller, Get, Inject, ParseIntPipe, Query } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Inject, Param, ParseIntPipe, Query } from '@nestjs/common';
+import {
+	ApiOkResponse,
+	ApiOperation,
+	ApiParam,
+	ApiQuery,
+	ApiTags,
+} from '@nestjs/swagger';
 
-import { buildPaginatedResponse } from '@/src/shared/utils/buildResponse.js';
+import { ApiErrorsWithNotFound } from '@/src/shared/swagger/decorators/apiErrorsWithNotFound.decorator.js';
+import {
+	buildPaginatedResponse,
+	buildResponse,
+} from '@/src/shared/utils/buildResponse.js';
 import type { ForManagingBookings } from '../../ports/drivers/ForManagingBookings.js';
 import { FOR_MANAGING_BOOKINGS } from '../../tokens.js';
 
@@ -83,5 +93,22 @@ export class BookingsController {
 			skip: safeOffset,
 			total,
 		});
+	}
+
+	@Get(':idPda')
+	@ApiOperation({
+		summary: 'Get a booking by idPda',
+		description: 'Retrieve a single booking by its on-chain PDA identifier.',
+	})
+	@ApiParam({
+		name: 'idPda',
+		description: "The booking's on-chain PDA (44-character base58 string)",
+		example: 'AbCdEfGhIjKlMnOpQrStUvWxYz1234567890abcdefgh',
+	})
+	@ApiOkResponse({ description: 'Booking found' })
+	@ApiErrorsWithNotFound()
+	async getOne(@Param('idPda') idPda: string) {
+		const booking = await this.core.getOneBooking(idPda);
+		return buildResponse(booking, 'Booking retrieved successfully', true);
 	}
 }
