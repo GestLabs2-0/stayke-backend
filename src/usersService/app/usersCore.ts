@@ -44,7 +44,7 @@ export class UsersCore implements ForManagingUsers {
 			staked: 0,
 			isVerified: false,
 			diditSessionStatus: 'Not Started',
-			listings: null,
+			listings: 0,
 			activeStay: null,
 		};
 

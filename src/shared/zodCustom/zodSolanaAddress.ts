@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { ERROR_MESSAGES } from './validationMessages.js';
 
-export const zodSolanaAddress = (maxMessage: string) =>
+export const zodSolanaAddress = (field: string, maxMessage: string) =>
 	z
 		.string()
 		.max(44, maxMessage)
@@ -16,5 +16,5 @@ export const zodSolanaAddress = (maxMessage: string) =>
 					return false;
 				}
 			},
-			{ message: ERROR_MESSAGES.SOLANA_ADDRESS_INVALID },
+			{ message: `${field}: ${ERROR_MESSAGES.SOLANA_ADDRESS_INVALID}` },
 		);

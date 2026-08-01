@@ -48,6 +48,15 @@ export class UsersStayke extends BaseEntity {
 	@Column({ type: 'varchar', length: 30 })
 	lastName!: string;
 
+	@Column({ type: 'varchar', length: 30 })
+	phone!: string;
+
+	@Column({ type: 'varchar', length: 500 })
+	address!: string;
+
+	@Column({ type: 'varchar', length: 2 })
+	country!: string;
+
 	@Column({ type: 'date' })
 	dateOfBirth!: string;
 

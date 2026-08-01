@@ -4,7 +4,7 @@ import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '@/shared/decorators/currentUser.decorator.js';
 import { JwtAuthDynamicGuard } from '@/src/shared/guards/jwtAuthDynamic.guard.js';
 import { buildResponse } from '@/src/shared/utils/buildResponse.js';
-import { User } from '@/src/usersService/app/schemas/User.js';
+import type { User } from '@/src/usersService/app/schemas/User.js';
 import type { ForManagingVerification } from '../../ports/drivers/ForManagingVerification.js';
 import { FOR_MANAGING_VERIFICATION } from '../../tokens.js';
 import { DiditWebhookDto } from './verify.dtos.js';

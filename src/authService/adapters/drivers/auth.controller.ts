@@ -18,7 +18,7 @@ import { ApiStandardErrors } from '@/shared/swagger/decorators/apiStandardErrors
 import { JwtAuthDynamicGuard } from '@/src/shared/guards/jwtAuthDynamic.guard.js';
 import { buildResponse } from '@/src/shared/utils/buildResponse.js';
 import { toUserProfile } from '@/src/types/auth.types.js';
-import { User } from '@/src/usersService/app/schemas/User.js';
+import type { User } from '../../../usersService/app/schemas/User.js';
 import {
 	AuthTokensDataResponseDto,
 	NonceDataResponseDto,

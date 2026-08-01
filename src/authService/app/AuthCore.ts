@@ -27,7 +27,7 @@ export class AuthCore implements ForManagingAuth {
 		const message = `${MESSAGE_BASE}${nonce}`;
 		const expiresAt = new Date(Date.now() + NONCE_TTL_MS);
 
-		return { message, expiresAt };
+		return { message, expiresAt: expiresAt.toISOString() };
 	}
 
 	async login(address: string, signature: string): Promise<AuthTokens> {
@@ -75,17 +75,23 @@ export class AuthCore implements ForManagingAuth {
 		staked,
 		listings,
 		deposited,
+		phone,
+		address,
+		country,
 	}: RegisterUser): Promise<UserProfile> {
-		const existing = await this.usersRepo.findBy({ owner });
+		const existing = await this.usersRepo.findOne({ owner });
 
-		if (existing.length > 0) {
-			throw new ConflictException(`User with owner ${owner} already exists`);
+		if (existing) {
+			throw new ConflictException(`Usuario ya registrado`);
 		}
 
 		const user = await this.usersRepo.save({
 			owner,
 			name,
 			lastName,
+			phone,
+			address,
+			country,
 			dateOfBirth,
 			email,
 			identity,

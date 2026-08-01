@@ -25,9 +25,15 @@ export const RefreshTokenSchema = z.object({
 			{ message: ERROR_MESSAGES.SOLANA_ADDRESS_INVALID },
 		)
 		.describe('Dirección Solana del usuario propietario'),
-	expiresAt: z.date().describe('Fecha y hora de expiración del token'),
+	expiresAt: z.preprocess(
+		val => (val instanceof Date ? val.toISOString() : val),
+		z.iso.date('Fecha y hora de expiración del token'),
+	),
 	revoked: z.boolean().default(false).describe('Indica si el token fue revocado'),
-	createdAt: z.date().describe('Fecha y hora de creación del token'),
+	createdAt: z.preprocess(
+		val => (val instanceof Date ? val.toISOString() : val),
+		z.iso.date('Fecha y hora de creación del token'),
+	),
 });
 
 export type RefreshToken = z.infer<typeof RefreshTokenSchema>;
