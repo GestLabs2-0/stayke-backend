@@ -1,0 +1,1 @@
+export const FOR_MANAGING_BOOKINGS = Symbol('FOR_MANAGING_BOOKINGS');
