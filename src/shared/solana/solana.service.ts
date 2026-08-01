@@ -23,9 +23,11 @@ import {
 	verifySignature,
 } from '@solana/kit';
 
-import { getInitIdentityInstructionAsync } from '@GestLabs2-0/stayke-core/dist/src/instructions/initIdentity.js';
-import { getLinkIdentityInstructionAsync } from '@GestLabs2-0/stayke-core/dist/src/instructions/linkIdentity.js';
-import { findUserProfilePda } from '@GestLabs2-0/stayke-core/dist/src/pdas/userProfile.js';
+import {
+	findUserProfilePda,
+	getInitIdentityInstructionAsync,
+	getLinkIdentityInstructionAsync,
+} from '@GestLabs2-0/stayke-core';
 import type {
 	CreateIdentityInput,
 	CreateIdentityOutput,

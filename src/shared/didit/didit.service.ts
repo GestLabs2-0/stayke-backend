@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
 
@@ -12,7 +12,7 @@ import type { ForDiditClient } from './didit.interface.js';
 export class DiditService implements ForDiditClient {
 	private readonly api;
 
-	constructor(configService: ConfigService) {
+	constructor(@Inject(ConfigService) configService: ConfigService) {
 		const baseURL = configService.get('DIDIT_BASE_URL', 'https://api.didit.me');
 		const apiKey = configService.getOrThrow('DIDIT_API_KEY');
 

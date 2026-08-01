@@ -1,5 +1,6 @@
-import { BaseEntity, Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
 
+import { BaseEntity } from '@/src/shared/entities/base.entity.js';
 import { UsersStayke } from '@/src/usersService/entities/user.stayke.entity.js';
 
 @Entity('properties')

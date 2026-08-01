@@ -21,7 +21,7 @@ export const NonceSchema = z.object({
 		.string()
 		.max(64, 'El nonce debe tener máximo 64 caracteres')
 		.describe('Valor aleatorio de un solo uso'),
-	expiresAt: z.date().describe('Fecha y hora de expiración del nonce'),
+	expiresAt: z.string().datetime().describe('Fecha y hora de expiración del nonce'),
 	used: z.boolean().default(false).describe('Indica si el nonce ya fue consumido'),
 });
 

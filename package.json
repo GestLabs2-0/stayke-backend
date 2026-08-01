@@ -34,7 +34,7 @@
 		"migrate": "tsx scripts/migrate.ts"
 	},
 	"dependencies": {
-		"@GestLabs2-0/stayke-core": "1.0.3",
+		"@GestLabs2-0/stayke-core": "1.0.6",
 		"@fastify/cookie": "9.4.0",
 		"@nestjs/cli": "10.4.5",
 		"@nestjs/common": "10.4.6",
