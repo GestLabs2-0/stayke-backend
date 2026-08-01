@@ -30,7 +30,7 @@ const validUser = {
 	staked: 0,
 	isVerified: false,
 	diditSessionStatus: 'Not Started',
-	listings: null,
+	listings: 0,
 	activeStay: null,
 	name: 'Juan',
 	lastName: 'Perez',
