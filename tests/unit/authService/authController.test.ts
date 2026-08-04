@@ -12,7 +12,7 @@ const VALID_SIGNATURE = '5t7R8...';
 
 const mockNonceResponse: NonceResponse = {
 	message: 'Stayke Auth - Nonce: abc123',
-	expiresAt: new Date('2026-07-14T12:00:00Z'),
+	expiresAt: '2026-07-14T12:00:00Z',
 };
 
 const mockAuthTokens: AuthTokens = {

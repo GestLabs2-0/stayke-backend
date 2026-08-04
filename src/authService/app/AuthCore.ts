@@ -24,7 +24,7 @@ export class AuthCore implements ForManagingAuth {
 	async getNonce(address: string): Promise<NonceResponse> {
 		const nonce = await this.nonceStore.getOrCreateNonce(address);
 		const message = `${MESSAGE_BASE}${nonce}`;
-		const expiresAt = new Date(Date.now() + NONCE_TTL_MS);
+		const expiresAt = new Date(Date.now() + NONCE_TTL_MS).toISOString();
 
 		return { message, expiresAt };
 	}

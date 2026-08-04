@@ -11,6 +11,7 @@ import { RequestLoggerInterceptor } from '@/shared/interceptors/requestLogger.in
 import { LoggerModule } from '@/shared/logger/logger.module.js';
 import { RedisModule } from '@/shared/redis/redis.module.js';
 import { SolanaModule } from '@/shared/solana/solana.module.js';
+import { StorageModule } from '@/shared/storage/storage.module.js';
 import { HealthModule } from '@/src/health/health.module.js';
 import { AuthModule } from './authService/authModule.js';
 import { BookingsModule } from './bookingsService/bookingsModule.js';
@@ -29,6 +30,7 @@ import { VerifyModule } from './verifyService/verifyModule.js';
 		DiditModule,
 		SolanaModule,
 		RedisModule,
+		StorageModule,
 		HealthModule,
 		UsersModule,
 		AuthModule,

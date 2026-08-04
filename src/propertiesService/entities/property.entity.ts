@@ -12,6 +12,9 @@ export class Property extends BaseEntity {
 	@Column({ type: 'varchar', length: 44, name: 'host_id' })
 	hostId!: string;
 
+	@Column({ type: 'varchar', length: 44, name: 'property_pda' })
+	propertyPda!: string;
+
 	@Column({ type: 'varchar', length: 255 })
 	title!: string;
 
@@ -74,4 +77,7 @@ export class Property extends BaseEntity {
 
 	@Column({ type: 'boolean', name: 'is_active', default: true })
 	isActive!: boolean;
+
+	@Column({ type: 'text', name: 'image_key' })
+	imageKey!: string;
 }

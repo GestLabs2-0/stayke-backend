@@ -25,6 +25,7 @@ import {
 	buildPaginatedResponse,
 	buildResponse,
 } from '@/src/shared/utils/buildResponse.js';
+import type { CreatePropertyDto as CreatePropertyData } from '../../app/schemas/CreateProperty.js';
 import type { ForManagingProperties } from '../../ports/drivers/ForManagingProperties.js';
 import { FOR_MANAGING_PROPERTIES } from '../../tokens.js';
 import { CreatePropertyDto, EditPropertyDto } from './properties.dtos.js';
@@ -52,7 +53,7 @@ export class PropertiesController {
 		const result = await this.core.createProperty({
 			...body,
 			hostId: user.address,
-		});
+		} as CreatePropertyData);
 		return buildResponse(result, 'Property created successfully', true);
 	}
 

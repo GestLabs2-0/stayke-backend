@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const PropertySchema = z.object({
 	id: z.number().int().positive().optional(),
 	hostId: z.string().max(44),
+	propertyPda: z.string().max(44),
 	title: z.string().max(255),
 	description: z.string(),
 	propertyType: z.enum(['casa', 'apto', 'cabaña', 'otro']),
@@ -24,6 +25,7 @@ export const PropertySchema = z.object({
 	houseRules: z.string(),
 	hashedValue: z.string().length(64),
 	isActive: z.boolean().optional(),
+	imageKey: z.string(),
 });
 
 export type Property = z.infer<typeof PropertySchema>;

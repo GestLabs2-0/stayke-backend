@@ -27,6 +27,7 @@ export const EditPropertySchema = z.object({
 		.optional(),
 	houseRules: z.string().optional(),
 	isActive: z.boolean().optional(),
+	imageKey: z.string().optional(),
 });
 
 export type EditPropertyDto = z.infer<typeof EditPropertySchema>;

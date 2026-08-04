@@ -1,7 +1,11 @@
 import { z } from 'zod';
 
+import { zodSolanaAddress } from '@/src/shared/zodCustom/zodSolanaAddress.js';
+import type { UploadableFile } from '@/src/types/storage.types.js';
+
 export const CreatePropertySchema = z.object({
 	hostId: z.string().max(44),
+	propertyPda: zodSolanaAddress('propertyPda', 'El PDA debe tener máximo 44 caracteres'),
 	title: z.string().max(255),
 	description: z.string(),
 	propertyType: z.enum(['casa', 'apto', 'cabaña', 'otro']),
@@ -21,6 +25,13 @@ export const CreatePropertySchema = z.object({
 	checkinTime: z.string().regex(/^\d{2}:\d{2}$/),
 	checkoutTime: z.string().regex(/^\d{2}:\d{2}$/),
 	houseRules: z.string(),
+	image: z.object({
+		buffer: z.unknown(),
+		filename: z.string(),
+		mimetype: z.string(),
+	}),
 });
 
-export type CreatePropertyDto = z.infer<typeof CreatePropertySchema>;
+export type CreatePropertyDto = Omit<z.infer<typeof CreatePropertySchema>, 'image'> & {
+	image: UploadableFile;
+};
