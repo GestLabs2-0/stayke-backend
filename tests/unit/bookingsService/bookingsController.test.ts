@@ -1,0 +1,177 @@
+import { NotFoundException } from '@nestjs/common';
+
+import { BookingsController } from '@/src/bookingsService/adapters/drivers/BookingsController.js';
+import type { Booking } from '@/src/bookingsService/app/schemas/Booking.js';
+import type { ForManagingBookings } from '@/src/bookingsService/ports/drivers/ForManagingBookings.js';
+import { createMock, Mock } from '@/tests/utils/mock.js';
+
+const VALID_ADDRESS = 'GAk7zcuMHh8XkHSFdWtt4vtiJZPp8MYadiET9KmEvixi';
+const VALID_ADDRESS_2 = '2qQusCyYK6Lv8wR2hi3ZNEEJgcTZnKYWo5kDMAZ61Aqj';
+
+const mockBooking = (overrides: Partial<Booking> = {}): Booking => ({
+	idPda: VALID_ADDRESS,
+	listing: VALID_ADDRESS_2,
+	guest: VALID_ADDRESS,
+	host: VALID_ADDRESS_2,
+	escrow: VALID_ADDRESS,
+	totalAmount: 100_000_000,
+	checkIn: 1_717_200_000,
+	checkOut: 1_717_800_000,
+	status: 'En proceso',
+	resellable: false,
+	guestReviewed: false,
+	hostReviewed: false,
+	...overrides,
+});
+
+describe('BookingsController', () => {
+	let controller: BookingsController;
+	let mockCore: Mock<ForManagingBookings>;
+
+	beforeEach(() => {
+		mockCore = createMock<ForManagingBookings>();
+		controller = new BookingsController(mockCore);
+	});
+
+	describe('list', () => {
+		it('debe llamar a core.getBookings con safeLimit y safeOffset por defecto', async () => {
+			mockCore.getBookings.mockResolvedValue([[], 0]);
+
+			await controller.list();
+
+			expect(mockCore.getBookings).toHaveBeenCalledWith({
+				host: undefined,
+				guest: undefined,
+				status: undefined,
+				checkIn: undefined,
+				checkOut: undefined,
+				limit: 10,
+				offset: 0,
+			});
+		});
+
+		it('debe clampiar limit a 100 si excede el máximo', async () => {
+			mockCore.getBookings.mockResolvedValue([[], 0]);
+
+			await controller.list(
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				500,
+				0,
+			);
+
+			expect(mockCore.getBookings).toHaveBeenCalledWith(
+				expect.objectContaining({ limit: 100 }),
+			);
+		});
+
+		it('debe usar 10 como limit por defecto si es <= 0', async () => {
+			mockCore.getBookings.mockResolvedValue([[], 0]);
+
+			await controller.list(undefined, undefined, undefined, undefined, undefined, -5, 0);
+
+			expect(mockCore.getBookings).toHaveBeenCalledWith(
+				expect.objectContaining({ limit: 10 }),
+			);
+		});
+
+		it('debe usar 0 como offset por defecto si es negativo', async () => {
+			mockCore.getBookings.mockResolvedValue([[], 0]);
+
+			await controller.list(
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				10,
+				-10,
+			);
+
+			expect(mockCore.getBookings).toHaveBeenCalledWith(
+				expect.objectContaining({ offset: 0 }),
+			);
+		});
+
+		it('debe pasar todos los filtros al core', async () => {
+			mockCore.getBookings.mockResolvedValue([[], 0]);
+
+			await controller.list(
+				VALID_ADDRESS,
+				VALID_ADDRESS_2,
+				'En proceso',
+				1_717_200_000,
+				1_717_800_000,
+				5,
+				10,
+			);
+
+			expect(mockCore.getBookings).toHaveBeenCalledWith({
+				host: VALID_ADDRESS,
+				guest: VALID_ADDRESS_2,
+				status: 'En proceso',
+				checkIn: 1_717_200_000,
+				checkOut: 1_717_800_000,
+				limit: 5,
+				offset: 10,
+			});
+		});
+
+		it('debe retornar respuesta paginada con la estructura correcta', async () => {
+			const booking = mockBooking();
+			mockCore.getBookings.mockResolvedValue([[booking], 1]);
+
+			const result = await controller.list(
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				10,
+				0,
+			);
+
+			expect(result).toEqual({
+				data: [booking],
+				message: 'Bookings retrieved successfully',
+				status: true,
+				meta: {
+					total: 1,
+					totalPages: 1,
+					page: 1,
+					limit: 10,
+					hasPreviousPage: false,
+					hasNextPage: false,
+				},
+			});
+		});
+	});
+
+	describe('getOne', () => {
+		it('debe llamar a core.getOneBooking y retornar el booking', async () => {
+			const booking = mockBooking();
+			mockCore.getOneBooking.mockResolvedValue(booking);
+
+			const result = await controller.getOne(VALID_ADDRESS);
+
+			expect(mockCore.getOneBooking).toHaveBeenCalledWith(VALID_ADDRESS);
+			expect(result).toEqual({
+				data: booking,
+				message: 'Booking retrieved successfully',
+				status: true,
+			});
+		});
+
+		it('debe propagar errores del core', async () => {
+			const error = new NotFoundException('Booking not found');
+			mockCore.getOneBooking.mockRejectedValue(error);
+
+			await expect(controller.getOne(VALID_ADDRESS_2)).rejects.toThrow(NotFoundException);
+
+			expect(mockCore.getOneBooking).toHaveBeenCalledWith(VALID_ADDRESS_2);
+		});
+	});
+});
