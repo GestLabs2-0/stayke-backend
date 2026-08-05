@@ -49,7 +49,14 @@ export class PropertiesCore implements ForManagingProperties {
 			throw new NotFoundException(`Property with id ${id} not found`);
 		}
 
-		const merged = { ...existing, ...data };
+		const { image, ...rest } = data;
+
+		let imageKey = existing.imageKey;
+		if (image) {
+			imageKey = await this.storage.replaceImage(image, 'properties', existing.imageKey);
+		}
+
+		const merged = { ...existing, ...rest, imageKey };
 		const hashedValue = this.hash(merged);
 
 		return this.repo.save({ ...merged, hashedValue });

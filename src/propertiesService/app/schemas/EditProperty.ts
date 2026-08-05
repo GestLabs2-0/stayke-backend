@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { UploadableFile } from '@/src/types/storage.types.js';
+
 export const EditPropertySchema = z.object({
 	title: z.string().max(255).optional(),
 	description: z.string().optional(),
@@ -28,6 +30,15 @@ export const EditPropertySchema = z.object({
 	houseRules: z.string().optional(),
 	isActive: z.boolean().optional(),
 	imageKey: z.string().optional(),
+	image: z
+		.object({
+			buffer: z.unknown(),
+			filename: z.string(),
+			mimetype: z.string(),
+		})
+		.optional(),
 });
 
-export type EditPropertyDto = z.infer<typeof EditPropertySchema>;
+export type EditPropertyDto = Omit<z.infer<typeof EditPropertySchema>, 'image'> & {
+	image?: UploadableFile;
+};

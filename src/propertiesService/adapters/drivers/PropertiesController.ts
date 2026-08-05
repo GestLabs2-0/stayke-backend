@@ -26,6 +26,7 @@ import {
 	buildResponse,
 } from '@/src/shared/utils/buildResponse.js';
 import type { CreatePropertyDto as CreatePropertyData } from '../../app/schemas/CreateProperty.js';
+import type { EditPropertyDto as EditPropertyData } from '../../app/schemas/EditProperty.js';
 import type { ForManagingProperties } from '../../ports/drivers/ForManagingProperties.js';
 import { FOR_MANAGING_PROPERTIES } from '../../tokens.js';
 import { CreatePropertyDto, EditPropertyDto } from './properties.dtos.js';
@@ -68,7 +69,7 @@ export class PropertiesController {
 	@ApiBody({ type: EditPropertyDto })
 	@ApiOkResponse({ description: 'Property updated successfully' })
 	async edit(@Param('id', ParseIntPipe) id: number, @Body() body: EditPropertyDto) {
-		const result = await this.core.editProperty(id, body);
+		const result = await this.core.editProperty(id, body as EditPropertyData);
 		return buildResponse(result, 'Property updated successfully', true);
 	}
 
