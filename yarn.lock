@@ -16,6 +16,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@GestLabs2-0/stayke-escrow@npm:1.0.6":
+  version: 1.0.6
+  resolution: "@GestLabs2-0/stayke-escrow@npm:1.0.6::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40GestLabs2-0%2Fstayke-escrow%2F1.0.6%2F0a2ff36ebc4888a291e71252175f5dbf42977967"
+  dependencies:
+    "@solana/program-client-core": "npm:^6.4.0"
+  peerDependencies:
+    "@solana/kit": ^6.4.0
+  checksum: 10c0/1a3705200aa9a246d1e859897c779647c2a277188c45693598469e4addb91f6d20c94915e8f26dd7d748fcde0e0c9c9d914b8535cf8f8a15d02c1fc5713f330b
+  languageName: node
+  linkType: hard
+
 "@angular-devkit/core@npm:17.3.11":
   version: 17.3.11
   resolution: "@angular-devkit/core@npm:17.3.11"
@@ -10263,6 +10274,7 @@ __metadata:
   resolution: "stayke-backend@workspace:."
   dependencies:
     "@GestLabs2-0/stayke-core": "npm:1.0.6"
+    "@GestLabs2-0/stayke-escrow": "npm:1.0.6"
     "@aws-sdk/client-s3": "npm:^3.1102.0"
     "@biomejs/biome": "npm:^2.4.16"
     "@commitlint/cli": "npm:19.5.0"

@@ -2,10 +2,12 @@ import { createHash } from 'node:crypto';
 
 import { Inject, Injectable } from '@nestjs/common';
 import {
-	Address,
+	type Address,
 	appendTransactionMessageInstruction,
 	assertIsSignatureBytes,
+	type Base58EncodedBytes,
 	createTransactionMessage,
+	getBase58Decoder,
 	getBase58Encoder,
 	getPublicKeyFromAddress,
 	getSignatureFromTransaction,
@@ -28,16 +30,28 @@ import {
 	getInitIdentityInstructionAsync,
 	getLinkIdentityInstructionAsync,
 } from '@GestLabs2-0/stayke-core';
+import {
+	decodeBooking,
+	getBookingDiscriminatorBytes,
+	STAYKE_ESCROW_PROGRAM_ADDRESS,
+} from '@GestLabs2-0/stayke-escrow';
 import type {
 	CreateIdentityInput,
 	CreateIdentityOutput,
 	LinkIdentityInput,
 	LinkIdentityOutput,
 } from '@/src/types/solana.types.js';
-import type { ForIdentityOps, ForSignatureVerifier } from './solana.interface.js';
+import type {
+	DecodedBookingAccount,
+	ForBookingSubscriber,
+	ForIdentityOps,
+	ForSignatureVerifier,
+} from './solana.interface.js';
 
 @Injectable()
-export class SolanaService implements ForSignatureVerifier, ForIdentityOps {
+export class SolanaService
+	implements ForSignatureVerifier, ForIdentityOps, ForBookingSubscriber
+{
 	private readonly _sendAndConfirm: ReturnType<typeof sendAndConfirmTransactionFactory>;
 
 	constructor(
@@ -115,6 +129,46 @@ export class SolanaService implements ForSignatureVerifier, ForIdentityOps {
 			commitment: 'confirmed',
 		});
 		return signedTx;
+	}
+
+	async *subscribeToBookingChanges(
+		abortSignal: AbortSignal,
+	): AsyncIterable<DecodedBookingAccount> {
+		const discriminator = getBase58Decoder().decode(
+			getBookingDiscriminatorBytes(),
+		) as Base58EncodedBytes;
+
+		const notifications = await this._rpcSubscriptions
+			.programNotifications(STAYKE_ESCROW_PROGRAM_ADDRESS, {
+				encoding: 'base64',
+				filters: [
+					{
+						memcmp: {
+							offset: 0n,
+							encoding: 'base58',
+							bytes: discriminator,
+						},
+					},
+				],
+			})
+			.subscribe({ abortSignal });
+
+		for await (const notification of notifications) {
+			const { pubkey, account } = notification.value;
+			const rawData = account.data[0];
+			const bytes = new Uint8Array(Buffer.from(rawData, 'base64'));
+
+			const booking = decodeBooking({
+				address: pubkey,
+				data: bytes,
+				executable: account.executable,
+				lamports: account.lamports,
+				programAddress: account.owner,
+				space: account.space,
+			});
+
+			yield booking;
+		}
 	}
 
 	private async _buildAndSignTransaction(

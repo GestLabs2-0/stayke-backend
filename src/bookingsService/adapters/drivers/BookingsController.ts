@@ -12,6 +12,7 @@ import {
 	buildPaginatedResponse,
 	buildResponse,
 } from '@/src/shared/utils/buildResponse.js';
+import type { BookingStatus } from '@/src/types/bookings.types.js';
 import type { ForManagingBookings } from '../../ports/drivers/ForManagingBookings.js';
 import { FOR_MANAGING_BOOKINGS } from '../../tokens.js';
 
@@ -42,7 +43,8 @@ export class BookingsController {
 	@ApiQuery({
 		name: 'status',
 		required: false,
-		description: "Filter by booking status ('En proceso' | 'Finalizado')",
+		description:
+			"Filter by booking status ('Pending' | 'HostAccepted' | 'Active' | 'ReviewCompleted' | 'Completed' | 'Cancelled' | 'Disputed' | 'DisputeResolved' | 'DisputeRejected')",
 	})
 	@ApiQuery({
 		name: 'checkIn',
@@ -81,7 +83,7 @@ export class BookingsController {
 		const [bookings, total] = await this.core.getBookings({
 			host,
 			guest,
-			status: status as 'En proceso' | 'Finalizado' | undefined,
+			status: status as BookingStatus | undefined,
 			checkIn,
 			checkOut,
 			limit: safeLimit,

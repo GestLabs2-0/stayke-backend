@@ -10,14 +10,14 @@ const VALID_ADDRESS_2 = '2qQusCyYK6Lv8wR2hi3ZNEEJgcTZnKYWo5kDMAZ61Aqj';
 
 const mockBooking = (overrides: Partial<Booking> = {}): Booking => ({
 	idPda: VALID_ADDRESS,
-	listing: VALID_ADDRESS_2,
+	property: VALID_ADDRESS_2,
 	guest: VALID_ADDRESS,
 	host: VALID_ADDRESS_2,
 	escrow: VALID_ADDRESS,
-	totalAmount: 100_000_000,
+	totalPrice: 100_000_000,
 	checkIn: 1_717_200_000,
 	checkOut: 1_717_800_000,
-	status: 'En proceso',
+	status: 'Pending',
 	resellable: false,
 	guestReviewed: false,
 	hostReviewed: false,
@@ -102,7 +102,7 @@ describe('BookingsController', () => {
 			await controller.list(
 				VALID_ADDRESS,
 				VALID_ADDRESS_2,
-				'En proceso',
+				'Pending',
 				1_717_200_000,
 				1_717_800_000,
 				5,
@@ -112,7 +112,7 @@ describe('BookingsController', () => {
 			expect(mockCore.getBookings).toHaveBeenCalledWith({
 				host: VALID_ADDRESS,
 				guest: VALID_ADDRESS_2,
-				status: 'En proceso',
+				status: 'Pending',
 				checkIn: 1_717_200_000,
 				checkOut: 1_717_800_000,
 				limit: 5,

@@ -80,7 +80,7 @@ describe('SolanaService (e2e)', () => {
 			imports: [SolanaModule],
 		})
 			.overrideProvider('SOLANA_RPC')
-			.useValue(mockRpc as Rpc<SolanaRpcApiDevnet>)
+			.useValue(mockRpc as unknown as Rpc<SolanaRpcApiDevnet>)
 			.overrideProvider('SOLANA_RPC_SUBSCRIPTIONS')
 			.useValue(mockRpcSubscriptions as RpcSubscriptions<SolanaRpcSubscriptionsApi>)
 			.overrideProvider('SOLANA_KEYPAIR_SIGNER')

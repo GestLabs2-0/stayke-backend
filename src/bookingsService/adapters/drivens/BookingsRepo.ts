@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LessThanOrEqual, MoreThanOrEqual, type Repository } from 'typeorm';
 
-import type { GetBookingsFilter } from '@/src/types/bookings.types.js';
+import type { Booking as OnChainBooking } from '@GestLabs2-0/stayke-escrow';
+import {
+	BOOKING_STATUS_MAP,
+	type GetBookingsFilter,
+} from '@/src/types/bookings.types.js';
 import type { Booking } from '../../app/schemas/Booking.js';
 import { Booking as BookingEntity } from '../../entities/bookings.entity.js';
 import type { ForBookingsRepo } from '../../ports/drivens/ForBookingsRepo.js';
@@ -32,5 +36,24 @@ export class BookingsRepo implements ForBookingsRepo {
 
 	findOne(idPda: string): Promise<Booking | null> {
 		return this.repo.findOne({ where: { idPda } });
+	}
+
+	async upsertFromOnChain(idPda: string, data: OnChainBooking): Promise<void> {
+		await this.repo.upsert(
+			{
+				idPda,
+				property: data.property,
+				guest: data.guest,
+				host: data.host,
+				totalPrice: Number(data.totalPrice),
+				checkIn: Number(data.checkIn),
+				checkOut: Number(data.checkOut),
+				status: BOOKING_STATUS_MAP[data.status],
+			},
+			{
+				conflictPaths: ['idPda'],
+				skipUpdateIfNoValuesChanged: true,
+			},
+		);
 	}
 }

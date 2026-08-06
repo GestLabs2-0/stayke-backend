@@ -1,12 +1,14 @@
 import { BaseEntity, Column, Entity, PrimaryColumn } from 'typeorm';
 
+import type { BookingStatus } from '@/src/types/bookings.types.js';
+
 @Entity('bookings')
 export class Booking extends BaseEntity {
 	@PrimaryColumn({ type: 'varchar', length: 44, name: 'id_pda' })
 	idPda!: string;
 
 	@Column({ type: 'varchar', length: 44 })
-	listing!: string;
+	property!: string;
 
 	@Column({ type: 'varchar', length: 44 })
 	guest!: string;
@@ -17,8 +19,8 @@ export class Booking extends BaseEntity {
 	@Column({ type: 'varchar', length: 44, unique: true })
 	escrow!: string;
 
-	@Column({ type: 'bigint', name: 'total_amount' })
-	totalAmount!: number;
+	@Column({ type: 'bigint', name: 'total_price' })
+	totalPrice!: number;
 
 	@Column({ type: 'bigint', name: 'check_in' })
 	checkIn!: number;
@@ -27,7 +29,7 @@ export class Booking extends BaseEntity {
 	checkOut!: number;
 
 	@Column({ type: 'varchar', length: 20 })
-	status!: 'En proceso' | 'Finalizado';
+	status!: BookingStatus;
 
 	@Column({ type: 'boolean', default: false })
 	resellable!: boolean;
