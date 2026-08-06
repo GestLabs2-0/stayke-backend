@@ -12,4 +12,6 @@ export interface ForManagingProperties {
 		limit?: number,
 		offset?: number,
 	): Promise<[Property[], number]>;
+
+	getProperty(id: number): Promise<Property & { imageUrl: string }>;
 }

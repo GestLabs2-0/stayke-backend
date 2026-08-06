@@ -204,4 +204,29 @@ describe('PropertiesCore', () => {
 			expect(result.hashedValue).toMatch(/^[a-f0-9]{64}$/);
 		});
 	});
+
+	describe('getProperty', () => {
+		it('debe retornar la propiedad con imageUrl', async () => {
+			mockRepo.findOne.mockResolvedValue(savedProperty);
+			mockStorage.buildPublicUrl.mockReturnValue(
+				'https://mock.s3.amazonaws.com/properties/abc123.jpg',
+			);
+
+			const result = await core.getProperty(1);
+
+			expect(result).toMatchObject({
+				...savedProperty,
+				imageUrl: 'https://mock.s3.amazonaws.com/properties/abc123.jpg',
+			});
+			expect(mockRepo.findOne).toHaveBeenCalledWith({ id: 1 });
+			expect(mockStorage.buildPublicUrl).toHaveBeenCalledWith('properties/abc123.jpg');
+		});
+
+		it('debe lanzar NotFoundException si la propiedad no existe', async () => {
+			mockRepo.findOne.mockResolvedValue(null);
+
+			await expect(core.getProperty(999)).rejects.toThrow(NotFoundException);
+			expect(mockStorage.buildPublicUrl).not.toHaveBeenCalled();
+		});
+	});
 });

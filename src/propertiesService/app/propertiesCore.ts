@@ -71,6 +71,19 @@ export class PropertiesCore implements ForManagingProperties {
 		return this.repo.save({ ...merged, hashedValue });
 	}
 
+	async getProperty(id: number): Promise<Property & { imageUrl: string }> {
+		const property = await this.repo.findOne({ id });
+
+		if (!property) {
+			throw new NotFoundException(`Property with id ${id} not found`);
+		}
+
+		return {
+			...property,
+			imageUrl: this.storage.buildPublicUrl(property.imageKey),
+		};
+	}
+
 	private hash(data: Property): string {
 		const { hostId: _, id: __, hashedValue: ___, isActive: ____, ...payload } = data;
 		const canonical = JSON.stringify(payload, Object.keys(payload).sort());

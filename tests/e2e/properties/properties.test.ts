@@ -547,3 +547,71 @@ describe('GET /api/v1.0/properties/filter', () => {
 			.expect(400);
 	});
 });
+
+describe('GET /api/v1.0/properties/:id', () => {
+	it('debe retornar el detalle completo con imageUrl y shape estable', async () => {
+		const cookies = await login();
+
+		const createRes = await request(app.getHttpServer())
+			.post('/api/v1.0/properties')
+			.set('Cookie', cookies)
+			.send(validProperty);
+
+		const id = createRes.body.data.id;
+
+		const res = await request(app.getHttpServer())
+			.get(`/api/v1.0/properties/${id}`)
+			.expect(200);
+
+		expect(res.body.status).toBe(true);
+		expect(res.body.message).toBe('Property retrieved successfully');
+
+		const { data } = res.body;
+
+		expect(Object.keys(data).sort()).toEqual([
+			'address',
+			'addressHint',
+			'bathrooms',
+			'bedrooms',
+			'checkinTime',
+			'checkoutTime',
+			'city',
+			'countryCode',
+			'created_at',
+			'description',
+			'hashedValue',
+			'hostId',
+			'houseRules',
+			'id',
+			'imageKey',
+			'imageUrl',
+			'isActive',
+			'latitude',
+			'longitude',
+			'maxGuest',
+			'maxNights',
+			'minNights',
+			'price',
+			'propertyPda',
+			'propertyType',
+			'state',
+			'title',
+			'updated_at',
+		]);
+
+		expect(typeof data.id).toBe('number');
+		expect(typeof data.title).toBe('string');
+		expect(typeof data.imageUrl).toBe('string');
+		expect(data.imageUrl).toContain(data.imageKey);
+		expect(data.created_at).toBeDefined();
+		expect(data.updated_at).toBeDefined();
+	});
+
+	it('debe retornar 404 si la propiedad no existe', async () => {
+		await request(app.getHttpServer()).get('/api/v1.0/properties/99999').expect(404);
+	});
+
+	it('debe retornar 400 si el id no es numérico', async () => {
+		await request(app.getHttpServer()).get('/api/v1.0/properties/abc').expect(400);
+	});
+});
