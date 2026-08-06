@@ -8,6 +8,7 @@ import type { ForManagingProperties } from '../ports/drivers/ForManagingProperti
 import type { CreatePropertyDto } from './schemas/CreateProperty.js';
 import type { EditPropertyDto } from './schemas/EditProperty.js';
 import type { Property } from './schemas/Property.js';
+import type { PropertyFilters } from './schemas/PropertyFilters.js';
 
 export class PropertiesCore implements ForManagingProperties {
 	constructor(
@@ -40,6 +41,14 @@ export class PropertiesCore implements ForManagingProperties {
 
 	listProperties(limit?: number, offset?: number): Promise<[Property[], number]> {
 		return this.repo.find(limit, offset);
+	}
+
+	filterProperties(
+		filters: PropertyFilters,
+		limit?: number,
+		offset?: number,
+	): Promise<[Property[], number]> {
+		return this.repo.findWithFilters(filters, limit, offset);
 	}
 
 	async editProperty(id: number, data: EditPropertyDto): Promise<Property> {

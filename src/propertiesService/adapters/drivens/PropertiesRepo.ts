@@ -1,8 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import {
+	Between,
+	type FindOptionsWhere,
+	ILike,
+	LessThanOrEqual,
+	MoreThanOrEqual,
+	Repository,
+} from 'typeorm';
 
 import type { Property } from '../../app/schemas/Property.js';
+import type { PropertyFilters } from '../../app/schemas/PropertyFilters.js';
 import { Property as PropertyEntity } from '../../entities/property.entity.js';
 import type { ForPropertiesRepo } from '../../ports/drivens/ForPropertiesRepo.js';
 
@@ -27,6 +35,41 @@ export class PropertiesRepo implements ForPropertiesRepo {
 
 	find(limit?: number, offset?: number): Promise<[Property[], number]> {
 		return this.repo.findAndCount({
+			take: limit ?? 10,
+			skip: offset ?? 0,
+		});
+	}
+
+	findWithFilters(
+		filters: PropertyFilters,
+		limit?: number,
+		offset?: number,
+	): Promise<[Property[], number]> {
+		const where: FindOptionsWhere<PropertyEntity> = { isActive: true };
+
+		if (filters.location) {
+			where.city = ILike(`%${filters.location}%`);
+		}
+		if (filters.checkIn) {
+			where.checkinTime = MoreThanOrEqual(filters.checkIn);
+		}
+		if (filters.checkOut) {
+			where.checkoutTime = LessThanOrEqual(filters.checkOut);
+		}
+		if (filters.guests) {
+			where.maxGuest = MoreThanOrEqual(filters.guests);
+		}
+
+		if (filters.minPrice && filters.maxPrice) {
+			where.price = Between(filters.minPrice, filters.maxPrice);
+		} else if (filters.minPrice) {
+			where.price = MoreThanOrEqual(filters.minPrice);
+		} else if (filters.maxPrice) {
+			where.price = LessThanOrEqual(filters.maxPrice);
+		}
+
+		return this.repo.findAndCount({
+			where,
 			take: limit ?? 10,
 			skip: offset ?? 0,
 		});
