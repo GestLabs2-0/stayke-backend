@@ -3,6 +3,7 @@ dist/
 .tmp
 .idea
 .env
+.env.local
 coverage/
 .npm
 .vscode
@@ -17,3 +18,5 @@ debug.log
 global-bundle.pem
 # Local Pi runtime state
 .atl/
+
+keypair.json
