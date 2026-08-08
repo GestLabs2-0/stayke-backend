@@ -39,16 +39,33 @@ export class PropertiesCore implements ForManagingProperties {
 		return this.repo.save(property);
 	}
 
-	listProperties(limit?: number, offset?: number): Promise<[Property[], number]> {
-		return this.repo.find(limit, offset);
+	async listProperties(
+		limit?: number,
+		offset?: number,
+	): Promise<[Array<Property & { imageUrl: string }>, number]> {
+		const [properties, total] = await this.repo.find(limit, offset);
+		return [
+			properties.map(p => ({
+				...p,
+				imageUrl: this.storage.buildPublicUrl(p.imageKey),
+			})),
+			total,
+		];
 	}
 
-	filterProperties(
+	async filterProperties(
 		filters: PropertyFilters,
 		limit?: number,
 		offset?: number,
-	): Promise<[Property[], number]> {
-		return this.repo.findWithFilters(filters, limit, offset);
+	): Promise<[Array<Property & { imageUrl: string }>, number]> {
+		const [properties, total] = await this.repo.findWithFilters(filters, limit, offset);
+		return [
+			properties.map(p => ({
+				...p,
+				imageUrl: this.storage.buildPublicUrl(p.imageKey),
+			})),
+			total,
+		];
 	}
 
 	async editProperty(id: number, data: EditPropertyDto): Promise<Property> {

@@ -97,18 +97,26 @@ describe('PropertiesCore', () => {
 	});
 
 	describe('listProperties', () => {
-		it('debe delegar a repo.find sin parámetros', async () => {
+		it('debe delegar a repo.find y construir imageUrl para cada propiedad', async () => {
 			mockRepo.find.mockResolvedValue([[savedProperty], 1]);
+			mockStorage.buildPublicUrl.mockReturnValue(
+				'https://mock.s3.amazonaws.com/properties/abc123.jpg',
+			);
 
 			const [properties, total] = await core.listProperties();
 
-			expect(properties).toEqual([savedProperty]);
+			expect(properties[0]).toMatchObject({
+				...savedProperty,
+				imageUrl: 'https://mock.s3.amazonaws.com/properties/abc123.jpg',
+			});
 			expect(total).toBe(1);
 			expect(mockRepo.find).toHaveBeenCalledWith(undefined, undefined);
+			expect(mockStorage.buildPublicUrl).toHaveBeenCalledWith('properties/abc123.jpg');
 		});
 
 		it('debe pasar limit y offset al repo', async () => {
-			mockRepo.find.mockResolvedValue([[savedProperty], 1]);
+			mockRepo.find.mockResolvedValue([[], 0]);
+			mockStorage.buildPublicUrl.mockReturnValue('https://mock.example.com/img.jpg');
 
 			await core.listProperties(5, 10);
 
@@ -117,19 +125,27 @@ describe('PropertiesCore', () => {
 	});
 
 	describe('filterProperties', () => {
-		it('debe delegar a repo.findWithFilters con los filtros recibidos', async () => {
+		it('debe delegar a repo.findWithFilters y construir imageUrl', async () => {
 			const filters = { location: 'Mar del Plata', guests: 4 };
 			mockRepo.findWithFilters.mockResolvedValue([[savedProperty], 1]);
+			mockStorage.buildPublicUrl.mockReturnValue(
+				'https://mock.s3.amazonaws.com/properties/abc123.jpg',
+			);
 
 			const [properties, total] = await core.filterProperties(filters, 10, 0);
 
-			expect(properties).toEqual([savedProperty]);
+			expect(properties[0]).toMatchObject({
+				...savedProperty,
+				imageUrl: 'https://mock.s3.amazonaws.com/properties/abc123.jpg',
+			});
 			expect(total).toBe(1);
 			expect(mockRepo.findWithFilters).toHaveBeenCalledWith(filters, 10, 0);
+			expect(mockStorage.buildPublicUrl).toHaveBeenCalledWith('properties/abc123.jpg');
 		});
 
 		it('debe pasar filtros vacíos cuando no se envían parámetros', async () => {
 			mockRepo.findWithFilters.mockResolvedValue([[], 0]);
+			mockStorage.buildPublicUrl.mockReturnValue('https://mock.example.com/img.jpg');
 
 			await core.filterProperties({}, 10, 0);
 
@@ -138,6 +154,9 @@ describe('PropertiesCore', () => {
 
 		it('debe propagar el total del repo', async () => {
 			mockRepo.findWithFilters.mockResolvedValue([[savedProperty], 42]);
+			mockStorage.buildPublicUrl.mockReturnValue(
+				'https://mock.s3.amazonaws.com/properties/abc123.jpg',
+			);
 
 			const [, total] = await core.filterProperties({}, 5, 10);
 
