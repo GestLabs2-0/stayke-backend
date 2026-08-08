@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { LessThanOrEqual, MoreThanOrEqual, type Repository } from 'typeorm';
+import {
+	type FindOptionsWhere,
+	LessThanOrEqual,
+	MoreThanOrEqual,
+	type Repository,
+} from 'typeorm';
 
 import type { Booking as OnChainBooking } from '@GestLabs2-0/stayke-escrow';
 import {
@@ -19,7 +24,7 @@ export class BookingsRepo implements ForBookingsRepo {
 	) {}
 
 	findBookings(filter: GetBookingsFilter): Promise<[Booking[], number]> {
-		const where: Record<string, unknown> = {};
+		const where: FindOptionsWhere<BookingEntity> = {};
 
 		if (filter.host) where.host = filter.host;
 		if (filter.guest) where.guest = filter.guest;

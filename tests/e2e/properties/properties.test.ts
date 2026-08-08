@@ -44,7 +44,9 @@ const mockStorageService = {
 	buildPublicUrl: (key: string) => `https://mock.s3.amazonaws.com/${key}`,
 	uploadImage: async () => 'properties/mock-uuid.jpg',
 	replaceImage: async () => 'properties/mock-new-uuid.jpg',
-	deleteImage: async () => {},
+	deleteImage: async () => {
+		/* no-op */
+	},
 };
 
 @Global()

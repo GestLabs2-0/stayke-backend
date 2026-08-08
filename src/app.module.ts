@@ -16,6 +16,7 @@ import { HealthModule } from '@/src/health/health.module.js';
 import { AuthModule } from './authService/authModule.js';
 import { BookingsModule } from './bookingsService/bookingsModule.js';
 import { PropertiesModule } from './propertiesService/propertiesModule.js';
+import { ReviewsModule } from './reviewsService/reviewsModule.js';
 import { UsersModule } from './usersService/usersModule.js';
 import { VerifyModule } from './verifyService/verifyModule.js';
 
@@ -36,6 +37,7 @@ import { VerifyModule } from './verifyService/verifyModule.js';
 		AuthModule,
 		VerifyModule,
 		PropertiesModule,
+		ReviewsModule,
 		BookingsModule,
 	],
 	providers: [
