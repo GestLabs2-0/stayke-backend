@@ -13,6 +13,7 @@ import { RedisModule } from '@/shared/redis/redis.module.js';
 import { SolanaModule } from '@/shared/solana/solana.module.js';
 import { StorageModule } from '@/shared/storage/storage.module.js';
 import { HealthModule } from '@/src/health/health.module.js';
+import { AdminModule } from './adminService/adminModule.js';
 import { AuthModule } from './authService/authModule.js';
 import { BookingsModule } from './bookingsService/bookingsModule.js';
 import { PropertiesModule } from './propertiesService/propertiesModule.js';
@@ -37,6 +38,7 @@ import { VerifyModule } from './verifyService/verifyModule.js';
 		VerifyModule,
 		PropertiesModule,
 		BookingsModule,
+		AdminModule,
 	],
 	providers: [
 		{ provide: APP_PIPE, useClass: ZodValidationPipe },
