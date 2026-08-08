@@ -13,7 +13,7 @@
 		"build": "yarn build:clean && nest build --path tsconfig.prod.json",
 		"start": "node dist/main.js",
 		"dev": "nest start --watch --debug=0.0.0.0:9229",
-		"test": "rimraf coverage .nyc_output && concurrently 'yarn test:unit' 'yarn test:e2e' && yarn calculate-global-test-coverage",
+		"test": "rimraf coverage .nyc_output && yarn test:unit && yarn test:e2e && yarn calculate-global-test-coverage",
 		"test:unit": "vitest run --coverage --config vitest.config.unit.ts",
 		"test:e2e": "vitest run --coverage --config ./vitest.config.e2e.ts",
 		"calculate-global-test-coverage": "tsx scripts/calculate-global-test-coverage.ts",
