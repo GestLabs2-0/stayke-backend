@@ -124,9 +124,7 @@ export class AdminController {
 	@ApiOkResponse({ description: 'Admin found', type: AdminResponseDto })
 	@ApiErrorsWithNotFound()
 	async getOneAdmin(@Param('id', ParseIntPipe) id: number) {
-		const admin = await this.core.getOneAdmin({
-			id,
-		} as Partial<{ email: string; password: string; rol: string }>);
+		const admin = await this.core.getOneAdmin({ id });
 		return buildResponse(admin, 'Admin retrieved successfully', true);
 	}
 

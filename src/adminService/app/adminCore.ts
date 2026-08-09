@@ -41,7 +41,7 @@ export class AdminCore implements ForManagingAdmins {
 	}
 
 	async deleteAdmin(id: number): Promise<void> {
-		const admin = await this.repo.findOne({ id } as Partial<Admin>);
+		const admin = await this.repo.findOne({ id });
 		if (!admin) {
 			throw new NotFoundException(`Admin con id ${id} no encontrado`);
 		}
