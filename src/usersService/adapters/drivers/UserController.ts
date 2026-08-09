@@ -19,6 +19,7 @@ import {
 	ApiQuery,
 	ApiTags,
 } from '@nestjs/swagger';
+import { seconds, Throttle } from '@nestjs/throttler';
 
 import { JwtAuthGuard } from '@/shared/guards/jwtAuth.guard.js';
 import { ApiErrorsWithConflict } from '@/shared/swagger/decorators/apiErrorsWithConflict.decorator.js';
@@ -43,6 +44,7 @@ export class UserController {
 	constructor(@Inject(FOR_MANAGING_USERS) private readonly usersCore: ForManagingUsers) {}
 
 	@Post()
+	@Throttle({ default: { limit: 10, ttl: seconds(60) } })
 	@ApiOperation({
 		summary: 'Create a new user',
 		description:
@@ -96,6 +98,7 @@ export class UserController {
 	}
 
 	@Put(':owner')
+	@Throttle({ default: { limit: 10, ttl: seconds(60) } })
 	@ApiOperation({
 		summary: 'Edit a user',
 		description:

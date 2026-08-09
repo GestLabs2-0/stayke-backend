@@ -19,6 +19,7 @@ import {
 	ApiQuery,
 	ApiTags,
 } from '@nestjs/swagger';
+import { seconds, Throttle } from '@nestjs/throttler';
 import { ZodError } from 'zod';
 
 import { CurrentUser } from '@/shared/decorators/currentUser.decorator.js';
@@ -44,6 +45,7 @@ export class PropertiesController {
 
 	@Post()
 	@UseGuards(JwtAuthGuard)
+	@Throttle({ default: { limit: 10, ttl: seconds(60) } })
 	@ApiOperation({
 		summary: 'Create property',
 		description: 'Creates a new property listing for the authenticated host.',
@@ -63,6 +65,7 @@ export class PropertiesController {
 
 	@Put(':id')
 	@UseGuards(JwtAuthGuard)
+	@Throttle({ default: { limit: 10, ttl: seconds(60) } })
 	@ApiOperation({
 		summary: 'Edit property',
 		description:
@@ -77,6 +80,7 @@ export class PropertiesController {
 	}
 
 	@Get()
+	@Throttle({ default: { limit: 100, ttl: seconds(60) } })
 	@ApiOperation({
 		summary: 'List all properties',
 		description: 'Retrieve a paginated list of all published properties.',
@@ -110,6 +114,7 @@ export class PropertiesController {
 	}
 
 	@Get('filter')
+	@Throttle({ default: { limit: 30, ttl: seconds(60) } })
 	@ApiOperation({
 		summary: 'Filter properties',
 		description: 'Search published properties with filters and pagination.',
@@ -205,6 +210,7 @@ export class PropertiesController {
 	}
 
 	@Get(':id')
+	@Throttle({ default: { limit: 100, ttl: seconds(60) } })
 	@ApiOperation({
 		summary: 'Get property detail',
 		description:

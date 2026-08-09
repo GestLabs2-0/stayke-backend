@@ -19,6 +19,7 @@ import {
 	ApiQuery,
 	ApiTags,
 } from '@nestjs/swagger';
+import { seconds, Throttle } from '@nestjs/throttler';
 
 import { ApiErrorsWithConflict } from '@/src/shared/swagger/decorators/apiErrorsWithConflict.decorator.js';
 import { ApiErrorsWithNotFound } from '@/src/shared/swagger/decorators/apiErrorsWithNotFound.decorator.js';
@@ -49,6 +50,7 @@ export class AdminController {
 	) {}
 
 	@Post('login')
+	@Throttle({ default: { limit: 5, ttl: seconds(60) } })
 	@ApiOperation({
 		summary: 'Admin login',
 		description: 'Authenticate an admin with email and password. Returns JWT tokens.',
@@ -62,6 +64,7 @@ export class AdminController {
 
 	@UseGuards(AdminJwtGuard)
 	@Post()
+	@Throttle({ default: { limit: 5, ttl: seconds(60) } })
 	@ApiOperation({
 		summary: 'Create a new admin',
 		description: 'Register a new admin with email, password, and role.',
@@ -124,14 +127,13 @@ export class AdminController {
 	@ApiOkResponse({ description: 'Admin found', type: AdminResponseDto })
 	@ApiErrorsWithNotFound()
 	async getOneAdmin(@Param('id', ParseIntPipe) id: number) {
-		const admin = await this.core.getOneAdmin({
-			id,
-		} as Partial<{ email: string; password: string; rol: string }>);
+		const admin = await this.core.getOneAdmin({ id });
 		return buildResponse(admin, 'Admin retrieved successfully', true);
 	}
 
 	@UseGuards(AdminJwtGuard)
 	@Delete(':id')
+	@Throttle({ default: { limit: 5, ttl: seconds(60) } })
 	@ApiOperation({
 		summary: 'Delete an admin',
 		description: 'Delete an admin by their ID.',

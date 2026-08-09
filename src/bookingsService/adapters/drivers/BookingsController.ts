@@ -6,6 +6,7 @@ import {
 	ApiQuery,
 	ApiTags,
 } from '@nestjs/swagger';
+import { seconds, Throttle } from '@nestjs/throttler';
 
 import { ApiErrorsWithNotFound } from '@/src/shared/swagger/decorators/apiErrorsWithNotFound.decorator.js';
 import {
@@ -25,6 +26,7 @@ export class BookingsController {
 	) {}
 
 	@Get()
+	@Throttle({ default: { limit: 30, ttl: seconds(60) } })
 	@ApiOperation({
 		summary: 'List all bookings',
 		description: 'Retrieve a paginated list of bookings with optional filters.',
@@ -98,6 +100,7 @@ export class BookingsController {
 	}
 
 	@Get(':idPda')
+	@Throttle({ default: { limit: 100, ttl: seconds(60) } })
 	@ApiOperation({
 		summary: 'Get a booking by idPda',
 		description: 'Retrieve a single booking by its on-chain PDA identifier.',

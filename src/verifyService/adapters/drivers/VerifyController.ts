@@ -1,5 +1,6 @@
 import { Body, Controller, Inject, Post, UseGuards } from '@nestjs/common';
 import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 
 import { CurrentUser } from '@/shared/decorators/currentUser.decorator.js';
 import { JwtAuthGuard } from '@/shared/guards/jwtAuth.guard.js';
@@ -17,6 +18,7 @@ export class VerifyController {
 	) {}
 
 	@Post()
+	@SkipThrottle()
 	@ApiOperation({
 		summary: 'Didit webhook',
 		description:

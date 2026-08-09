@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { seconds, Throttle } from '@nestjs/throttler';
 import type { FastifyReply } from 'fastify';
 
 import { CurrentUser } from '@/shared/decorators/currentUser.decorator.js';
@@ -35,6 +36,7 @@ export class AuthController {
 
 	@Post('nonce')
 	@HttpCode(HttpStatus.OK)
+	@Throttle({ default: { limit: 10, ttl: seconds(60) } })
 	@ApiOperation({
 		summary: 'Obtener nonce para autenticación',
 		description:
@@ -54,6 +56,7 @@ export class AuthController {
 
 	@Post('login')
 	@HttpCode(HttpStatus.OK)
+	@Throttle({ default: { limit: 5, ttl: seconds(60) } })
 	@ApiOperation({
 		summary: 'Iniciar sesión con wallet Solana',
 		description:
