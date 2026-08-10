@@ -37,8 +37,10 @@ export class JwtStrategyDynamic extends PassportStrategy(Strategy, 'dynamic-jwt'
 		});
 		super({
 			jwtFromRequest: ExtractJwt.fromExtractors([
-				(request: { cookies?: Record<string, string> }) =>
-					request.cookies?.DYNAMIC_JWT_TOKEN ?? null,
+				ExtractJwt.fromAuthHeaderAsBearerToken(),
+				(request: { cookies?: Record<string, string> }) => {
+					return request.cookies?.DYNAMIC_JWT_TOKEN ?? null;
+				},
 			]),
 			ignoreExpiration: false,
 			algorithms: ['RS256'],
