@@ -1,0 +1,61 @@
+strict_tdd: true
+context: |
+  stayke-backend is a Node.js/TypeScript ESM project.
+  Detected markers: package.json, tsconfig.json, yarn package manager, GitHub Actions.
+  Package managers: yarn.
+  Additional evidence: Test-like files detected (3); examples: tests/e2e/health.test.ts, tests/unit/app/health/api/health.controller.test.ts, tests/utils/mock.ts.
+  Primary test command: yarn test.
+  Unit tests: Vitest (yarn test).
+  Integration tests: Supertest (yarn test).
+  E2E tests: Playwright (yarn test:e2e).
+rules:
+  proposal:
+    require_problem_statement: true
+  spec:
+    require_acceptance_criteria: true
+  design:
+    require_tradeoffs: true
+  tasks:
+    protect_review_workload: true
+  apply:
+    test_command: 'yarn test'
+  verify:
+    test_command: 'yarn test'
+testing:
+  detected: '2026-06-05'
+  runner:
+    command: 'yarn test'
+    framework: 'Vitest'
+  layers:
+    unit: 'Vitest'
+    integration: 'Supertest'
+    e2e: 'Playwright'
+  commands:
+    unit:
+      - scope: '.'
+        command: 'yarn test'
+        framework: 'Vitest'
+    integration:
+      - scope: '.'
+        command: 'yarn test'
+        framework: 'Supertest'
+    e2e:
+      - scope: '.'
+        command: 'yarn test:e2e'
+        framework: 'Playwright'
+  coverage:
+    command: ''
+    commands: []
+quality:
+  lint: 'yarn lint'
+  lint_commands:
+    - scope: '.'
+      command: 'yarn lint'
+      framework: 'linter'
+  typecheck: ''
+  typecheck_commands: []
+  format: 'yarn format'
+  format_commands:
+    - scope: '.'
+      command: 'yarn format'
+      framework: 'formatter'

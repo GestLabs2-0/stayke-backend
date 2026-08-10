@@ -12,6 +12,7 @@ async function bootstrap() {
 	const app = await NestFactory.create<NestFastifyApplication>(
 		AppModule,
 		new FastifyAdapter(),
+		{ rawBody: true },
 	);
 
 	await app.register(cookie);
@@ -49,8 +50,6 @@ async function bootstrap() {
 bootstrap().catch(handleError);
 
 function handleError(error: unknown) {
-	// eslint-disable-next-line no-console
-	console.error(error);
 	// eslint-disable-next-line unicorn/no-process-exit
 	process.exit(1);
 }

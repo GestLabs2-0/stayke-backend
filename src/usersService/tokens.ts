@@ -1,0 +1,1 @@
+export const FOR_MANAGING_USERS = Symbol('FOR_MANAGING_USERS');

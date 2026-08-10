@@ -68,6 +68,34 @@ Privy gestiona la autenticación general y el onboarding de los usuarios en red.
   - **Obligatoria:** Sí.
   - **Valor por defecto:** (Vacío/Ninguno).
 
+## Redis
+
+- **`REDIS_HOST`**
+
+  - **Uso:** Host del servidor Redis para almacenamiento de nonces y sesiones.
+  - **Obligatoria:** No.
+  - **Valor por defecto:** `localhost`.
+
+- **`REDIS_PORT`**
+
+  - **Uso:** Puerto del servidor Redis.
+  - **Obligatoria:** No.
+  - **Valor por defecto:** `6379`.
+
+## Autenticación JWT
+
+- **`JWT_SECRET`**
+
+  - **Uso:** Clave secreta para firmar y verificar tokens JWT de autenticación.
+  - **Obligatoria:** Sí.
+  - **Valor por defecto:** (Vacío/Ninguno, debe generarse una clave segura).
+
+- **`EXPIRES_IN_TOKEN`**
+
+  - **Uso:** Tiempo de expiración del accessToken JWT en segundos.
+  - **Obligatoria:** Sí.
+  - **Valor por defecto:** `86400` (24 horas).
+
 ## Configuración de Solana y Smart Contracts
 
 - **`SOLANA_RPC_URL`**
