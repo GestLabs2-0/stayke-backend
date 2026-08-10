@@ -14,16 +14,18 @@ import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { FastifyReply } from 'fastify';
 
 import { CurrentUser } from '@/shared/decorators/currentUser.decorator.js';
-import { JwtAuthGuard } from '@/shared/guards/jwtAuth.guard.js';
 import { ApiStandardErrors } from '@/shared/swagger/decorators/apiStandardErrors.decorator.js';
+import { JwtAuthDynamicGuard } from '@/src/shared/guards/jwtAuthDynamic.guard.js';
 import { buildResponse } from '@/src/shared/utils/buildResponse.js';
+import { toUserProfile } from '@/src/types/auth.types.js';
+import type { User } from '../../../usersService/app/schemas/User.js';
 import {
 	AuthTokensDataResponseDto,
 	NonceDataResponseDto,
 } from '../../app/schemas/authSwagger.schema.js';
 import type { ForManagingAuth } from '../../ports/drivers/ForManagingAuth.js';
 import { FOR_MANAGING_AUTH } from '../../tokens.js';
-import { LoginRequestDto, NonceRequestDto } from './auth.dtos.js';
+import { LoginRequestDto, NonceRequestDto, RegisterUserDto } from './auth.dtos.js';
 
 @ApiTags('Auth Wallet')
 @Controller('auth')
@@ -92,8 +94,8 @@ export class AuthController {
 		return buildResponse(data, 'Sesión iniciada exitosamente', true);
 	}
 
-	@Get('me')
-	@UseGuards(JwtAuthGuard)
+	@Post('me')
+	@UseGuards(JwtAuthDynamicGuard)
 	@HttpCode(HttpStatus.OK)
 	@ApiOperation({
 		summary: 'Obtener perfil del usuario autenticado',
@@ -104,9 +106,24 @@ export class AuthController {
 		description: 'Perfil obtenido exitosamente',
 	})
 	@ApiStandardErrors()
-	async me(@CurrentUser() user: { address: string }) {
-		const data = await this.auth.me(user.address);
-		return buildResponse(data, 'Perfil obtenido exitosamente', true);
+	me(@CurrentUser() user: User) {
+		return buildResponse(toUserProfile(user), 'Perfil obtenido exitosamente', true);
+	}
+
+	@Post('register')
+	@HttpCode(HttpStatus.CREATED)
+	@ApiOperation({
+		summary: 'Registro',
+		description: 'El usuario se registra con sus propios datos',
+	})
+	@ApiBody({ type: RegisterUserDto })
+	@ApiOkResponse({
+		description: 'Usuario registrado exitosamente',
+	})
+	async register(@Body() dto: RegisterUserDto) {
+		const data = await this.auth.register(dto);
+
+		return buildResponse(data, 'Usuario registrado exitosamente', true);
 	}
 
 	@Post('logout')

@@ -1,10 +1,12 @@
 import { address } from '@solana/kit';
 import { z } from 'zod';
 
+import { ERROR_MESSAGES } from '@/src/shared/zodCustom/validationMessages.js';
+
 export const NonceRequestSchema = z.object({
 	address: z
 		.string()
-		.max(44, 'La dirección Solana debe tener máximo 44 caracteres')
+		.max(44, ERROR_MESSAGES.SOLANA_ADDRESS_MAX_LENGTH)
 		.refine(
 			val => {
 				try {
@@ -14,7 +16,7 @@ export const NonceRequestSchema = z.object({
 					return false;
 				}
 			},
-			{ message: 'La dirección Solana no es válida' },
+			{ message: ERROR_MESSAGES.SOLANA_ADDRESS_INVALID },
 		),
 });
 

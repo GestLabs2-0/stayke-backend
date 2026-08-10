@@ -17,3 +17,7 @@ debug.log
 global-bundle.pem
 # Local Pi runtime state
 .atl/
+.env.local
+
+
+keypair.json
