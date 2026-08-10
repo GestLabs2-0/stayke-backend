@@ -20,7 +20,6 @@ import {
 	ApiTags,
 } from '@nestjs/swagger';
 
-import { JwtAuthGuard } from '@/shared/guards/jwtAuth.guard.js';
 import { ApiErrorsWithConflict } from '@/shared/swagger/decorators/apiErrorsWithConflict.decorator.js';
 import { ApiErrorsWithNotFound } from '@/shared/swagger/decorators/apiErrorsWithNotFound.decorator.js';
 import {
