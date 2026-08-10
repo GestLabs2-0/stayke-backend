@@ -1,7 +1,7 @@
 import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
 
 import { BaseEntity } from '@/src/shared/entities/base.entity.js';
-import { UsersStayke } from '@/src/usersService/entities/user.stayke.entity.js';
+import { UsersStayke } from '@/src/usersService/entities/user.entity.js';
 
 @Entity('properties')
 export class Property extends BaseEntity {

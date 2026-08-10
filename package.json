@@ -34,6 +34,7 @@
 		"migrate": "tsx scripts/migrate.ts"
 	},
 	"dependencies": {
+		"@GestLabs2-0/stayke-config": "1.0.6",
 		"@GestLabs2-0/stayke-core": "1.0.6",
 		"@fastify/cookie": "9.4.0",
 		"@nestjs/cli": "10.4.5",
@@ -44,12 +45,15 @@
 		"@nestjs/passport": "11.0.5",
 		"@nestjs/platform-fastify": "10.4.6",
 		"@nestjs/typeorm": "11.0.0",
+		"@solana/keychain": "^1.4.0",
 		"@solana/kit": "^6.10.0",
 		"@testcontainers/postgresql": "^12.0.4",
 		"axios": "^1.18.1",
 		"bcryptjs": "3.0.3",
 		"dotenv": "16.4.7",
+		"fastify-raw-body": "^6.0.1",
 		"ioredis": "^5.11.1",
+		"jwks-rsa": "^4.1.0",
 		"passport": "0.7.0",
 		"passport-jwt": "4.0.1",
 		"pg": "8.16.0",

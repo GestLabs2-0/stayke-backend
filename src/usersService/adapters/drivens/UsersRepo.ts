@@ -4,7 +4,7 @@ import { Repository } from 'typeorm';
 
 import type { findBy } from '@/src/types/findBy.types.js';
 import { User } from '../../app/schemas/User.js';
-import { UsersStayke } from '../../entities/user.stayke.entity.js';
+import { UsersStayke } from '../../entities/user.entity.js';
 import type { ForUsersRepo } from '../../ports/drivens/ForUsersRepo.js';
 
 @Injectable()
