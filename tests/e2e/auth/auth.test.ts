@@ -25,7 +25,7 @@ import { RequestLoggerInterceptor } from '@/shared/interceptors/requestLogger.in
 import { LoggerModule } from '@/shared/logger/logger.module.js';
 import { AuthModule } from '@/src/authService/authModule.js';
 import { HealthModule } from '@/src/health/health.module.js';
-import { UsersStayke } from '@/src/usersService/entities/user.stayke.entity.js';
+import { UsersStayke } from '@/src/usersService/entities/user.entity.js';
 import { UsersModule } from '@/src/usersService/usersModule.js';
 import {
 	getConnectionConfig,

@@ -2,7 +2,7 @@ import { BaseEntity, Column, Entity, PrimaryColumn } from 'typeorm';
 
 import type { DiditSessionStatus } from '@/src/types/didit.types.js';
 
-@Entity('stayke_users')
+@Entity('users')
 export class UsersStayke extends BaseEntity {
 	@PrimaryColumn({ type: 'varchar', length: 44 })
 	owner!: string;
