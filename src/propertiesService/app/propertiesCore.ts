@@ -4,14 +4,14 @@ import { NotFoundException } from '@nestjs/common';
 
 import type { ForPropertiesRepo } from '../ports/drivens/ForPropertiesRepo.js';
 import type { ForManagingProperties } from '../ports/drivers/ForManagingProperties.js';
-import type { CreatePropertyDto } from './schemas/CreateProperty.js';
+import type { CreatePropertyType } from './schemas/CreateProperty.js';
 import type { EditPropertyDto } from './schemas/EditProperty.js';
 import type { Property } from './schemas/Property.js';
 
 export class PropertiesCore implements ForManagingProperties {
 	constructor(private readonly repo: ForPropertiesRepo) {}
 
-	createProperty(data: CreatePropertyDto): Promise<Property> {
+	createProperty(data: CreatePropertyType): Promise<Property> {
 		const hashedValue = this.hash(data as Property);
 
 		const property: Property = {
