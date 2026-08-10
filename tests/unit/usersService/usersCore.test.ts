@@ -1,8 +1,7 @@
-import {
-	EmailAlreadyExistsError,
-	UserAlreadyExistsError,
-	UserNotFoundError,
-} from '@/src/usersService/app/errors.js';
+import { ConflictException, NotFoundException } from '@nestjs/common';
+
+import type { CreateUser } from '@/src/usersService/app/schemas/CreateUser.js';
+import type { User } from '@/src/usersService/app/schemas/User.js';
 import { UsersCore } from '@/src/usersService/app/usersCore.js';
 import { ForUsersRepo } from '@/src/usersService/ports/drivens/ForUsersRepo.js';
 import { createMock, Mock } from '@/tests/utils/mock.js';
@@ -14,25 +13,33 @@ const createUserData = {
 	owner: OWNER_A,
 	name: 'Juan',
 	lastName: 'Perez',
+	phone: '1234567890',
+	address: 'Calle Falsa 123',
+	country: 'AR',
 	dateOfBirth: '1995-06-15',
 	email: 'juan@example.com',
-};
+} satisfies CreateUser;
 
 const validUser = {
 	owner: OWNER_A,
-	identity: '',
+	identity: null,
 	reputation: '',
-	deposited: '',
-	lending: null,
-	staked: null,
+	deposited: 0,
+	userProfile: '',
+	lending: 0,
+	staked: 0,
 	isVerified: false,
-	listings: null,
+	diditSessionStatus: 'Not Started',
+	listings: 0,
 	activeStay: null,
 	name: 'Juan',
 	lastName: 'Perez',
+	phone: '1234567890',
+	address: 'Calle Falsa 123',
+	country: 'AR',
 	dateOfBirth: '1995-06-15',
 	email: 'juan@example.com',
-};
+} satisfies User;
 
 describe('UsersCore', () => {
 	let core: UsersCore;
@@ -62,9 +69,7 @@ describe('UsersCore', () => {
 			const userWithSameOwner = { ...validUser, email: 'otro@email.com' };
 			mockRepo.findOne.mockResolvedValue(userWithSameOwner);
 
-			await expect(core.createNewUser(createUserData)).rejects.toThrow(
-				UserAlreadyExistsError,
-			);
+			await expect(core.createNewUser(createUserData)).rejects.toThrow(ConflictException);
 
 			expect(mockRepo.save).not.toHaveBeenCalled();
 		});
@@ -91,9 +96,7 @@ describe('UsersCore', () => {
 			const userWithSameEmail = { ...validUser, owner: OWNER_B };
 			mockRepo.findOne.mockResolvedValue(userWithSameEmail);
 
-			await expect(core.createNewUser(createUserData)).rejects.toThrow(
-				EmailAlreadyExistsError,
-			);
+			await expect(core.createNewUser(createUserData)).rejects.toThrow(ConflictException);
 
 			expect(mockRepo.save).not.toHaveBeenCalled();
 		});
@@ -141,7 +144,7 @@ describe('UsersCore', () => {
 			mockRepo.findOne.mockResolvedValue(null);
 
 			await expect(core.editUser(OWNER_B, { name: 'test' })).rejects.toThrow(
-				UserNotFoundError,
+				NotFoundException,
 			);
 
 			expect(mockRepo.findOne).toHaveBeenCalledWith({ owner: OWNER_B });
@@ -155,7 +158,7 @@ describe('UsersCore', () => {
 			mockRepo.findOne.mockResolvedValueOnce(otherUser);
 
 			await expect(core.editUser(validUser.owner, editData)).rejects.toThrow(
-				EmailAlreadyExistsError,
+				ConflictException,
 			);
 
 			expect(mockRepo.findOne).toHaveBeenCalledWith({ email: 'nuevo@email.com' });

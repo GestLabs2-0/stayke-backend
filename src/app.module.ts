@@ -5,11 +5,16 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ZodValidationPipe } from 'nestjs-zod';
 
 import { buildTypeOrmOptionsFromConfig } from '@/shared/database/databaseOptions.js';
-import { DomainErrorFilter } from '@/shared/filters/domainErrorFilter.js';
+import { DiditModule } from '@/shared/didit/didit.module.js';
+import { HttpExceptionFilter } from '@/shared/filters/httpExceptionFilter.js';
 import { RequestLoggerInterceptor } from '@/shared/interceptors/requestLogger.interceptor.js';
 import { LoggerModule } from '@/shared/logger/logger.module.js';
+import { RedisModule } from '@/shared/redis/redis.module.js';
+import { SolanaModule } from '@/shared/solana/solana.module.js';
 import { HealthModule } from '@/src/health/health.module.js';
+import { AuthModule } from './authService/authModule.js';
 import { UsersModule } from './usersService/usersModule.js';
+import { VerifyModule } from './verifyService/verifyModule.js';
 
 @Module({
 	imports: [
@@ -19,13 +24,18 @@ import { UsersModule } from './usersService/usersModule.js';
 			useFactory: (config: ConfigService) => buildTypeOrmOptionsFromConfig(config),
 		}),
 		LoggerModule,
+		DiditModule,
+		SolanaModule,
+		RedisModule,
 		HealthModule,
 		UsersModule,
+		AuthModule,
+		VerifyModule,
 	],
 	providers: [
 		{ provide: APP_PIPE, useClass: ZodValidationPipe },
 		{ provide: APP_INTERCEPTOR, useClass: RequestLoggerInterceptor },
-		{ provide: APP_FILTER, useClass: DomainErrorFilter },
+		{ provide: APP_FILTER, useClass: HttpExceptionFilter },
 	],
 })
 export class AppModule {}

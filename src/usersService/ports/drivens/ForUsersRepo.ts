@@ -1,5 +1,5 @@
+import type { findBy } from '@/src/types/findBy.types.js';
 import type { User } from '../../app/schemas/User.js';
-import { findBy } from '../../app/types/findBy.type.js';
 
 export interface ForUsersRepo {
 	findOne(criteria: Partial<findBy>): Promise<User | null>;

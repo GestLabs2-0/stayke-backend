@@ -1,27 +1,40 @@
 import { BaseEntity, Column, Entity, PrimaryColumn } from 'typeorm';
 
+import type { DiditSessionStatus } from '@/src/types/didit.types.js';
+
 @Entity('stayke_users')
 export class UsersStayke extends BaseEntity {
 	@PrimaryColumn({ type: 'varchar', length: 44 })
 	owner!: string;
 
-	@Column({ type: 'varchar', length: 44, unique: true })
+	@Column({ type: 'varchar', length: 44, unique: true, nullable: true })
 	identity!: string;
 
 	@Column({ type: 'varchar', length: 44, unique: true })
 	reputation!: string;
 
-	@Column({ type: 'varchar', length: 78 })
-	deposited!: string;
+	@Column({ type: 'varchar', length: 44, unique: true, name: 'user_profile' })
+	userProfile!: string;
 
-	@Column({ type: 'varchar', length: 78, nullable: true })
-	lending!: string;
+	@Column({ type: 'integer' })
+	deposited!: number;
 
-	@Column({ type: 'varchar', length: 78, nullable: true })
-	staked!: string;
+	@Column({ type: 'integer' })
+	lending!: number;
+
+	@Column({ type: 'integer' })
+	staked!: number;
 
 	@Column({ type: 'boolean', default: false, name: 'is_verified' })
 	isVerified!: boolean;
+
+	@Column({
+		type: 'varchar',
+		length: 30,
+		default: 'Not Started',
+		name: 'didit_session_status',
+	})
+	diditSessionStatus!: DiditSessionStatus;
 
 	@Column({ type: 'integer', nullable: true })
 	listings!: number;
@@ -34,6 +47,15 @@ export class UsersStayke extends BaseEntity {
 
 	@Column({ type: 'varchar', length: 30 })
 	lastName!: string;
+
+	@Column({ type: 'varchar', length: 30 })
+	phone!: string;
+
+	@Column({ type: 'varchar', length: 500 })
+	address!: string;
+
+	@Column({ type: 'varchar', length: 2 })
+	country!: string;
 
 	@Column({ type: 'date' })
 	dateOfBirth!: string;

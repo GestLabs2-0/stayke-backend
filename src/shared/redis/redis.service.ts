@@ -1,7 +1,9 @@
+import { randomInt } from 'node:crypto';
+
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { address } from '@solana/kit';
-import Redis from 'ioredis';
+import { Redis } from 'ioredis';
+
 import type { ForNonceStore } from './redis.interface.js';
 
 const NONCE_PREFIX = 'nonce:';
@@ -15,24 +17,31 @@ export class RedisService implements ForNonceStore {
 		this.client = new Redis({
 			host: configService.get('REDIS_HOST', 'localhost'),
 			port: Number(configService.get('REDIS_PORT', '6379')),
+			db: Number(configService.get('REDIS_DB', '0')),
 		});
 	}
 
 	async getOrCreateNonce(addr: string): Promise<string> {
-		address(addr);
-		const key = `${NONCE_PREFIX}${addr}`;
-		const existing = await this.client.get(key);
+		const existing = await this.getNonce(addr);
 
 		if (existing) {
 			return existing;
 		}
 
-		const nonce = crypto.randomUUID();
-		await this.client.set(key, nonce, 'EX', NONCE_TTL);
+		const nonce = this.generateNonce();
+		await this.client.set(this.key(addr), nonce, 'EX', NONCE_TTL);
 		return nonce;
 	}
 
-	getClient(): Redis {
-		return this.client;
+	getNonce(addr: string): Promise<string | null> {
+		return this.client.get(this.key(addr));
+	}
+
+	private key(addr: string): string {
+		return `${NONCE_PREFIX}${addr}`;
+	}
+
+	private generateNonce(): string {
+		return String(randomInt(1_000_000, 9_999_999_999));
 	}
 }
