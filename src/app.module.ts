@@ -13,6 +13,7 @@ import { RedisModule } from '@/shared/redis/redis.module.js';
 import { SolanaModule } from '@/shared/solana/solana.module.js';
 import { HealthModule } from '@/src/health/health.module.js';
 import { AuthModule } from './authService/authModule.js';
+import { StrategiesModule } from './shared/strategies/strategies.module.js';
 import { UsersModule } from './usersService/usersModule.js';
 import { VerifyModule } from './verifyService/verifyModule.js';
 
@@ -23,6 +24,7 @@ import { VerifyModule } from './verifyService/verifyModule.js';
 			inject: [ConfigService],
 			useFactory: (config: ConfigService) => buildTypeOrmOptionsFromConfig(config),
 		}),
+		StrategiesModule,
 		LoggerModule,
 		DiditModule,
 		SolanaModule,

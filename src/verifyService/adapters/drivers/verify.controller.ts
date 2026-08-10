@@ -1,4 +1,11 @@
-import { Body, Controller, Inject, Post, UseGuards } from '@nestjs/common';
+import {
+	BadRequestException,
+	Body,
+	Controller,
+	Inject,
+	Post,
+	UseGuards,
+} from '@nestjs/common';
 import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { CurrentUser } from '@/shared/decorators/currentUser.decorator.js';
@@ -7,6 +14,7 @@ import { buildResponse } from '@/src/shared/utils/buildResponse.js';
 import type { User } from '@/src/usersService/app/schemas/User.js';
 import type { ForManagingVerification } from '../../ports/drivers/ForManagingVerification.js';
 import { FOR_MANAGING_VERIFICATION } from '../../tokens.js';
+import { DiditWebhookGuard } from './diditWebhook.guard.js';
 import { DiditWebhookDto } from './verify.dtos.js';
 
 @ApiTags('Verification')
@@ -18,6 +26,7 @@ export class VerifyController {
 	) {}
 
 	@Post()
+	@UseGuards(DiditWebhookGuard)
 	@ApiOperation({
 		summary: 'Didit webhook',
 		description:
@@ -28,15 +37,20 @@ export class VerifyController {
 		description: 'Webhook processed successfully',
 	})
 	async handleWebhook(@Body() body: DiditWebhookDto) {
+		if (!body.decision) {
+			throw new BadRequestException('Missing decision in webhook payload');
+		}
+
 		const doc = body.decision.id_verifications[0];
 
-		const result = await this.core.processWebhook(body.session_id, body.vendor_data, {
+		await this.core.processWebhook(body.session_id, body.vendor_data, body.status, {
 			country: doc.issuing_state,
 			docType: doc.document_type,
 			docNumber: doc.document_number,
 		});
 
-		return buildResponse(result, 'Webhook processed successfully', true);
+		// Didit does not need a response body, only needs a status code 200 response
+		return {};
 	}
 
 	@Post('start')

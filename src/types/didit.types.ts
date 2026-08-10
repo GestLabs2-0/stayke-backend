@@ -1,5 +1,5 @@
 export interface CreateDiditSessionRequest {
-	workflow_id: string;
+	workflow_id?: string;
 	vendor_data: string;
 	callback?: string;
 	callback_method?: 'initiator' | 'completer' | 'both';

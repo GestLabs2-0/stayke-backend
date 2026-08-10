@@ -94,7 +94,7 @@ export class AuthController {
 		return buildResponse(data, 'Sesión iniciada exitosamente', true);
 	}
 
-	@Get('me')
+	@Post('me')
 	@UseGuards(JwtAuthDynamicGuard)
 	@HttpCode(HttpStatus.OK)
 	@ApiOperation({
