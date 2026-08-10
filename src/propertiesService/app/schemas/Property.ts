@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 export const PropertySchema = z.object({
-	id: z.string(),
 	hostId: z.string().max(44),
 	title: z.string().max(255),
 	description: z.string(),
@@ -10,7 +9,7 @@ export const PropertySchema = z.object({
 	city: z.string().max(100),
 	state: z.string().max(100),
 	address: z.string(),
-	addressHint: z.string().nullable(),
+	addressHint: z.string(),
 	latitude: z.number().min(-90).max(90),
 	longitude: z.number().min(-180).max(180),
 	maxGuest: z.number().int().min(1).max(32_767),
@@ -21,10 +20,8 @@ export const PropertySchema = z.object({
 	maxNights: z.number().int().min(1).max(32_767),
 	checkinTime: z.string().regex(/^\d{2}:\d{2}$/),
 	checkoutTime: z.string().regex(/^\d{2}:\d{2}$/),
-	houseRules: z.string().nullable(),
+	houseRules: z.string(),
 	hashedValue: z.string().length(64),
-	createdAt: z.date(),
-	updatedAt: z.date(),
 });
 
 export type Property = z.infer<typeof PropertySchema>;

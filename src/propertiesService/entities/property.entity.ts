@@ -1,20 +1,10 @@
-import {
-	Column,
-	CreateDateColumn,
-	Entity,
-	JoinColumn,
-	ManyToOne,
-	PrimaryGeneratedColumn,
-	UpdateDateColumn,
-} from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
 
-import { UsersStayke } from '@/src/usersService/entities/user.stayke.entity.js';
+import { BaseEntity } from '@/src/shared/entities/base.entity.js';
+import { UsersStayke } from '@/src/usersService/entities/user.entity.js';
 
 @Entity('properties')
-export class Property {
-	@PrimaryGeneratedColumn('uuid')
-	id!: string;
-
+export class Property extends BaseEntity {
 	@ManyToOne(() => UsersStayke)
 	@JoinColumn({ name: 'host_id', referencedColumnName: 'owner' })
 	host!: UsersStayke;
@@ -29,7 +19,7 @@ export class Property {
 	description!: string;
 
 	@Column({ type: 'varchar', length: 50, name: 'property_type' })
-	propertyType!: string;
+	propertyType!: 'casa' | 'apto' | 'cabaña' | 'otro';
 
 	@Column({ type: 'char', length: 2, name: 'country_code' })
 	countryCode!: string;
@@ -81,10 +71,4 @@ export class Property {
 
 	@Column({ type: 'char', length: 64, name: 'hashed_value' })
 	hashedValue!: string;
-
-	@CreateDateColumn({ type: 'timestamp', name: 'created_at' })
-	createdAt!: Date;
-
-	@UpdateDateColumn({ type: 'timestamp', name: 'updated_at' })
-	updatedAt!: Date;
 }
