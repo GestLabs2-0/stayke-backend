@@ -1,7 +1,9 @@
 import { z } from 'zod';
 
+import { zodSolanaAddress } from '@/src/shared/zodCustom/zodSolanaAddress.js';
+
 export const CreatePropertySchema = z.object({
-	hostId: z.string().max(44),
+	hostId: zodSolanaAddress('hostId', 'Maximo 44 caracteres para el address del hostId'),
 	title: z.string().max(255),
 	description: z.string(),
 	propertyType: z.enum(['casa', 'apto', 'cabaña', 'otro']),
@@ -23,4 +25,6 @@ export const CreatePropertySchema = z.object({
 	houseRules: z.string(),
 });
 
-export type CreatePropertyDto = z.infer<typeof CreatePropertySchema>;
+export type CreatePropertyType = z.infer<typeof CreatePropertySchema>;
+
+export const CreatePropertyNoHostSchema = CreatePropertySchema.omit({ hostId: true });

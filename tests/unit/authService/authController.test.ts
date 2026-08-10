@@ -1,7 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import type { FastifyReply } from 'fastify';
 
-import { AuthController } from '@/src/authService/adapters/drivers/AuthController.js';
+import { AuthController } from '@/src/authService/adapters/drivers/auth.controller.js';
 import type { AuthTokens } from '@/src/authService/app/schemas/AuthTokens.js';
 import type { NonceResponse } from '@/src/authService/app/schemas/NonceResponse.js';
 import type { ForManagingAuth } from '@/src/authService/ports/drivers/ForManagingAuth.js';
@@ -12,7 +12,7 @@ const VALID_SIGNATURE = '5t7R8...';
 
 const mockNonceResponse: NonceResponse = {
 	message: 'Stayke Auth - Nonce: abc123',
-	expiresAt: new Date('2026-07-14T12:00:00Z'),
+	expiresAt: '2026-07-14T12:00:00Z',
 };
 
 const mockAuthTokens: AuthTokens = {
@@ -237,3 +237,5 @@ describe('AuthController', () => {
 		});
 	});
 });
+
+// TODO: missing register endpoint
