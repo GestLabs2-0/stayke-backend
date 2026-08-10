@@ -24,4 +24,11 @@ export class PropertiesRepo implements ForPropertiesRepo {
 		}));
 		return this.repo.findOne({ where });
 	}
+
+	find(limit?: number, offset?: number): Promise<[Property[], number]> {
+		return this.repo.findAndCount({
+			take: limit ?? 10,
+			skip: offset ?? 0,
+		});
+	}
 }
