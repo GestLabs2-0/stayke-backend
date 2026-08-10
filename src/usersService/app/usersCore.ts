@@ -7,14 +7,15 @@ import { address } from '@solana/kit';
 
 import type { ForUsersRepo } from '../ports/drivens/ForUsersRepo.js';
 import type { ForManagingUsers } from '../ports/drivers/ForManagingUsers.js';
-import type { CreateUserDto } from './schemas/CreateUser.js';
+import type { CreateUser } from './schemas/CreateUser.js';
 import type { EditUserDto } from './schemas/EditUser.js';
 import type { User } from './schemas/User.js';
 
 export class UsersCore implements ForManagingUsers {
 	constructor(private readonly repo: ForUsersRepo) {}
 
-	async createNewUser(data: CreateUserDto): Promise<User> {
+	// TODO: eliminar este metodo y endpoint, ya no se usara
+	async createNewUser(data: CreateUser): Promise<User> {
 		this.solanaAddress(data.owner);
 
 		const email = data.email?.toLowerCase();
@@ -34,13 +35,16 @@ export class UsersCore implements ForManagingUsers {
 		const newUser: User = {
 			...data,
 			email,
-			identity: '',
+			identity: null,
+			// Dara error si la string esta vacia
 			reputation: '',
-			deposited: '',
-			lending: null,
-			staked: null,
+			deposited: 0,
+			userProfile: '',
+			lending: 0,
+			staked: 0,
 			isVerified: false,
-			listings: null,
+			diditSessionStatus: 'Not Started',
+			listings: 0,
 			activeStay: null,
 		};
 

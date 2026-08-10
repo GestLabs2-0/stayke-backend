@@ -1,3 +1,5 @@
+import { generateKeyPairSync } from 'node:crypto';
+
 import cookie from '@fastify/cookie';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
@@ -13,6 +15,7 @@ import {
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import type { StartedRedisContainer } from '@testcontainers/redis';
 import { Redis } from 'ioredis';
+import jwt from 'jsonwebtoken';
 import { ZodValidationPipe } from 'nestjs-zod';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
@@ -37,6 +40,30 @@ import {
 
 const HOOK_TIMEOUT = 60_000;
 
+const DYNAMIC_ENV_ID = 'test-environment-id';
+
+// Genera un par RSA una sola vez (hoisted: disponible antes que el mock de jwks-rsa)
+const { publicKeyPem, privateKeyPem } = vi.hoisted(() => {
+	const { generateKeyPairSync } = process.getBuiltinModule(
+		'node:crypto',
+	) as typeof import('node:crypto');
+	const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+	return {
+		publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+		privateKeyPem: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+	};
+});
+
+// Mockea jwks-rsa: el JwtStrategyDynamic (guard de /auth/me) valida la firma
+// contra el JWKS de Dynamicauth; acá le devolvemos la clave pública local.
+vi.mock('jwks-rsa', () => ({
+	JwksClient: class {
+		getSigningKey() {
+			return { getPublicKey: () => publicKeyPem };
+		}
+	},
+}));
+
 let app: NestFastifyApplication;
 let dataSource: DataSource;
 let pgContainer: StartedPostgreSqlContainer;
@@ -53,6 +80,7 @@ beforeAll(async () => {
 	redisConfig = redis.config;
 
 	process.env.JWT_SECRET = 'test-jwt-secret';
+	process.env.DYNAMIC_ENVIRONMENT_ID = DYNAMIC_ENV_ID;
 	process.env.REDIS_HOST = redisConfig.host;
 	process.env.REDIS_PORT = String(redisConfig.port);
 	process.env.REDIS_DB = String(redisConfig.db);
@@ -113,14 +141,18 @@ async function seedTestUser(overrides: Partial<UsersStayke> = {}): Promise<Users
 		owner: testSigner.address,
 		identity: '',
 		reputation: '',
-		deposited: '',
-		lending: null,
-		staked: null,
+		userProfile: '',
+		deposited: 0,
+		lending: 0,
+		staked: 0,
 		isVerified: false,
 		listings: null,
 		activeStay: null,
 		name: 'Test',
 		lastName: 'User',
+		phone: '1234567890',
+		address: 'Calle Falsa 123',
+		country: 'AR',
 		dateOfBirth: '1995-06-15',
 		email: 'test@example.com',
 		...overrides,
@@ -138,6 +170,26 @@ function extractCookies(res: request.Response): string[] {
 	const raw = res.headers['set-cookie'];
 	if (!raw) return [];
 	return Array.isArray(raw) ? raw : [raw];
+}
+
+// Firma un token "Dynamic" local con la clave privada del par RSA de prueba.
+// El JwtStrategyDynamic lo valida contra el JWKS mockeado (clave pública).
+function signDynamicToken(): string {
+	return jwt.sign(
+		{
+			sub: testSigner.address,
+			iss: `app.dynamicauth.com/${DYNAMIC_ENV_ID}`,
+			scope: 'user:basic',
+			verified_credentials: {
+				address: testSigner.address,
+				chain: 'solana',
+				id: 'test-credential',
+				wallet_name: 'test-wallet',
+			},
+		},
+		privateKeyPem,
+		{ algorithm: 'RS256', expiresIn: '1h' },
+	);
 }
 
 describe('POST /auth/nonce', () => {
@@ -245,24 +297,14 @@ describe('POST /auth/login', () => {
 });
 
 describe('GET /auth/me', () => {
-	it('should return user profile with valid token', async () => {
+	it('should return user profile with valid dynamic token', async () => {
 		await seedTestUser();
 
-		const nonceRes = await request(app.getHttpServer())
-			.post('/api/v1.0/auth/nonce')
-			.send({ address: testSigner.address });
-
-		const signature = await signMessage(nonceRes.body.data.message);
-
-		const loginRes = await request(app.getHttpServer())
-			.post('/api/v1.0/auth/login')
-			.send({ address: testSigner.address, signature });
-
-		const cookies = extractCookies(loginRes);
+		const token = signDynamicToken();
 
 		const meRes = await request(app.getHttpServer())
 			.get('/api/v1.0/auth/me')
-			.set('Cookie', cookies)
+			.set('Cookie', [`DYNAMIC_JWT_TOKEN=${token}`])
 			.expect(200);
 
 		expect(meRes.body.status).toBe(true);
@@ -303,5 +345,43 @@ describe('POST /auth/logout', () => {
 				(c: string) => c.includes('Max-Age=0') || c.includes('maxAge=0'),
 			),
 		).toBe(true);
+	});
+});
+
+describe('POST /auth/register', () => {
+	it('should create user', async () => {
+		const user = {
+			owner: testSigner.address,
+			identity: testSigner.address,
+			reputation: testSigner.address,
+			userProfile: testSigner.address,
+			deposited: 0,
+			lending: 0,
+			staked: 0,
+			isVerified: false,
+			listings: 0,
+			activeStay: null,
+			name: 'Test',
+			lastName: 'User',
+			phone: '1234567890',
+			address: 'Calle Falsa 123',
+			country: 'AR',
+			dateOfBirth: '1995-06-15',
+			email: 'test@example.com',
+		};
+
+		const registerRes = await request(app.getHttpServer())
+			.post('/api/v1.0/auth/register')
+			.send(user);
+
+		expect(registerRes.body.status).toBe(true);
+		expect(registerRes.body.data).toStrictEqual({
+			owner: user.owner,
+			name: user.name,
+			lastName: user.lastName,
+			email: user.email,
+			isVerified: user.isVerified,
+			dateOfBirth: user.dateOfBirth,
+		});
 	});
 });

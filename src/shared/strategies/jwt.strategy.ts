@@ -11,6 +11,7 @@ interface RequestWithCookies {
 	cookies?: Record<string, string>;
 }
 
+// TODO: fix strategy to consult the database
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt-auth') {
 	constructor(configService: ConfigService) {
