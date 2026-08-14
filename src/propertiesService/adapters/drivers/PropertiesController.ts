@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import {
 	ApiBody,
+	ApiConsumes,
 	ApiOkResponse,
 	ApiOperation,
 	ApiParam,
@@ -20,12 +21,12 @@ import {
 } from '@nestjs/swagger';
 
 import { CurrentUser } from '@/shared/decorators/currentUser.decorator.js';
-import { JwtAuthGuard } from '@/shared/guards/jwtAuth.guard.js';
+import { JwtAuthDynamicGuard } from '@/src/shared/guards/jwtAuthDynamic.guard.js';
 import {
 	buildPaginatedResponse,
 	buildResponse,
 } from '@/src/shared/utils/buildResponse.js';
-import type { CreatePropertyDto as CreatePropertyData } from '../../app/schemas/CreateProperty.js';
+import type { User } from '../../../usersService/app/schemas/User.js';
 import type { EditPropertyDto as EditPropertyData } from '../../app/schemas/EditProperty.js';
 import type { ForManagingProperties } from '../../ports/drivers/ForManagingProperties.js';
 import { FOR_MANAGING_PROPERTIES } from '../../tokens.js';
@@ -40,26 +41,24 @@ export class PropertiesController {
 	) {}
 
 	@Post()
-	@UseGuards(JwtAuthGuard)
+	@UseGuards(JwtAuthDynamicGuard)
 	@ApiOperation({
 		summary: 'Create property',
 		description: 'Creates a new property listing for the authenticated host.',
 	})
 	@ApiBody({ type: CreatePropertyDto })
+	@ApiConsumes('multipart/form-data')
 	@ApiOkResponse({ description: 'Property created successfully' })
-	async create(
-		@Body() body: CreatePropertyDto,
-		@CurrentUser() user: { address: string },
-	) {
+	async create(@Body() body: CreatePropertyDto, @CurrentUser() user: User) {
 		const result = await this.core.createProperty({
 			...body,
-			hostId: user.address,
-		} as CreatePropertyData);
+			hostId: user.owner,
+		});
 		return buildResponse(result, 'Property created successfully', true);
 	}
 
 	@Put(':id')
-	@UseGuards(JwtAuthGuard)
+	@UseGuards(JwtAuthDynamicGuard)
 	@ApiOperation({
 		summary: 'Edit property',
 		description:
@@ -67,6 +66,7 @@ export class PropertiesController {
 	})
 	@ApiParam({ name: 'id', description: 'Property ID', example: 1 })
 	@ApiBody({ type: EditPropertyDto })
+	@ApiConsumes('multipart/form-data')
 	@ApiOkResponse({ description: 'Property updated successfully' })
 	async edit(@Param('id', ParseIntPipe) id: number, @Body() body: EditPropertyDto) {
 		const result = await this.core.editProperty(id, body as EditPropertyData);

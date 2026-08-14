@@ -1,0 +1,25 @@
+**REPO RULES**:
+- Always use codegraph to explore the repo. If codegraph isn't initialized, init.
+- Use always gentle-orchestrator skill.
+- Follow strict filename rules: 
+  - Controllers follow <name>.controller.ts
+- Folder structure has to be:
+  - service/ 
+    - |
+    - |-app/
+    - |  |-schemas/
+    - |  |-<service>Core.ts
+    - |
+    - |-adapters/
+    - |  |-drivers/
+    - |  |-drivens/
+    - |
+    - |-ports/
+    - |  |-drivers/
+    - |  |-drivens/
+    - |
+    - |-entities
+    - |-<service>.module.ts
+- DTOs are always store in <service>/app/schemas
+- Validations use TypeORM Zod
+- Validate changes with: yarn check && yarn test && yarn test:e2e && yarn:build
