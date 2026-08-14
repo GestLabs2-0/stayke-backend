@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import {
 	ApiBody,
+	ApiConsumes,
 	ApiOkResponse,
 	ApiOperation,
 	ApiParam,
@@ -26,6 +27,7 @@ import {
 	buildResponse,
 } from '@/src/shared/utils/buildResponse.js';
 import type { User } from '../../../usersService/app/schemas/User.js';
+import type { EditPropertyDto as EditPropertyData } from '../../app/schemas/EditProperty.js';
 import type { ForManagingProperties } from '../../ports/drivers/ForManagingProperties.js';
 import { FOR_MANAGING_PROPERTIES } from '../../tokens.js';
 import { CreatePropertyDto, EditPropertyDto } from './properties.dtos.js';
@@ -45,6 +47,7 @@ export class PropertiesController {
 		description: 'Creates a new property listing for the authenticated host.',
 	})
 	@ApiBody({ type: CreatePropertyDto })
+	@ApiConsumes('multipart/form-data')
 	@ApiOkResponse({ description: 'Property created successfully' })
 	async create(@Body() body: CreatePropertyDto, @CurrentUser() user: User) {
 		const result = await this.core.createProperty({
@@ -63,9 +66,10 @@ export class PropertiesController {
 	})
 	@ApiParam({ name: 'id', description: 'Property ID', example: 1 })
 	@ApiBody({ type: EditPropertyDto })
+	@ApiConsumes('multipart/form-data')
 	@ApiOkResponse({ description: 'Property updated successfully' })
 	async edit(@Param('id', ParseIntPipe) id: number, @Body() body: EditPropertyDto) {
-		const result = await this.core.editProperty(id, body);
+		const result = await this.core.editProperty(id, body as EditPropertyData);
 		return buildResponse(result, 'Property updated successfully', true);
 	}
 

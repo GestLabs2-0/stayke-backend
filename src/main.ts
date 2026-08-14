@@ -24,9 +24,8 @@ async function bootstrap() {
 		limits: { fileSize: 5 * 1024 * 1024 },
 		attachFieldsToBody: 'keyValues',
 		onFile: async function (part) {
-			const buffer = await part.toBuffer();
-			(this.body as Record<string, unknown>)[part.fieldname] = {
-				buffer,
+			part.value = {
+				buffer: await part.toBuffer(),
 				filename: part.filename,
 				mimetype: part.mimetype,
 			};

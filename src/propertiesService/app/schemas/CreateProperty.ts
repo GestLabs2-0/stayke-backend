@@ -25,36 +25,38 @@ export const CreatePropertySchema = z.object({
 		.max(100, PROPERTIES_ERRORS.state.max),
 	address: z.string(PROPERTIES_ERRORS.address.notString),
 	addressHint: z.string(PROPERTIES_ERRORS.addressHint.notString),
-	latitude: z
+	latitude: z.coerce
 		.number(PROPERTIES_ERRORS.latitude.notNumber)
 		.min(-90, PROPERTIES_ERRORS.latitude.min)
 		.max(90, PROPERTIES_ERRORS.latitude.max),
-	longitude: z
+	longitude: z.coerce
 		.number(PROPERTIES_ERRORS.longitude.notNumber)
 		.min(-180, PROPERTIES_ERRORS.longitude.min)
 		.max(180, PROPERTIES_ERRORS.longitude.max),
-	maxGuest: z
+	maxGuest: z.coerce
 		.number(PROPERTIES_ERRORS.maxGuest.notNumber)
 		.int(PROPERTIES_ERRORS.maxGuest.int)
 		.min(1, PROPERTIES_ERRORS.maxGuest.min)
 		.max(32_767, PROPERTIES_ERRORS.maxGuest.max),
-	bedrooms: z
+	bedrooms: z.coerce
 		.number(PROPERTIES_ERRORS.bedrooms.notNumber)
 		.int(PROPERTIES_ERRORS.bedrooms.int)
 		.min(0, PROPERTIES_ERRORS.bedrooms.min)
 		.max(32_767, PROPERTIES_ERRORS.bedrooms.max),
-	bathrooms: z
+	bathrooms: z.coerce
 		.number(PROPERTIES_ERRORS.bathrooms.notNumber)
 		.int(PROPERTIES_ERRORS.bathrooms.int)
 		.min(0, PROPERTIES_ERRORS.bathrooms.min)
 		.max(32_767, PROPERTIES_ERRORS.bathrooms.max),
-	price: z.number(PROPERTIES_ERRORS.price.notNumber).min(0, PROPERTIES_ERRORS.price.min),
-	minNights: z
+	price: z.coerce
+		.number(PROPERTIES_ERRORS.price.notNumber)
+		.min(0, PROPERTIES_ERRORS.price.min),
+	minNights: z.coerce
 		.number(PROPERTIES_ERRORS.minNights.notNumber)
 		.int(PROPERTIES_ERRORS.minNights.int)
 		.min(1, PROPERTIES_ERRORS.minNights.min)
 		.max(32_767, PROPERTIES_ERRORS.minNights.max),
-	maxNights: z
+	maxNights: z.coerce
 		.number(PROPERTIES_ERRORS.maxNights.notNumber)
 		.int(PROPERTIES_ERRORS.maxNights.int)
 		.min(1, PROPERTIES_ERRORS.maxNights.min)
@@ -72,3 +74,10 @@ export type CreatePropertyType = Omit<z.infer<typeof CreatePropertySchema>, 'ima
 export const CreatePropertyNoHostSchema = CreatePropertySchema.omit({
 	hostId: true,
 });
+
+export type CreatePropertyNoHostSchemaType = Omit<
+	z.infer<typeof CreatePropertyNoHostSchema>,
+	'image'
+> & {
+	image: UploadableFile;
+};

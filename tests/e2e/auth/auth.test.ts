@@ -124,7 +124,7 @@ beforeAll(async () => {
 }, HOOK_TIMEOUT);
 
 afterEach(async () => {
-	await dataSource.query('DELETE FROM stayke_users');
+	await dataSource.query('DELETE FROM users');
 	await redisClient.flushdb();
 });
 
@@ -296,14 +296,14 @@ describe('POST /auth/login', () => {
 	});
 });
 
-describe('GET /auth/me', () => {
+describe('POST /auth/me', () => {
 	it('should return user profile with valid dynamic token', async () => {
 		await seedTestUser();
 
 		const token = signDynamicToken();
 
 		const meRes = await request(app.getHttpServer())
-			.get('/api/v1.0/auth/me')
+			.post('/api/v1.0/auth/me')
 			.set('Cookie', [`DYNAMIC_JWT_TOKEN=${token}`])
 			.expect(200);
 
@@ -314,7 +314,7 @@ describe('GET /auth/me', () => {
 	});
 
 	it('should reject without token', async () => {
-		await request(app.getHttpServer()).get('/api/v1.0/auth/me').expect(401);
+		await request(app.getHttpServer()).post('/api/v1.0/auth/me').expect(401);
 	});
 });
 
