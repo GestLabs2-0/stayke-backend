@@ -5,25 +5,25 @@ __metadata:
   version: 8
   cacheKey: 10c0
 
-"@GestLabs2-0/stayke-config@npm:1.0.6":
-  version: 1.0.6
-  resolution: "@GestLabs2-0/stayke-config@npm:1.0.6::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40GestLabs2-0%2Fstayke-config%2F1.0.6%2Fb24f53c9a7eee151b13df0d80142fae2501147c6"
+"@GestLabs2-0/stayke-config@npm:1.0.8":
+  version: 1.0.8
+  resolution: "@GestLabs2-0/stayke-config@npm:1.0.8::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40GestLabs2-0%2Fstayke-config%2F1.0.8%2F204d6c7125e99a8a0763c7a5e73c157fee65d72f"
   dependencies:
     "@solana/program-client-core": "npm:^6.4.0"
   peerDependencies:
     "@solana/kit": ^6.4.0
-  checksum: 10c0/28f97509e7bc463fbdcbc65f858ef0c4185e972a4f22e524c7fb32a35afff9076a34c55584734326c7cbda5488823b4cc052e0166c48b837aebb85b1ea6b51d6
+  checksum: 10c0/175ab758f57930520e692909b6123a736ca196a930777585f9970ac1684d163f7285322c0c157c1fac8645435d4e092e18a8812cc344ac41d9fdcdcde1634573
   languageName: node
   linkType: hard
 
-"@GestLabs2-0/stayke-core@npm:1.0.6":
-  version: 1.0.6
-  resolution: "@GestLabs2-0/stayke-core@npm:1.0.6::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40GestLabs2-0%2Fstayke-core%2F1.0.6%2F9c044cf00134c917a1b49ddc499970b271e4ec4f"
+"@GestLabs2-0/stayke-core@npm:1.0.8":
+  version: 1.0.8
+  resolution: "@GestLabs2-0/stayke-core@npm:1.0.8::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40GestLabs2-0%2Fstayke-core%2F1.0.8%2F2b1749aaaedb3f0371944412419b1bd61548030a"
   dependencies:
     "@solana/program-client-core": "npm:^6.4.0"
   peerDependencies:
     "@solana/kit": ^6.4.0
-  checksum: 10c0/f6b7a4d8b0309dbaeda5c2f801f3307cee4947e843a16276b0999b5c40df81ea6f6d43944cd692d9aaa3dcb0cd70c30f2a72d38fb43ac9c7f30b71d8aa07383a
+  checksum: 10c0/506d99a240e19f1f5ad059c8d55935bb0db10fb5fe33b363bdcd908375fe2a5a4bd39de10a6f992b8510a993b7bb9b825f7ae7d0fcb50acf54670ce2b0bad3c7
   languageName: node
   linkType: hard
 
@@ -10712,8 +10712,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "stayke-backend@workspace:."
   dependencies:
-    "@GestLabs2-0/stayke-config": "npm:1.0.6"
-    "@GestLabs2-0/stayke-core": "npm:1.0.6"
+    "@GestLabs2-0/stayke-config": "npm:1.0.8"
+    "@GestLabs2-0/stayke-core": "npm:1.0.8"
     "@biomejs/biome": "npm:^2.4.16"
     "@commitlint/cli": "npm:19.5.0"
     "@commitlint/config-conventional": "npm:19.6.0"

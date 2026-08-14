@@ -5,6 +5,9 @@ import { UsersStayke } from '@/src/usersService/entities/user.entity.js';
 
 @Entity('properties')
 export class Property extends BaseEntity {
+	@Column({ type: 'varchar', length: 44, unique: true, nullable: false })
+	pda!: string;
+
 	@ManyToOne(() => UsersStayke)
 	@JoinColumn({ name: 'host_id', referencedColumnName: 'owner' })
 	host!: UsersStayke;
@@ -74,4 +77,8 @@ export class Property extends BaseEntity {
 
 	@Column({ type: 'boolean', name: 'is_active', default: true })
 	isActive!: boolean;
+
+	// This field will be used with a worker to signal that a property was sucessfully created on blockchain
+	@Column({ type: 'boolean', name: 'blockchain_exists', default: false })
+	blockChainExists!: boolean;
 }

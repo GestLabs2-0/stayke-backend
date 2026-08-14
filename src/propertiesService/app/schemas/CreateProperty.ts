@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { zodSolanaAddress } from '@/src/shared/zodCustom/zodSolanaAddress.js';
 
 export const CreatePropertySchema = z.object({
+	pda: zodSolanaAddress('pda', 'Maximo 44 caracteres para el address de la pda'),
 	hostId: zodSolanaAddress('hostId', 'Maximo 44 caracteres para el address del hostId'),
 	title: z.string().max(255),
 	description: z.string(),

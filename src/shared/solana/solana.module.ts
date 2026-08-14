@@ -13,16 +13,16 @@ import { SolanaService } from './solana.service.js';
 			provide: 'SOLANA_RPC',
 			inject: [ConfigService],
 			useFactory: (config: ConfigService) => {
-				const url = config.getOrThrow('SOLANA_RPC_URL');
-				return createSolanaRpc(devnet(url));
+				const url = config.getOrThrow<string>('SOLANA_RPC_URL');
+				return createSolanaRpc(url);
 			},
 		},
 		{
 			provide: 'SOLANA_RPC_SUBSCRIPTIONS',
 			inject: [ConfigService],
 			useFactory: (config: ConfigService) => {
-				const url = config.getOrThrow('SOLANA_RPC_SUBSCRIPTIONS_URL');
-				return createSolanaRpcSubscriptions(devnet(url));
+				const url = config.getOrThrow<string>('SOLANA_RPC_SUBSCRIPTIONS_URL');
+				return createSolanaRpcSubscriptions(url);
 			},
 		},
 		{
