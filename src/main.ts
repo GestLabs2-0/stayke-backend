@@ -15,6 +15,7 @@ async function bootstrap() {
 	const app = await NestFactory.create<NestFastifyApplication>(
 		AppModule,
 		new FastifyAdapter(),
+		{ rawBody: true },
 	);
 
 	await app.register(cookie);
@@ -23,9 +24,8 @@ async function bootstrap() {
 		limits: { fileSize: 5 * 1024 * 1024 },
 		attachFieldsToBody: 'keyValues',
 		onFile: async function (part) {
-			const buffer = await part.toBuffer();
-			(this.body as Record<string, unknown>)[part.fieldname] = {
-				buffer,
+			part.value = {
+				buffer: await part.toBuffer(),
 				filename: part.filename,
 				mimetype: part.mimetype,
 			};

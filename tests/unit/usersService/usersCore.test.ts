@@ -1,5 +1,7 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 
+import type { CreateUser } from '@/src/usersService/app/schemas/CreateUser.js';
+import type { User } from '@/src/usersService/app/schemas/User.js';
 import { UsersCore } from '@/src/usersService/app/usersCore.js';
 import { ForUsersRepo } from '@/src/usersService/ports/drivens/ForUsersRepo.js';
 import { createMock, Mock } from '@/tests/utils/mock.js';
@@ -11,25 +13,33 @@ const createUserData = {
 	owner: OWNER_A,
 	name: 'Juan',
 	lastName: 'Perez',
+	phone: '1234567890',
+	address: 'Calle Falsa 123',
+	country: 'AR',
 	dateOfBirth: '1995-06-15',
 	email: 'juan@example.com',
-};
+} satisfies CreateUser;
 
 const validUser = {
 	owner: OWNER_A,
-	identity: '',
+	identity: null,
 	reputation: '',
-	deposited: '',
-	lending: null,
-	staked: null,
+	deposited: 0,
+	userProfile: '',
+	lending: 0,
+	staked: 0,
 	isVerified: false,
-	listings: null,
+	diditSessionStatus: 'Not Started',
+	listings: 0,
 	activeStay: null,
 	name: 'Juan',
 	lastName: 'Perez',
+	phone: '1234567890',
+	address: 'Calle Falsa 123',
+	country: 'AR',
 	dateOfBirth: '1995-06-15',
 	email: 'juan@example.com',
-};
+} satisfies User;
 
 describe('UsersCore', () => {
 	let core: UsersCore;
