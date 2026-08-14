@@ -1,7 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import type { FastifyReply } from 'fastify';
 
-import { AuthController } from '@/src/authService/adapters/drivers/AuthController.js';
+import { AuthController } from '@/src/authService/adapters/drivers/auth.controller.js';
 import type { AuthTokens } from '@/src/authService/app/schemas/AuthTokens.js';
 import type { NonceResponse } from '@/src/authService/app/schemas/NonceResponse.js';
 import type { ForManagingAuth } from '@/src/authService/ports/drivers/ForManagingAuth.js';
@@ -237,3 +237,5 @@ describe('AuthController', () => {
 		});
 	});
 });
+
+// TODO: missing register endpoint

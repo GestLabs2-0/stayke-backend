@@ -9,7 +9,7 @@ import { SolanaService } from '@/shared/solana/solana.service.js';
 import { StrategiesModule } from '@/shared/strategies/strategies.module.js';
 import { UserRepo } from '@/src/usersService/adapters/drivens/UsersRepo.js';
 import { UsersModule } from '@/src/usersService/usersModule.js';
-import { AuthController } from './adapters/drivers/AuthController.js';
+import { AuthController } from './adapters/drivers/auth.controller.js';
 import { compose } from './app/compositionRoot.js';
 import { FOR_MANAGING_AUTH } from './tokens.js';
 
@@ -23,7 +23,7 @@ import { FOR_MANAGING_AUTH } from './tokens.js';
 			inject: [ConfigService],
 			useFactory: (config: ConfigService) => ({
 				secret: config.getOrThrow<string>('JWT_SECRET'),
-				signOptions: { expiresIn: '15m' },
+				signOptions: { expiresIn: Number(config.getOrThrow<string>('EXPIRES_IN_TOKEN')) },
 			}),
 		}),
 	],
