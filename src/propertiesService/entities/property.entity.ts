@@ -78,6 +78,8 @@ export class Property extends BaseEntity {
 	@Column({ type: 'boolean', name: 'is_active', default: true })
 	isActive!: boolean;
 
+	@Column({ type: 'text', name: 'image_key' })
+	imageKey!: string;
 	// This field will be used with a worker to signal that a property was sucessfully created on blockchain
 	@Column({ type: 'boolean', name: 'blockchain_exists', default: false })
 	blockChainExists!: boolean;

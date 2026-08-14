@@ -1,4 +1,7 @@
+import 'reflect-metadata';
+
 import cookie from '@fastify/cookie';
+import multipart from '@fastify/multipart';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
@@ -16,6 +19,19 @@ async function bootstrap() {
 	);
 
 	await app.register(cookie);
+
+	await app.register(multipart, {
+		limits: { fileSize: 5 * 1024 * 1024 },
+		attachFieldsToBody: 'keyValues',
+		onFile: async function (part) {
+			const buffer = await part.toBuffer();
+			(this.body as Record<string, unknown>)[part.fieldname] = {
+				buffer,
+				filename: part.filename,
+				mimetype: part.mimetype,
+			};
+		},
+	});
 
 	const configService = app.get(ConfigService);
 

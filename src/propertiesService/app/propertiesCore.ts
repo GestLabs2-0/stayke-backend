@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 
+import type { StorageService } from '@/src/shared/storage/storage.port.js';
 import type { ForPropertiesRepo } from '../ports/drivens/ForPropertiesRepo.js';
 import type { ForManagingProperties } from '../ports/drivers/ForManagingProperties.js';
 import type { CreatePropertyType } from './schemas/CreateProperty.js';
@@ -9,13 +10,27 @@ import type { EditPropertyDto } from './schemas/EditProperty.js';
 import type { Property } from './schemas/Property.js';
 
 export class PropertiesCore implements ForManagingProperties {
-	constructor(private readonly repo: ForPropertiesRepo) {}
+	constructor(
+		private readonly repo: ForPropertiesRepo,
+		private readonly storage: StorageService,
+	) {}
 
-	createProperty(data: CreatePropertyType): Promise<Property> {
-		const hashedValue = this.hash(data as Property);
+	async createProperty(data: CreatePropertyType): Promise<Property> {
+		const existing = await this.repo.findOne({
+			pda: data.pda,
+		});
+
+		if (existing) {
+			throw new ConflictException(`Property with PDA ${data.pda} already exists`);
+		}
+
+		const { image, ...rest } = data;
+		const imageKey = await this.storage.uploadImage(image, 'properties');
+		const hashedValue = this.hash({ ...rest, imageKey } as Property);
 
 		const property: Property = {
-			...data,
+			...rest,
+			imageKey,
 			hashedValue,
 			isActive: true,
 		};

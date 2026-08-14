@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import { STORAGE_SERVICE } from '@/shared/storage/storage.constants.js';
 import { StrategiesModule } from '@/shared/strategies/strategies.module.js';
 import { PropertiesRepo } from './adapters/drivens/PropertiesRepo.js';
 import { PropertiesController } from './adapters/drivers/PropertiesController.js';
@@ -15,8 +16,8 @@ import { FOR_MANAGING_PROPERTIES } from './tokens.js';
 		PropertiesRepo,
 		{
 			provide: FOR_MANAGING_PROPERTIES,
-			inject: [PropertiesRepo],
-			useFactory: (repo: PropertiesRepo) => compose(repo),
+			inject: [PropertiesRepo, STORAGE_SERVICE],
+			useFactory: (repo: PropertiesRepo, storage) => compose(repo, storage),
 		},
 	],
 })
