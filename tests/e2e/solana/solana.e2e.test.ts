@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing';
+import type { SolanaSigner } from '@solana/keychain';
 import type {
 	Address,
-	KeyPairSigner,
 	Rpc,
 	RpcSubscriptions,
 	SolanaRpcApiDevnet,
@@ -22,7 +22,12 @@ vi.mock('node:crypto', () => ({
 
 vi.mock('@solana/kit', () => ({
 	appendTransactionMessageInstruction: vi.fn((_ix, msg: unknown) => msg),
+	assertIsFullySignedTransaction: vi.fn(),
+	assertIsSendableTransaction: vi.fn(),
 	assertIsSignatureBytes: vi.fn(),
+	assertIsTransactionWithBlockhashLifetime: vi.fn(),
+	assertIsTransactionWithinSizeLimit: vi.fn(),
+	compileTransaction: vi.fn((msg: unknown) => msg),
 	createTransactionMessage: vi.fn(({ version }: { version: number }) => ({ version })),
 	getBase58Encoder: vi.fn(() => ({
 		encode: vi.fn().mockReturnValue(new Uint8Array([4, 5, 6])),
@@ -32,12 +37,16 @@ vi.mock('@solana/kit', () => ({
 	getUtf8Encoder: vi.fn(() => ({
 		encode: vi.fn().mockReturnValue(new Uint8Array([1, 2, 3])),
 	})),
+	isSolanaError: vi.fn(() => false),
 	pipe: (val: unknown, ...fns: Array<(v: unknown) => unknown>) =>
 		fns.reduce((acc, fn) => fn(acc), val),
+	SOLANA_ERROR__BLOCK_HEIGHT_EXCEEDED: 1,
+	SOLANA_ERROR__FAILED_TO_SEND_TRANSACTION: 2,
+	SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE: 3,
 	sendAndConfirmTransactionFactory: vi.fn(() => vi.fn().mockResolvedValue(undefined)),
 	setTransactionMessageFeePayerSigner: vi.fn((_, msg: unknown) => msg),
 	setTransactionMessageLifetimeUsingBlockhash: vi.fn((_, msg: unknown) => msg),
-	signTransactionMessageWithSigners: vi.fn((msg: unknown) => msg),
+	signTransactionWithSigners: vi.fn((_signers: unknown, msg: unknown) => msg),
 	verifySignature: vi.fn(),
 }));
 
@@ -74,13 +83,13 @@ describe('SolanaService (e2e)', () => {
 
 		const mockRpcSubscriptions = {};
 
-		const mockSigner = { address: VALID_ADDRESS } as unknown as KeyPairSigner;
+		const mockSigner = { address: VALID_ADDRESS } as unknown as SolanaSigner;
 
 		const moduleRef = await Test.createTestingModule({
 			imports: [SolanaModule],
 		})
 			.overrideProvider('SOLANA_RPC')
-			.useValue(mockRpc as Rpc<SolanaRpcApiDevnet>)
+			.useValue(mockRpc as unknown as Rpc<SolanaRpcApiDevnet>)
 			.overrideProvider('SOLANA_RPC_SUBSCRIPTIONS')
 			.useValue(mockRpcSubscriptions as RpcSubscriptions<SolanaRpcSubscriptionsApi>)
 			.overrideProvider('SOLANA_KEYPAIR_SIGNER')
@@ -118,9 +127,9 @@ describe('SolanaService (e2e)', () => {
 
 	it('debe exponer el servicio inyectado desde el módulo con RPC, subscriptions y signer', () => {
 		expect(service).toBeInstanceOf(SolanaService);
-		expect(service._rpc).toBeDefined();
-		expect(service._rpcSubscriptions).toBeDefined();
-		expect(service._signer).toBeDefined();
+		expect(service.rpc).toBeDefined();
+		expect(service.rpcSubscriptions).toBeDefined();
+		expect(service.signer).toBeDefined();
 	});
 
 	it('debe ejecutar createIdentity con el wiring NestJS real', async () => {
