@@ -1,25 +1,35 @@
 import { createHash } from 'node:crypto';
 
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
+import type { SolanaSigner } from '@solana/keychain';
 import {
 	Address,
 	appendTransactionMessageInstruction,
+	assertIsFullySignedTransaction,
+	assertIsSendableTransaction,
 	assertIsSignatureBytes,
+	assertIsTransactionWithBlockhashLifetime,
+	assertIsTransactionWithinSizeLimit,
+	compileTransaction,
 	createTransactionMessage,
 	getBase58Encoder,
 	getPublicKeyFromAddress,
 	getSignatureFromTransaction,
 	getUtf8Encoder,
-	type KeyPairSigner,
+	Instruction,
+	isSolanaError,
 	pipe,
 	type Rpc,
 	type RpcSubscriptions,
+	SOLANA_ERROR__BLOCK_HEIGHT_EXCEEDED,
+	SOLANA_ERROR__FAILED_TO_SEND_TRANSACTION,
+	SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE,
 	type SolanaRpcApiDevnet,
 	type SolanaRpcSubscriptionsApi,
 	sendAndConfirmTransactionFactory,
 	setTransactionMessageFeePayerSigner,
 	setTransactionMessageLifetimeUsingBlockhash,
-	signTransactionMessageWithSigners,
+	signTransactionWithSigners,
 	verifySignature,
 } from '@solana/kit';
 
@@ -38,30 +48,33 @@ import type { ForIdentityOps, ForSignatureVerifier } from './solana.interface.js
 
 @Injectable()
 export class SolanaService implements ForSignatureVerifier, ForIdentityOps {
-	private readonly _sendAndConfirm: ReturnType<typeof sendAndConfirmTransactionFactory>;
+	private readonly sendAndConfirm: ReturnType<typeof sendAndConfirmTransactionFactory>;
+	private readonly logger = new Logger(SolanaService.name);
 
 	constructor(
-		@Inject('SOLANA_RPC') readonly _rpc: Rpc<SolanaRpcApiDevnet>,
+		@Inject('SOLANA_RPC') readonly rpc: Rpc<SolanaRpcApiDevnet>,
 		@Inject('SOLANA_RPC_SUBSCRIPTIONS')
-		readonly _rpcSubscriptions: RpcSubscriptions<SolanaRpcSubscriptionsApi>,
-		@Inject('SOLANA_KEYPAIR_SIGNER') readonly _signer: KeyPairSigner,
+		readonly rpcSubscriptions: RpcSubscriptions<SolanaRpcSubscriptionsApi>,
+		@Inject('SOLANA_KEYPAIR_SIGNER') readonly signer: SolanaSigner,
 	) {
-		this._sendAndConfirm = sendAndConfirmTransactionFactory({
-			rpc: this._rpc,
-			rpcSubscriptions: this._rpcSubscriptions,
+		this.sendAndConfirm = sendAndConfirmTransactionFactory({
+			rpc: this.rpc,
+			rpcSubscriptions: this.rpcSubscriptions,
 		});
 	}
 
 	async createIdentity(input: CreateIdentityInput): Promise<CreateIdentityOutput> {
 		const canonical = `${input.country}:${input.docType}:${input.docNumber}`;
-		const hash = createHash('sha256').update(canonical).digest();
+		const inputBytes = Buffer.from(canonical, 'utf-8');
+		const hash = createHash('sha256').update(inputBytes).digest();
+
 		const instruction = await getInitIdentityInstructionAsync({
-			payer: this._signer,
-			authority: this._signer,
+			payer: this.signer,
+			authority: this.signer,
 			id: hash,
 		});
 
-		const signedTx = await this._sendTransaction(instruction);
+		const signedTx = await this.sendTransaction(instruction);
 
 		return {
 			signature: getSignatureFromTransaction(signedTx),
@@ -76,13 +89,13 @@ export class SolanaService implements ForSignatureVerifier, ForIdentityOps {
 		});
 
 		const instruction = await getLinkIdentityInstructionAsync({
-			payer: this._signer,
-			authority: this._signer,
+			payer: this.signer,
+			authority: this.signer,
 			userProfile: userProfilePda,
 			id: input.id,
 		});
 
-		const signedTx = await this._sendTransaction(instruction);
+		const signedTx = await this.sendTransaction(instruction);
 
 		return {
 			signature: getSignatureFromTransaction(signedTx),
@@ -107,26 +120,79 @@ export class SolanaService implements ForSignatureVerifier, ForIdentityOps {
 		return await verifySignature(publicKey, signatureBytes, messageBytes);
 	}
 
-	private async _sendTransaction(
-		instruction: Parameters<typeof appendTransactionMessageInstruction>[0],
-	) {
-		const signedTx = await this._buildAndSignTransaction(instruction);
-		await this._sendAndConfirm(signedTx as Parameters<typeof this._sendAndConfirm>[0], {
-			commitment: 'confirmed',
-		});
+	private async sendTransaction(instruction: Instruction) {
+		try {
+			const signedTx = await this.buildAndSignTransaction(instruction);
+
+			assertIsFullySignedTransaction(signedTx);
+			assertIsTransactionWithBlockhashLifetime(signedTx);
+
+			await this.sendAndConfirm(signedTx, {
+				commitment: 'confirmed',
+			});
+
+			return signedTx;
+		} catch (error) {
+			this.logger.error('Solana transaction failed', this.formatSolanaError(error));
+			throw new InternalServerErrorException(
+				`Solana transaction failed: ${this.formatSolanaError(error)}`,
+			);
+		}
+	}
+
+	private sanitizeBigInt(obj: unknown): unknown {
+		if (typeof obj === 'bigint') return obj.toString();
+		if (Array.isArray(obj)) return obj.map(this.sanitizeBigInt);
+		if (obj !== null && typeof obj === 'object') {
+			return Object.fromEntries(
+				Object.entries(obj).map(([k, v]) => [k, this.sanitizeBigInt(v)]),
+			);
+		}
+		return obj;
+	}
+
+	private async buildAndSignTransaction(instruction: Instruction) {
+		const { value: blockhash } = await this.rpc.getLatestBlockhash().send();
+		const tx = pipe(
+			createTransactionMessage({ version: 0 }),
+			tx => setTransactionMessageFeePayerSigner(this.signer, tx),
+			tx => setTransactionMessageLifetimeUsingBlockhash(blockhash, tx),
+			tx => appendTransactionMessageInstruction(instruction, tx),
+			tx => compileTransaction(tx),
+		);
+
+		const signedTx = await signTransactionWithSigners([this.signer], tx);
+		assertIsTransactionWithinSizeLimit(signedTx);
+		assertIsSendableTransaction(signedTx);
+
 		return signedTx;
 	}
 
-	private async _buildAndSignTransaction(
-		instruction: Parameters<typeof appendTransactionMessageInstruction>[0],
-	) {
-		const { value: blockhash } = await this._rpc.getLatestBlockhash().send();
-		const txMessage = pipe(
-			createTransactionMessage({ version: 0 }),
-			msg => setTransactionMessageFeePayerSigner(this._signer, msg),
-			msg => setTransactionMessageLifetimeUsingBlockhash(blockhash, msg),
-			msg => appendTransactionMessageInstruction(instruction, msg),
-		);
-		return signTransactionMessageWithSigners(txMessage);
+	private formatSolanaError(error: unknown): string {
+		if (!isSolanaError(error)) {
+			return error instanceof Error ? error.message : String(error);
+		}
+
+		const context = (error as { context?: { __code?: number } }).context;
+		const safeContext = this.sanitizeBigInt(context);
+
+		if (isSolanaError(error, SOLANA_ERROR__BLOCK_HEIGHT_EXCEEDED)) {
+			return `Blockhash expired. Context: ${JSON.stringify(safeContext)}`;
+		}
+
+		if (
+			isSolanaError(
+				error,
+				SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE,
+			)
+		) {
+			return `Transaction preflight failed. Context: ${JSON.stringify(safeContext)}`;
+		}
+
+		if (isSolanaError(error, SOLANA_ERROR__FAILED_TO_SEND_TRANSACTION)) {
+			return `Failed to send transaction. Context: ${JSON.stringify(safeContext)}`;
+		}
+
+		return `Solana error code ${context?.__code ?? 'unknown'}: ${error.message}`;
 	}
 }

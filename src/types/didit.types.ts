@@ -1,5 +1,5 @@
 export interface CreateDiditSessionRequest {
-	workflow_id: string;
+	workflow_id?: string;
 	vendor_data: string;
 	callback?: string;
 	callback_method?: 'initiator' | 'completer' | 'both';
@@ -31,14 +31,17 @@ export interface DiditSessionResponse {
 	metadata: unknown;
 }
 
-export type DiditSessionStatus =
-	| 'Not Started'
-	| 'In Progress'
-	| 'Approved'
-	| 'Declined'
-	| 'In Review'
-	| 'Expired'
-	| 'Abandoned'
-	| 'Kyc Expired'
-	| 'Resubmitted'
-	| 'Awaiting User';
+export const DIDIT_SESSION_STATUSES = [
+	'Not Started',
+	'In Progress',
+	'Approved',
+	'Declined',
+	'In Review',
+	'Expired',
+	'Abandoned',
+	'Kyc Expired',
+	'Resubmitted',
+	'Awaiting User',
+] as const;
+
+export type DiditSessionStatus = (typeof DIDIT_SESSION_STATUSES)[number];
