@@ -65,7 +65,9 @@ export class SolanaService implements ForSignatureVerifier, ForIdentityOps {
 
 	async createIdentity(input: CreateIdentityInput): Promise<CreateIdentityOutput> {
 		const canonical = `${input.country}:${input.docType}:${input.docNumber}`;
-		const hash = createHash('sha256').update(canonical).digest();
+		const inputBytes = Buffer.from(canonical, 'utf-8');
+		const hash = createHash('sha256').update(inputBytes).digest();
+
 		const instruction = await getInitIdentityInstructionAsync({
 			payer: this.signer,
 			authority: this.signer,
@@ -138,6 +140,17 @@ export class SolanaService implements ForSignatureVerifier, ForIdentityOps {
 		}
 	}
 
+	private sanitizeBigInt(obj: unknown): unknown {
+		if (typeof obj === 'bigint') return obj.toString();
+		if (Array.isArray(obj)) return obj.map(this.sanitizeBigInt);
+		if (obj !== null && typeof obj === 'object') {
+			return Object.fromEntries(
+				Object.entries(obj).map(([k, v]) => [k, this.sanitizeBigInt(v)]),
+			);
+		}
+		return obj;
+	}
+
 	private async buildAndSignTransaction(instruction: Instruction) {
 		const { value: blockhash } = await this.rpc.getLatestBlockhash().send();
 		const tx = pipe(
@@ -151,6 +164,7 @@ export class SolanaService implements ForSignatureVerifier, ForIdentityOps {
 		const signedTx = await signTransactionWithSigners([this.signer], tx);
 		assertIsTransactionWithinSizeLimit(signedTx);
 		assertIsSendableTransaction(signedTx);
+
 		return signedTx;
 	}
 
@@ -160,9 +174,10 @@ export class SolanaService implements ForSignatureVerifier, ForIdentityOps {
 		}
 
 		const context = (error as { context?: { __code?: number } }).context;
+		const safeContext = this.sanitizeBigInt(context);
 
 		if (isSolanaError(error, SOLANA_ERROR__BLOCK_HEIGHT_EXCEEDED)) {
-			return `Blockhash expired. Context: ${JSON.stringify(context)}`;
+			return `Blockhash expired. Context: ${JSON.stringify(safeContext)}`;
 		}
 
 		if (
@@ -171,11 +186,11 @@ export class SolanaService implements ForSignatureVerifier, ForIdentityOps {
 				SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE,
 			)
 		) {
-			return `Transaction preflight failed. Context: ${JSON.stringify(context)}`;
+			return `Transaction preflight failed. Context: ${JSON.stringify(safeContext)}`;
 		}
 
 		if (isSolanaError(error, SOLANA_ERROR__FAILED_TO_SEND_TRANSACTION)) {
-			return `Failed to send transaction. Context: ${JSON.stringify(context)}`;
+			return `Failed to send transaction. Context: ${JSON.stringify(safeContext)}`;
 		}
 
 		return `Solana error code ${context?.__code ?? 'unknown'}: ${error.message}`;

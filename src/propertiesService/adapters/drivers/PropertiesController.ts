@@ -49,7 +49,7 @@ export class PropertiesController {
 	async create(@Body() body: CreatePropertyDto, @CurrentUser() user: User) {
 		const result = await this.core.createProperty({
 			...body,
-			hostId: user.address,
+			hostId: user.owner,
 		});
 		return buildResponse(result, 'Property created successfully', true);
 	}

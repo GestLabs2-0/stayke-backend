@@ -1,0 +1,36 @@
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { LessThanOrEqual, MoreThanOrEqual, type Repository } from 'typeorm';
+
+import type { GetBookingsFilter } from '@/src/types/bookings.types.js';
+import type { Booking } from '../../app/schemas/Booking.js';
+import { Booking as BookingEntity } from '../../entities/bookings.entity.js';
+import type { ForBookingsRepo } from '../../ports/drivens/ForBookingsRepo.js';
+
+@Injectable()
+export class BookingsRepo implements ForBookingsRepo {
+	constructor(
+		@InjectRepository(BookingEntity)
+		private readonly repo: Repository<BookingEntity>,
+	) {}
+
+	findBookings(filter: GetBookingsFilter): Promise<[Booking[], number]> {
+		const where: Record<string, unknown> = {};
+
+		if (filter.host) where.host = filter.host;
+		if (filter.guest) where.guest = filter.guest;
+		if (filter.status) where.status = filter.status;
+		if (filter.checkIn !== undefined) where.checkIn = MoreThanOrEqual(filter.checkIn);
+		if (filter.checkOut !== undefined) where.checkOut = LessThanOrEqual(filter.checkOut);
+
+		return this.repo.findAndCount({
+			where,
+			take: filter.limit ?? 10,
+			skip: filter.offset ?? 0,
+		});
+	}
+
+	findOne(idPda: string): Promise<Booking | null> {
+		return this.repo.findOne({ where: { idPda } });
+	}
+}

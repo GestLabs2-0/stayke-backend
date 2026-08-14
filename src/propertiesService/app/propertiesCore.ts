@@ -41,7 +41,14 @@ export class PropertiesCore implements ForManagingProperties {
 	}
 
 	private hash(data: Property): string {
-		const { hostId: _, id: __, hashedValue: ___, isActive: ____, ...payload } = data;
+		const {
+			hostId: _,
+			id: __,
+			hashedValue: ___,
+			isActive: ____,
+			pda: ______,
+			...payload
+		} = data;
 		const canonical = JSON.stringify(payload, Object.keys(payload).sort());
 		return createHash('sha256').update(canonical).digest('hex');
 	}

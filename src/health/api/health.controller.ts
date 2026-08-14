@@ -1,4 +1,4 @@
-import { Controller, Get, HttpCode } from '@nestjs/common';
+import { Controller, Get, HttpCode, Inject } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { LoggerService } from '@/src/shared/logger/logger.service.js';
@@ -8,7 +8,9 @@ import { LoggerService } from '@/src/shared/logger/logger.service.js';
 export class HealthController {
 	private readonly logger;
 
-	constructor(private readonly contextLoggerService: LoggerService) {
+	constructor(
+		@Inject(LoggerService) private readonly contextLoggerService: LoggerService,
+	) {
 		this.logger = this.contextLoggerService.createLogger(HealthController.name);
 	}
 

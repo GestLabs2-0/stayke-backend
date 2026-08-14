@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Redis } from 'ioredis';
 
@@ -13,7 +13,7 @@ const NONCE_TTL = 300;
 export class RedisService implements ForNonceStore {
 	private readonly client: Redis;
 
-	constructor(configService: ConfigService) {
+	constructor(@Inject(ConfigService) configService: ConfigService) {
 		this.client = new Redis({
 			host: configService.get('REDIS_HOST', 'localhost'),
 			port: Number(configService.get('REDIS_PORT', '6379')),
