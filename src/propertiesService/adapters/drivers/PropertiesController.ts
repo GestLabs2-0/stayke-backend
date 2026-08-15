@@ -78,39 +78,6 @@ export class PropertiesController {
 
 	@Get()
 	@ApiOperation({
-		summary: 'List all properties',
-		description: 'Retrieve a paginated list of all published properties.',
-	})
-	@ApiOkResponse({ description: 'List of properties' })
-	@ApiQuery({
-		name: 'limit',
-		required: false,
-		description: 'Number of properties to return (default: 10)',
-		example: 10,
-	})
-	@ApiQuery({
-		name: 'offset',
-		required: false,
-		description: 'Number of properties to skip (default: 0)',
-		example: 0,
-	})
-	async list(
-		@Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
-		@Query('offset', new ParseIntPipe({ optional: true })) offset?: number,
-	) {
-		const safeLimit = limit !== undefined && limit > 0 ? Math.min(limit, 100) : 10;
-		const safeOffset = offset !== undefined && offset >= 0 ? offset : 0;
-
-		const [properties, total] = await this.core.listProperties(safeLimit, safeOffset);
-		return buildPaginatedResponse(properties, 'Properties retrieved successfully', true, {
-			limit: safeLimit,
-			skip: safeOffset,
-			total,
-		});
-	}
-
-	@Get('filter')
-	@ApiOperation({
 		summary: 'Filter properties',
 		description: 'Search published properties with filters and pagination.',
 	})

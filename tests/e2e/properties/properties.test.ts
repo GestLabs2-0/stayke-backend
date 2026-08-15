@@ -387,10 +387,10 @@ describe('PUT /api/v1.0/properties/:id', () => {
 	});
 });
 
-describe('GET /api/v1.0/properties/filter', () => {
+describe('GET /api/v1.0/properties', () => {
 	it('debe retornar lista vacía sin propiedades', async () => {
 		const res = await request(app.getHttpServer())
-			.get('/api/v1.0/properties/filter')
+			.get('/api/v1.0/properties')
 			.expect(200);
 
 		expect(res.body.status).toBe(true);
@@ -419,7 +419,7 @@ describe('GET /api/v1.0/properties/filter', () => {
 		);
 		const repo = dataSource.getRepository(Property);
 		await repo.update(
-			{ propertyPda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa' },
+			{ pda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa' },
 			{ isActive: false },
 		);
 
@@ -474,7 +474,7 @@ describe('GET /api/v1.0/properties/filter', () => {
 			});
 
 		const res = await request(app.getHttpServer())
-			.get('/api/v1.0/properties/filter?guests=6')
+			.get('/api/v1.0/properties?guests=6')
 			.expect(200);
 
 		expect(res.body.data).toHaveLength(1);
@@ -582,7 +582,7 @@ describe('GET /api/v1.0/properties/filter', () => {
 		}
 
 		const page1 = await request(app.getHttpServer())
-			.get('/api/v1.0/properties/filter?limit=2&page=1')
+			.get('/api/v1.0/properties?limit=2&page=1')
 			.expect(200);
 
 		expect(page1.body.data).toHaveLength(2);
@@ -592,7 +592,7 @@ describe('GET /api/v1.0/properties/filter', () => {
 		expect(page1.body.meta.hasNextPage).toBe(true);
 
 		const page2 = await request(app.getHttpServer())
-			.get('/api/v1.0/properties/filter?limit=2&page=2')
+			.get('/api/v1.0/properties?limit=2&page=2')
 			.expect(200);
 
 		expect(page2.body.data).toHaveLength(1);
@@ -603,7 +603,7 @@ describe('GET /api/v1.0/properties/filter', () => {
 
 	it('debe retornar 400 con formato de hora inválido', async () => {
 		await request(app.getHttpServer())
-			.get('/api/v1.0/properties/filter?checkIn=invalid')
+			.get('/api/v1.0/properties?checkIn=invalid')
 			.expect(400);
 	});
 });
