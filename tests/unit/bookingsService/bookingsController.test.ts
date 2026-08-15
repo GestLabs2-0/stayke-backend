@@ -1,12 +1,14 @@
 import { NotFoundException } from '@nestjs/common';
+import { address } from '@solana/kit';
 
+import { BookingStatus } from '@GestLabs2-0/stayke-escrow';
 import { BookingsController } from '@/src/bookingsService/adapters/drivers/BookingsController.js';
 import type { Booking } from '@/src/bookingsService/app/schemas/Booking.js';
 import type { ForManagingBookings } from '@/src/bookingsService/ports/drivers/ForManagingBookings.js';
 import { createMock, Mock } from '@/tests/utils/mock.js';
 
-const VALID_ADDRESS = 'GAk7zcuMHh8XkHSFdWtt4vtiJZPp8MYadiET9KmEvixi';
-const VALID_ADDRESS_2 = '2qQusCyYK6Lv8wR2hi3ZNEEJgcTZnKYWo5kDMAZ61Aqj';
+const VALID_ADDRESS = address('GAk7zcuMHh8XkHSFdWtt4vtiJZPp8MYadiET9KmEvixi');
+const VALID_ADDRESS_2 = address('2qQusCyYK6Lv8wR2hi3ZNEEJgcTZnKYWo5kDMAZ61Aqj');
 
 const mockBooking = (overrides: Partial<Booking> = {}): Booking => ({
 	idPda: VALID_ADDRESS,
@@ -17,7 +19,7 @@ const mockBooking = (overrides: Partial<Booking> = {}): Booking => ({
 	totalPrice: 100_000_000,
 	checkIn: 1_717_200_000,
 	checkOut: 1_717_800_000,
-	status: 'Pending',
+	status: BookingStatus.Pending,
 	resellable: false,
 	guestReviewed: false,
 	hostReviewed: false,

@@ -9,7 +9,7 @@ const HOST_A = '9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm';
 
 const createData = {
 	hostId: HOST_A,
-	propertyPda: 'pda12345678901234567890123456789012345678901234',
+	pda: 'pda12345678901234567890123456789012345678901234',
 	title: 'Casa en la playa',
 	description: 'Hermosa casa frente al mar',
 	propertyType: 'casa' as const,
@@ -29,7 +29,11 @@ const createData = {
 	checkinTime: '14:00',
 	checkoutTime: '10:00',
 	houseRules: 'No fumar',
-	image: { buffer: Buffer.from('test'), filename: 'test.jpg', mimetype: 'image/jpeg' },
+	image: {
+		buffer: Buffer.from('test'),
+		filename: 'test.jpg',
+		mimetype: 'image/jpeg',
+	},
 };
 
 const savedProperty = {
@@ -61,13 +65,13 @@ describe('PropertiesCore', () => {
 
 			expect(result).toMatchObject({
 				hostId: HOST_A,
-				propertyPda: createData.propertyPda,
+				pda: createData.pda,
 				title: createData.title,
 				isActive: true,
 				imageKey: 'properties/abc123.jpg',
 			});
 			expect(mockRepo.findOne).toHaveBeenCalledWith({
-				propertyPda: createData.propertyPda,
+				pda: createData.pda,
 			});
 			expect(mockStorage.uploadImage).toHaveBeenCalledWith(
 				createData.image,

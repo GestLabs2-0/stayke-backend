@@ -63,7 +63,6 @@ export class S3StorageService implements StorageService {
 
 		const safeName = sanitized || 'image';
 
-		// biome-ignore lint/nursery/noBaseToString: folder is a string union type, false positive
 		return `${folder}/${String(randomUUID())}-${safeName}`;
 	}
 

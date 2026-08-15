@@ -1,18 +1,6 @@
 import { z } from 'zod';
 
-import type { BookingStatus } from '@/src/types/bookings.types.js';
-
-const BOOKING_STATUSES: readonly [BookingStatus, ...BookingStatus[]] = [
-	'Pending',
-	'HostAccepted',
-	'Active',
-	'ReviewCompleted',
-	'Completed',
-	'Cancelled',
-	'Disputed',
-	'DisputeResolved',
-	'DisputeRejected',
-];
+import { BookingStatus } from '@GestLabs2-0/stayke-escrow';
 
 export const BookingSchema = z.object({
 	idPda: z.string().length(44),
@@ -23,7 +11,7 @@ export const BookingSchema = z.object({
 	totalPrice: z.number().int().nonnegative(),
 	checkIn: z.number().int(),
 	checkOut: z.number().int(),
-	status: z.enum(BOOKING_STATUSES),
+	status: z.enum(BookingStatus),
 	resellable: z.boolean(),
 	guestReviewed: z.boolean(),
 	hostReviewed: z.boolean(),

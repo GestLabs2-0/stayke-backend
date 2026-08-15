@@ -5,7 +5,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { StorageService } from '@/src/shared/storage/storage.port.js';
 import type { ForPropertiesRepo } from '../ports/drivens/ForPropertiesRepo.js';
 import type { ForManagingProperties } from '../ports/drivers/ForManagingProperties.js';
-import type { CreatePropertyDto } from './schemas/CreateProperty.js';
+import type { CreatePropertyType } from './schemas/CreateProperty.js';
 import type { EditPropertyDto } from './schemas/EditProperty.js';
 import type { Property } from './schemas/Property.js';
 import type { PropertyFilters } from './schemas/PropertyFilters.js';
@@ -16,13 +16,13 @@ export class PropertiesCore implements ForManagingProperties {
 		private readonly storage: StorageService,
 	) {}
 
-	async createProperty(data: CreatePropertyDto): Promise<Property> {
+	async createProperty(data: CreatePropertyType): Promise<Property> {
 		const existing = await this.repo.findOne({
-			propertyPda: data.propertyPda,
+			pda: data.pda,
 		});
 
 		if (existing) {
-			throw new ConflictException(`Property with PDA ${data.propertyPda} already exists`);
+			throw new ConflictException(`Property with PDA ${data.pda} already exists`);
 		}
 
 		const { image, ...rest } = data;
@@ -72,7 +72,14 @@ export class PropertiesCore implements ForManagingProperties {
 	}
 
 	private hash(data: Property): string {
-		const { hostId: _, id: __, hashedValue: ___, isActive: ____, ...payload } = data;
+		const {
+			hostId: _,
+			id: __,
+			hashedValue: ___,
+			isActive: ____,
+			pda: ______,
+			...payload
+		} = data;
 		const canonical = JSON.stringify(payload, Object.keys(payload).sort());
 		return createHash('sha256').update(canonical).digest('hex');
 	}

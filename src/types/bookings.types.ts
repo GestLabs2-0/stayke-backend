@@ -1,25 +1,4 @@
-export type BookingStatus =
-	| 'Pending'
-	| 'HostAccepted'
-	| 'Active'
-	| 'ReviewCompleted'
-	| 'Completed'
-	| 'Cancelled'
-	| 'Disputed'
-	| 'DisputeResolved'
-	| 'DisputeRejected';
-
-export const BOOKING_STATUS_MAP: Record<number, BookingStatus> = {
-	0: 'Pending',
-	1: 'HostAccepted',
-	2: 'Active',
-	3: 'ReviewCompleted',
-	4: 'Completed',
-	5: 'Cancelled',
-	6: 'Disputed',
-	7: 'DisputeResolved',
-	8: 'DisputeRejected',
-};
+import { BookingStatus } from '@GestLabs2-0/stayke-escrow';
 
 export interface GetBookingsFilter {
 	host?: string;

@@ -1,28 +1,39 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+	BadRequestException,
+	InternalServerErrorException,
+	NotFoundException,
+} from '@nestjs/common';
 
 import type { ForDiditClient } from '@/src/shared/didit/didit.interface.js';
 import type { ForIdentityOps } from '@/src/shared/solana/solana.interface.js';
+import type { User } from '@/src/usersService/app/schemas/User.js';
 import type { ForUsersRepo } from '@/src/usersService/ports/drivens/ForUsersRepo.js';
 import { VerifyCore } from '@/src/verifyService/app/verifyCore.js';
 import { createMock, type Mock } from '@/tests/utils/mock.js';
 
 const OWNER = '9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm';
 const IDENTITY_PDA = '8vHeSbTz5kLXEDTFTtNEdVixr8H7oqNJWPRkyQMCCqyS';
+const USER_PROFILE_PDA = 'BpRLT1eF2vGo5wD3hJ6kM9nPxQrStUvW7yZ8aBcD4fGh';
 
-const user = {
+const user: User = {
 	owner: OWNER,
-	identity: '',
-	reputation: '6zL8jGvB3oPx1qRfT9yWkNcAeU5mJsVhD7rXnF2pCtQb',
-	deposited: '6zL8jGvB3oPx1qRfT9yWkNcAeU5mJsVhD7rXnF2pCtQb',
-	lending: null,
-	staked: null,
+	identity: null,
+	reputation: OWNER,
+	deposited: 0,
+	lending: 0,
+	staked: 0,
 	isVerified: false,
-	listings: null,
+	diditSessionStatus: 'Not Started',
+	listings: 0,
 	activeStay: null,
 	name: 'Juan',
 	lastName: 'Perez',
+	phone: '1234567890',
+	address: 'Calle Falsa 123',
+	country: 'AR',
 	dateOfBirth: '1995-06-15',
 	email: 'juan@example.com',
+	userProfile: USER_PROFILE_PDA,
 };
 
 const diditSession = {
@@ -36,11 +47,6 @@ const diditSession = {
 	metadata: {},
 };
 
-const diditApprovedSession = {
-	...diditSession,
-	status: 'Approved' as const,
-};
-
 const identityOutput = {
 	signature:
 		'5JqYfTo67JFtFZoqFBpFNRHJ2LbfGTNjNaekXyjRMZxoBqu3GqwpE6pdGRx83b4m8NME3fBEAfXTTGPfn1ZPPg7B',
@@ -52,7 +58,7 @@ const linkOutput = {
 	signature:
 		'3nqYfTo67JFtFZoqFBpFNRHJ2LbfGTNjNaekXyjRMZxoBqu3GqwpE6pdGRx83b4m8NME3fBEAfXTTGPfn1ZPPg7C',
 	identityPda: IDENTITY_PDA,
-	userProfilePda: 'BpRLT1eF2vGo5wD3hJ6kM9nPxQrStUvW7yZ8aBcD4fGh',
+	userProfilePda: USER_PROFILE_PDA,
 };
 
 const verificationDoc = {
@@ -75,20 +81,18 @@ describe('VerifyCore', () => {
 	});
 
 	describe('startVerification', () => {
-		it('debe crear una sesión Didit y retornar el VerificationSession', async () => {
-			mockRepo.findOne.mockResolvedValue(user);
+		it('debe crear una sesión Didit, guardar el estado y retornar el VerificationSession', async () => {
 			mockDidit.createSession.mockResolvedValue(diditSession);
+			mockRepo.save.mockResolvedValue(user);
 
-			const result = await core.startVerification(OWNER);
+			const result = await core.startVerification(user);
 
 			expect(result).toEqual({
 				sessionId: 'session-abc',
 				url: 'https://verify.didit.me/session-abc',
 				status: 'In Progress',
 			});
-			expect(mockRepo.findOne).toHaveBeenCalledWith({ owner: OWNER });
 			expect(mockDidit.createSession).toHaveBeenCalledWith({
-				workflow_id: 'stayke-v1.0',
 				vendor_data: OWNER,
 				expected_details: {
 					first_name: 'Juan',
@@ -96,58 +100,67 @@ describe('VerifyCore', () => {
 					date_of_birth: '1995-06-15',
 				},
 			});
+			expect(mockRepo.save).toHaveBeenCalledWith({
+				...user,
+				diditSessionStatus: 'In Progress',
+			});
+		});
+	});
+
+	describe('processWebhook', () => {
+		it('debe guardar el estado de la sesión y no crear identidad cuando no está aprobada', async () => {
+			mockRepo.findOne.mockResolvedValue(user);
+			mockRepo.save.mockResolvedValue(user);
+
+			const result = await core.processWebhook(
+				'session-abc',
+				OWNER,
+				'In Progress',
+				verificationDoc,
+			);
+
+			expect(result).toBeUndefined();
+			expect(mockRepo.findOne).toHaveBeenCalledWith({ owner: OWNER });
+			expect(mockRepo.save).toHaveBeenCalledWith({
+				...user,
+				diditSessionStatus: 'In Progress',
+			});
+			expect(mockSolana.createIdentity).not.toHaveBeenCalled();
+			expect(mockSolana.linkIdentity).not.toHaveBeenCalled();
+		});
+
+		it('debe lanzar BadRequestException cuando vendorData está vacío', async () => {
+			const promise = core.processWebhook('session-abc', '', 'Approved', verificationDoc);
+
+			await expect(promise).rejects.toThrow(BadRequestException);
+			await expect(promise).rejects.toThrow('Missing vendor_data in webhook');
+			expect(mockRepo.findOne).not.toHaveBeenCalled();
+			expect(mockSolana.createIdentity).not.toHaveBeenCalled();
 		});
 
 		it('debe lanzar NotFoundException cuando el usuario no existe', async () => {
 			mockRepo.findOne.mockResolvedValue(null);
 
-			await expect(core.startVerification(OWNER)).rejects.toThrow(NotFoundException);
-			await expect(core.startVerification(OWNER)).rejects.toThrow(
-				`User with owner ${OWNER} not found`,
+			const promise = core.processWebhook(
+				'session-abc',
+				OWNER,
+				'Approved',
+				verificationDoc,
 			);
-			expect(mockDidit.createSession).not.toHaveBeenCalled();
-		});
-	});
 
-	describe('processWebhook', () => {
-		it('debe retornar isVerified=false cuando la sesión no está aprobada', async () => {
-			mockDidit.getSessionStatus.mockResolvedValue(diditSession);
-
-			const result = await core.processWebhook('session-abc', OWNER, verificationDoc);
-
-			expect(result).toEqual({ isVerified: false, identity: null });
-			expect(mockDidit.getSessionStatus).toHaveBeenCalledWith('session-abc');
+			await expect(promise).rejects.toThrow(NotFoundException);
+			await expect(promise).rejects.toThrow('User not found');
 			expect(mockSolana.createIdentity).not.toHaveBeenCalled();
 		});
 
-		it('debe lanzar BadRequestException cuando vendorData está vacío y la sesión está aprobada', async () => {
-			mockDidit.getSessionStatus.mockResolvedValue(diditApprovedSession);
-
-			await expect(
-				core.processWebhook('session-abc', '', verificationDoc),
-			).rejects.toThrow(BadRequestException);
-			await expect(
-				core.processWebhook('session-abc', '', verificationDoc),
-			).rejects.toThrow('Missing vendor_data in webhook');
-		});
-
 		it('debe crear identidad, vincularla y guardar el usuario cuando la sesión es Approved', async () => {
-			mockDidit.getSessionStatus.mockResolvedValue(diditApprovedSession);
 			mockSolana.createIdentity.mockResolvedValue(identityOutput);
 			mockSolana.linkIdentity.mockResolvedValue(linkOutput);
 			mockRepo.findOne.mockResolvedValue(user);
-			mockRepo.save.mockResolvedValue({
-				...user,
-				identity: IDENTITY_PDA,
-				isVerified: true,
-			});
+			mockRepo.save.mockResolvedValue(user);
 
-			const result = await core.processWebhook('session-abc', OWNER, verificationDoc);
+			await core.processWebhook('session-abc', OWNER, 'Approved', verificationDoc);
 
-			expect(result).toEqual({
-				isVerified: true,
-				identity: IDENTITY_PDA,
-			});
 			expect(mockSolana.createIdentity).toHaveBeenCalledWith({
 				country: 'AR',
 				docType: 'DNI',
@@ -158,61 +171,63 @@ describe('VerifyCore', () => {
 				authority: OWNER,
 			});
 			expect(mockRepo.findOne).toHaveBeenCalledWith({ owner: OWNER });
-			expect(mockRepo.save).toHaveBeenCalledWith({
+			expect(mockRepo.save).toHaveBeenCalledTimes(2);
+			expect(mockRepo.save).toHaveBeenNthCalledWith(1, {
+				...user,
+				diditSessionStatus: 'Approved',
+			});
+			expect(mockRepo.save).toHaveBeenNthCalledWith(2, {
 				...user,
 				identity: IDENTITY_PDA,
 				isVerified: true,
+				diditSessionStatus: 'Approved',
 			});
 		});
 
-		it('debe lanzar NotFoundException cuando el usuario no existe después de crear la identidad', async () => {
-			mockDidit.getSessionStatus.mockResolvedValue(diditApprovedSession);
+		it('debe lanzar NotFoundException si el usuario desaparece después de crear la identidad', async () => {
 			mockSolana.createIdentity.mockResolvedValue(identityOutput);
 			mockSolana.linkIdentity.mockResolvedValue(linkOutput);
-			mockRepo.findOne.mockResolvedValue(null);
 
-			await expect(
-				core.processWebhook('session-abc', OWNER, verificationDoc),
-			).rejects.toThrow(NotFoundException);
-			await expect(
-				core.processWebhook('session-abc', OWNER, verificationDoc),
-			).rejects.toThrow(`User with owner ${OWNER} not found`);
-			expect(mockRepo.save).not.toHaveBeenCalled();
-		});
-	});
-
-	describe('getProgress', () => {
-		it('debe retornar el progreso de verificación para un usuario verificado', async () => {
-			const verifiedUser = { ...user, isVerified: true, identity: IDENTITY_PDA };
-			mockRepo.findOne.mockResolvedValue(verifiedUser);
-
-			const result = await core.getProgress(OWNER);
-
-			expect(result).toEqual({
-				isVerified: true,
-				identity: IDENTITY_PDA,
+			let findOneCalls = 0;
+			mockRepo.findOne.mockImplementation(() => {
+				findOneCalls += 1;
+				return Promise.resolve(findOneCalls === 1 ? user : null);
 			});
-			expect(mockRepo.findOne).toHaveBeenCalledWith({ owner: OWNER });
-		});
+			mockRepo.save.mockResolvedValue(user);
 
-		it('debe retornar isVerified=false e identity=null para un usuario no verificado', async () => {
-			mockRepo.findOne.mockResolvedValue(user);
-
-			const result = await core.getProgress(OWNER);
-
-			expect(result).toEqual({
-				isVerified: false,
-				identity: null,
-			});
-		});
-
-		it('debe lanzar NotFoundException cuando el usuario no existe', async () => {
-			mockRepo.findOne.mockResolvedValue(null);
-
-			await expect(core.getProgress(OWNER)).rejects.toThrow(NotFoundException);
-			await expect(core.getProgress(OWNER)).rejects.toThrow(
-				`User with owner ${OWNER} not found`,
+			const promise = core.processWebhook(
+				'session-abc',
+				OWNER,
+				'Approved',
+				verificationDoc,
 			);
+
+			await expect(promise).rejects.toThrow(NotFoundException);
+			await expect(promise).rejects.toThrow(`User with owner ${OWNER} not found`);
+			expect(mockRepo.save).toHaveBeenCalledTimes(1);
+		});
+
+		it('debe registrar la revisión y lanzar InternalServerErrorException cuando falla la creación on-chain', async () => {
+			mockRepo.findOne.mockResolvedValue(user);
+			mockRepo.save.mockResolvedValue(user);
+			mockSolana.createIdentity.mockRejectedValue(new Error('boom'));
+
+			const promise = core.processWebhook(
+				'session-abc',
+				OWNER,
+				'Approved',
+				verificationDoc,
+			);
+
+			await expect(promise).rejects.toThrow(InternalServerErrorException);
+			await expect(promise).rejects.toThrow('Failed to create on-chain identity: boom');
+			expect(mockDidit.addSessionReview).toHaveBeenCalledWith(
+				'session-abc',
+				'Blockchain identity creation failed: boom. Manual review required.',
+				'In Review',
+			);
+			expect(mockSolana.linkIdentity).not.toHaveBeenCalled();
+			expect(mockRepo.save).toHaveBeenCalledTimes(1);
 		});
 	});
 });

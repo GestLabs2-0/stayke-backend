@@ -10,3 +10,11 @@ export abstract class BaseEntity {
 	@UpdateDateColumn({ type: 'timestamp' })
 	updated_at!: Date;
 }
+
+export abstract class BaseEntityDates {
+	@CreateDateColumn({ type: 'timestamp' })
+	created_at!: Date;
+
+	@UpdateDateColumn({ type: 'timestamp' })
+	updated_at!: Date;
+}
