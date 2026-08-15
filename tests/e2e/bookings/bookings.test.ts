@@ -13,6 +13,7 @@ import { ZodValidationPipe } from 'nestjs-zod';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 
+import { BookingStatus } from '@GestLabs2-0/stayke-escrow';
 import { HttpExceptionFilter } from '@/shared/filters/httpExceptionFilter.js';
 import { RequestLoggerInterceptor } from '@/shared/interceptors/requestLogger.interceptor.js';
 import { LoggerModule } from '@/shared/logger/logger.module.js';
@@ -39,7 +40,9 @@ const mockStorageService = {
 	buildPublicUrl: (key: string) => `https://mock.s3.amazonaws.com/${key}`,
 	uploadImage: async () => 'properties/mock-uuid.jpg',
 	replaceImage: async () => 'properties/mock-new-uuid.jpg',
-	deleteImage: async () => {},
+	deleteImage: async () => {
+		// mock
+	},
 };
 
 @Global()
@@ -199,11 +202,11 @@ describe('GET /api/v1.0/bookings', () => {
 	});
 
 	it('debe filtrar por status', async () => {
-		await seedBooking({ status: 'Pending' });
+		await seedBooking({ status: BookingStatus.Pending });
 		await seedBooking({
 			idPda: testSigner2.address,
 			escrow: testSigner2.address,
-			status: 'Completed',
+			status: BookingStatus.Pending,
 		});
 
 		const res = await request(app.getHttpServer())

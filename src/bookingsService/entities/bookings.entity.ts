@@ -1,9 +1,10 @@
-import { BaseEntity, Column, Entity, PrimaryColumn } from 'typeorm';
+import { Column, Entity, PrimaryColumn } from 'typeorm';
 
-import type { BookingStatus } from '@/src/types/bookings.types.js';
+import { BookingStatus } from '@GestLabs2-0/stayke-escrow';
+import { BaseEntityDates } from '@/src/shared/entities/base.entity.js';
 
 @Entity('bookings')
-export class Booking extends BaseEntity {
+export class Booking extends BaseEntityDates {
 	@PrimaryColumn({ type: 'varchar', length: 44, name: 'id_pda' })
 	idPda!: string;
 
@@ -28,7 +29,7 @@ export class Booking extends BaseEntity {
 	@Column({ type: 'bigint', name: 'check_out' })
 	checkOut!: number;
 
-	@Column({ type: 'varchar', length: 20 })
+	@Column({ type: 'enum', enum: BookingStatus, length: 20 })
 	status!: BookingStatus;
 
 	@Column({ type: 'boolean', default: false })

@@ -6,13 +6,15 @@ import {
 	ApiQuery,
 	ApiTags,
 } from '@nestjs/swagger';
+import { Address } from '@solana/kit';
 
+import { BookingStatus } from '@GestLabs2-0/stayke-escrow';
+import { ParseSolAddrPipe } from '@/src/shared/pipes/ParseSolAddr.pipe.js';
 import { ApiErrorsWithNotFound } from '@/src/shared/swagger/decorators/apiErrorsWithNotFound.decorator.js';
 import {
 	buildPaginatedResponse,
 	buildResponse,
 } from '@/src/shared/utils/buildResponse.js';
-import type { BookingStatus } from '@/src/types/bookings.types.js';
 import type { ForManagingBookings } from '../../ports/drivers/ForManagingBookings.js';
 import { FOR_MANAGING_BOOKINGS } from '../../tokens.js';
 
@@ -69,8 +71,10 @@ export class BookingsController {
 		example: 0,
 	})
 	async list(
-		@Query('host') host?: string,
-		@Query('guest') guest?: string,
+		@Query('host', new ParseSolAddrPipe('Address de host no es valida'))
+		host?: Address,
+		@Query('guest', new ParseSolAddrPipe('Address de guest no es valida'))
+		guest?: Address,
 		@Query('status') status?: string,
 		@Query('checkIn', new ParseIntPipe({ optional: true })) checkIn?: number,
 		@Query('checkOut', new ParseIntPipe({ optional: true })) checkOut?: number,
@@ -109,7 +113,10 @@ export class BookingsController {
 	})
 	@ApiOkResponse({ description: 'Booking found' })
 	@ApiErrorsWithNotFound()
-	async getOne(@Param('idPda') idPda: string) {
+	async getOne(
+		@Param('idPda', new ParseSolAddrPipe('Address de booking no es valida'))
+		idPda: Address,
+	) {
 		const booking = await this.core.getOneBooking(idPda);
 		return buildResponse(booking, 'Booking retrieved successfully', true);
 	}

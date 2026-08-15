@@ -44,7 +44,9 @@ const { publicKeyPem, privateKeyPem } = vi.hoisted(() => {
 	const { generateKeyPairSync } = process.getBuiltinModule(
 		'node:crypto',
 	) as typeof import('node:crypto');
-	const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+	const { publicKey, privateKey } = generateKeyPairSync('rsa', {
+		modulusLength: 2048,
+	});
 	return {
 		publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString(),
 		privateKeyPem: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
@@ -65,7 +67,9 @@ const mockStorageService = {
 	buildPublicUrl: (key: string) => `https://mock.s3.amazonaws.com/${key}`,
 	uploadImage: async () => 'properties/mock-uuid.jpg',
 	replaceImage: async () => 'properties/mock-new-uuid.jpg',
-	deleteImage: async () => {},
+	deleteImage: async () => {
+		// mock
+	},
 };
 
 @Global()
