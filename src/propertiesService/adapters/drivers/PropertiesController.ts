@@ -1,4 +1,5 @@
 import {
+	BadRequestException,
 	Body,
 	Controller,
 	Get,
@@ -19,6 +20,7 @@ import {
 	ApiQuery,
 	ApiTags,
 } from '@nestjs/swagger';
+import { ZodError } from 'zod';
 
 import { CurrentUser } from '@/shared/decorators/currentUser.decorator.js';
 import { JwtAuthDynamicGuard } from '@/src/shared/guards/jwtAuthDynamic.guard.js';
@@ -28,6 +30,7 @@ import {
 } from '@/src/shared/utils/buildResponse.js';
 import type { User } from '../../../usersService/app/schemas/User.js';
 import type { EditPropertyDto as EditPropertyData } from '../../app/schemas/EditProperty.js';
+import { PropertyFiltersSchema } from '../../app/schemas/PropertyFilters.js';
 import type { ForManagingProperties } from '../../ports/drivers/ForManagingProperties.js';
 import { FOR_MANAGING_PROPERTIES } from '../../tokens.js';
 import { CreatePropertyDto, EditPropertyDto } from './properties.dtos.js';
@@ -75,33 +78,95 @@ export class PropertiesController {
 
 	@Get()
 	@ApiOperation({
-		summary: 'List all properties',
-		description: 'Retrieve a paginated list of all published properties.',
+		summary: 'Filter properties',
+		description: 'Search published properties with filters and pagination.',
 	})
-	@ApiOkResponse({ description: 'List of properties' })
+	@ApiOkResponse({ description: 'Filtered list of properties' })
+	@ApiQuery({
+		name: 'location',
+		required: false,
+		description: 'City name (partial match)',
+	})
+	@ApiQuery({
+		name: 'checkIn',
+		required: false,
+		description: 'Check-in time (HH:MM)',
+		example: '14:00',
+	})
+	@ApiQuery({
+		name: 'checkOut',
+		required: false,
+		description: 'Check-out time (HH:MM)',
+		example: '11:00',
+	})
+	@ApiQuery({
+		name: 'guests',
+		required: false,
+		description: 'Minimum guest capacity',
+	})
+	@ApiQuery({
+		name: 'minPrice',
+		required: false,
+		description: 'Minimum price per night',
+	})
+	@ApiQuery({
+		name: 'maxPrice',
+		required: false,
+		description: 'Maximum price per night',
+	})
+	@ApiQuery({
+		name: 'page',
+		required: false,
+		description: 'Page number (default: 1)',
+		example: 1,
+	})
 	@ApiQuery({
 		name: 'limit',
 		required: false,
-		description: 'Number of properties to return (default: 10)',
+		description: 'Results per page (default: 10, max: 100)',
 		example: 10,
 	})
-	@ApiQuery({
-		name: 'offset',
-		required: false,
-		description: 'Number of properties to skip (default: 0)',
-		example: 0,
-	})
-	async list(
+	async filter(
+		@Query('location') location?: string,
+		@Query('checkIn') checkIn?: string,
+		@Query('checkOut') checkOut?: string,
+		@Query('guests', new ParseIntPipe({ optional: true })) guests?: number,
+		@Query('minPrice', new ParseIntPipe({ optional: true })) minPrice?: number,
+		@Query('maxPrice', new ParseIntPipe({ optional: true })) maxPrice?: number,
+		@Query('page', new ParseIntPipe({ optional: true })) page?: number,
 		@Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
-		@Query('offset', new ParseIntPipe({ optional: true })) offset?: number,
 	) {
-		const safeLimit = limit !== undefined && limit > 0 ? Math.min(limit, 100) : 10;
-		const safeOffset = offset !== undefined && offset >= 0 ? offset : 0;
+		const safeLimit = limit && limit > 0 ? Math.min(limit, 100) : 10;
+		const safePage = page && page > 0 ? page : 1;
+		const offset = (safePage - 1) * safeLimit;
 
-		const [properties, total] = await this.core.listProperties(safeLimit, safeOffset);
+		const filters = (() => {
+			try {
+				return PropertyFiltersSchema.parse({
+					location,
+					checkIn,
+					checkOut,
+					guests,
+					minPrice,
+					maxPrice,
+				});
+			} catch (err) {
+				if (err instanceof ZodError) {
+					throw new BadRequestException(err.message);
+				}
+				throw err;
+			}
+		})();
+
+		const [properties, total] = await this.core.filterProperties(
+			filters,
+			safeLimit,
+			offset,
+		);
+
 		return buildPaginatedResponse(properties, 'Properties retrieved successfully', true, {
 			limit: safeLimit,
-			skip: safeOffset,
+			skip: offset,
 			total,
 		});
 	}

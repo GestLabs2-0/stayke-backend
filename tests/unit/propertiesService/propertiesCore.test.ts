@@ -120,6 +120,35 @@ describe('PropertiesCore', () => {
 		});
 	});
 
+	describe('filterProperties', () => {
+		it('debe delegar a repo.findWithFilters con los filtros recibidos', async () => {
+			const filters = { location: 'Mar del Plata', guests: 4 };
+			mockRepo.findWithFilters.mockResolvedValue([[savedProperty], 1]);
+
+			const [properties, total] = await core.filterProperties(filters, 10, 0);
+
+			expect(properties).toEqual([savedProperty]);
+			expect(total).toBe(1);
+			expect(mockRepo.findWithFilters).toHaveBeenCalledWith(filters, 10, 0);
+		});
+
+		it('debe pasar filtros vacíos cuando no se envían parámetros', async () => {
+			mockRepo.findWithFilters.mockResolvedValue([[], 0]);
+
+			await core.filterProperties({}, 10, 0);
+
+			expect(mockRepo.findWithFilters).toHaveBeenCalledWith({}, 10, 0);
+		});
+
+		it('debe propagar el total del repo', async () => {
+			mockRepo.findWithFilters.mockResolvedValue([[savedProperty], 42]);
+
+			const [, total] = await core.filterProperties({}, 5, 10);
+
+			expect(total).toBe(42);
+		});
+	});
+
 	describe('editProperty', () => {
 		it('debe editar una propiedad sin cambiar la imagen', async () => {
 			const editData = { title: 'Nuevo título', price: 200.0 };

@@ -386,3 +386,224 @@ describe('PUT /api/v1.0/properties/:id', () => {
 		}).expect(401);
 	});
 });
+
+describe('GET /api/v1.0/properties', () => {
+	it('debe retornar lista vacía sin propiedades', async () => {
+		const res = await request(app.getHttpServer())
+			.get('/api/v1.0/properties')
+			.expect(200);
+
+		expect(res.body.status).toBe(true);
+		expect(res.body.data).toEqual([]);
+		expect(res.body.meta.total).toBe(0);
+	});
+
+	it('debe filtrar solo isActive: true (excluye inactivas)', async () => {
+		const cookies = await login();
+
+		await request(app.getHttpServer())
+			.post('/api/v1.0/properties')
+			.set('Cookie', cookies)
+			.send(validProperty);
+
+		await request(app.getHttpServer())
+			.post('/api/v1.0/properties')
+			.set('Cookie', cookies)
+			.send({
+				...validProperty,
+				propertyPda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa',
+			});
+
+		const { Property } = await import(
+			'@/src/propertiesService/entities/property.entity.js'
+		);
+		const repo = dataSource.getRepository(Property);
+		await repo.update(
+			{ pda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa' },
+			{ isActive: false },
+		);
+
+		const res = await request(app.getHttpServer())
+			.get('/api/v1.0/properties/filter')
+			.expect(200);
+
+		expect(res.body.data).toHaveLength(1);
+		expect(res.body.meta.total).toBe(1);
+	});
+
+	it('debe filtrar por location (city)', async () => {
+		const cookies = await login();
+
+		await request(app.getHttpServer())
+			.post('/api/v1.0/properties')
+			.set('Cookie', cookies)
+			.send({ ...validProperty, city: 'Barcelona' });
+
+		await request(app.getHttpServer())
+			.post('/api/v1.0/properties')
+			.set('Cookie', cookies)
+			.send({
+				...validProperty,
+				propertyPda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa',
+				city: 'Madrid',
+			});
+
+		const res = await request(app.getHttpServer())
+			.get('/api/v1.0/properties/filter?location=Barc')
+			.expect(200);
+
+		expect(res.body.data).toHaveLength(1);
+		expect(res.body.data[0].city).toBe('Barcelona');
+	});
+
+	it('debe filtrar por guests (maxGuest >= value)', async () => {
+		const cookies = await login();
+
+		await request(app.getHttpServer())
+			.post('/api/v1.0/properties')
+			.set('Cookie', cookies)
+			.send({ ...validProperty, maxGuest: 2 });
+
+		await request(app.getHttpServer())
+			.post('/api/v1.0/properties')
+			.set('Cookie', cookies)
+			.send({
+				...validProperty,
+				propertyPda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa',
+				maxGuest: 8,
+			});
+
+		const res = await request(app.getHttpServer())
+			.get('/api/v1.0/properties?guests=6')
+			.expect(200);
+
+		expect(res.body.data).toHaveLength(1);
+		expect(res.body.data[0].maxGuest).toBe(8);
+	});
+
+	it('debe filtrar por rango de precio', async () => {
+		const cookies = await login();
+
+		await request(app.getHttpServer())
+			.post('/api/v1.0/properties')
+			.set('Cookie', cookies)
+			.send({ ...validProperty, price: 50 });
+
+		await request(app.getHttpServer())
+			.post('/api/v1.0/properties')
+			.set('Cookie', cookies)
+			.send({
+				...validProperty,
+				propertyPda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa',
+				price: 200,
+			});
+
+		await request(app.getHttpServer())
+			.post('/api/v1.0/properties')
+			.set('Cookie', cookies)
+			.send({
+				...validProperty,
+				propertyPda: 'A1Byam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxb',
+				price: 500,
+			});
+
+		const res = await request(app.getHttpServer())
+			.get('/api/v1.0/properties/filter?minPrice=100&maxPrice=300')
+			.expect(200);
+
+		expect(res.body.data).toHaveLength(1);
+		expect(res.body.data[0].price).toBe('200.00');
+	});
+
+	it('debe filtrar por checkIn (>= HH:MM)', async () => {
+		const cookies = await login();
+
+		await request(app.getHttpServer())
+			.post('/api/v1.0/properties')
+			.set('Cookie', cookies)
+			.send({ ...validProperty, checkinTime: '10:00' });
+
+		await request(app.getHttpServer())
+			.post('/api/v1.0/properties')
+			.set('Cookie', cookies)
+			.send({
+				...validProperty,
+				propertyPda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa',
+				checkinTime: '15:00',
+			});
+
+		const res = await request(app.getHttpServer())
+			.get('/api/v1.0/properties/filter?checkIn=14:00')
+			.expect(200);
+
+		expect(res.body.data).toHaveLength(1);
+		expect(res.body.data[0].checkinTime).toBe('15:00:00');
+	});
+
+	it('debe filtrar por checkOut (<= HH:MM)', async () => {
+		const cookies = await login();
+
+		await request(app.getHttpServer())
+			.post('/api/v1.0/properties')
+			.set('Cookie', cookies)
+			.send({ ...validProperty, checkoutTime: '12:00' });
+
+		await request(app.getHttpServer())
+			.post('/api/v1.0/properties')
+			.set('Cookie', cookies)
+			.send({
+				...validProperty,
+				propertyPda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa',
+				checkoutTime: '09:00',
+			});
+
+		const res = await request(app.getHttpServer())
+			.get('/api/v1.0/properties/filter?checkOut=10:00')
+			.expect(200);
+
+		expect(res.body.data).toHaveLength(1);
+		expect(res.body.data[0].checkoutTime).toBe('09:00:00');
+	});
+
+	it('debe paginar con page y limit', async () => {
+		const cookies = await login();
+
+		const pdas = [
+			'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa',
+			'A1Byam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxb',
+			'B2Cyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxc',
+		];
+
+		for (let i = 0; i < 3; i++) {
+			await request(app.getHttpServer())
+				.post('/api/v1.0/properties')
+				.set('Cookie', cookies)
+				.send({ ...validProperty, propertyPda: pdas[i], title: `Casa ${i + 1}` });
+		}
+
+		const page1 = await request(app.getHttpServer())
+			.get('/api/v1.0/properties?limit=2&page=1')
+			.expect(200);
+
+		expect(page1.body.data).toHaveLength(2);
+		expect(page1.body.meta.total).toBe(3);
+		expect(page1.body.meta.page).toBe(1);
+		expect(page1.body.meta.hasPreviousPage).toBe(false);
+		expect(page1.body.meta.hasNextPage).toBe(true);
+
+		const page2 = await request(app.getHttpServer())
+			.get('/api/v1.0/properties?limit=2&page=2')
+			.expect(200);
+
+		expect(page2.body.data).toHaveLength(1);
+		expect(page2.body.meta.page).toBe(2);
+		expect(page2.body.meta.hasPreviousPage).toBe(true);
+		expect(page2.body.meta.hasNextPage).toBe(false);
+	});
+
+	it('debe retornar 400 con formato de hora inválido', async () => {
+		await request(app.getHttpServer())
+			.get('/api/v1.0/properties?checkIn=invalid')
+			.expect(400);
+	});
+});
