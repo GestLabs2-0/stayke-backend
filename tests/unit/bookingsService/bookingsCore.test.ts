@@ -11,14 +11,14 @@ const INVALID_SHORT = 'tooshort';
 
 const mockBooking = (overrides: Partial<Booking> = {}): Booking => ({
 	idPda: VALID_ADDRESS,
-	listing: VALID_ADDRESS_2,
+	property: VALID_ADDRESS_2,
 	guest: VALID_ADDRESS,
 	host: VALID_ADDRESS_2,
 	escrow: VALID_ADDRESS,
-	totalAmount: 100_000_000,
+	totalPrice: 100_000_000,
 	checkIn: 1_717_200_000,
 	checkOut: 1_717_800_000,
-	status: 'En proceso',
+	status: 'Pending',
 	resellable: false,
 	guestReviewed: false,
 	hostReviewed: false,
@@ -52,7 +52,7 @@ describe('BookingsCore', () => {
 			const filter = {
 				host: VALID_ADDRESS,
 				guest: VALID_ADDRESS_2,
-				status: 'En proceso' as const,
+				status: 'Pending' as const,
 				checkIn: 1_717_200_000,
 				checkOut: 1_717_800_000,
 				limit: 5,

@@ -13,6 +13,7 @@ import { ZodValidationPipe } from 'nestjs-zod';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 
+import { BookingStatus } from '@GestLabs2-0/stayke-escrow';
 import { HttpExceptionFilter } from '@/shared/filters/httpExceptionFilter.js';
 import { RequestLoggerInterceptor } from '@/shared/interceptors/requestLogger.interceptor.js';
 import { LoggerModule } from '@/shared/logger/logger.module.js';
@@ -39,7 +40,9 @@ const mockStorageService = {
 	buildPublicUrl: (key: string) => `https://mock.s3.amazonaws.com/${key}`,
 	uploadImage: async () => 'properties/mock-uuid.jpg',
 	replaceImage: async () => 'properties/mock-new-uuid.jpg',
-	deleteImage: async () => {},
+	deleteImage: async () => {
+		// mock
+	},
 };
 
 @Global()
@@ -129,14 +132,14 @@ async function seedBooking(overrides: Partial<Booking> = {}): Promise<Booking> {
 	const repo = dataSource.getRepository(Booking);
 	return await repo.save({
 		idPda: testSigner1.address,
-		listing: testSigner2.address,
+		property: testSigner2.address,
 		guest: testSigner1.address,
 		host: testSigner2.address,
 		escrow: testSigner1.address,
-		totalAmount: 100_000_000,
+		totalPrice: 100_000_000,
 		checkIn: 1_717_200_000,
 		checkOut: 1_717_800_000,
-		status: 'En proceso',
+		status: 'Pending',
 		resellable: false,
 		guestReviewed: false,
 		hostReviewed: false,
@@ -162,7 +165,7 @@ describe('GET /api/v1.0/bookings', () => {
 		expect(res.body.meta.total).toBe(1);
 		expect(res.body.data[0]).toMatchObject({
 			idPda: testSigner1.address,
-			status: 'En proceso',
+			status: 'Pending',
 		});
 	});
 
@@ -199,19 +202,19 @@ describe('GET /api/v1.0/bookings', () => {
 	});
 
 	it('debe filtrar por status', async () => {
-		await seedBooking({ status: 'En proceso' });
+		await seedBooking({ status: BookingStatus.Pending });
 		await seedBooking({
 			idPda: testSigner2.address,
 			escrow: testSigner2.address,
-			status: 'Finalizado',
+			status: BookingStatus.Pending,
 		});
 
 		const res = await request(app.getHttpServer())
-			.get('/api/v1.0/bookings?status=En%20proceso')
+			.get('/api/v1.0/bookings?status=Pending')
 			.expect(200);
 
 		expect(res.body.data).toHaveLength(1);
-		expect(res.body.data[0].status).toBe('En proceso');
+		expect(res.body.data[0].status).toBe('Pending');
 	});
 });
 
@@ -226,8 +229,8 @@ describe('GET /api/v1.0/bookings/:idPda', () => {
 		expect(res.body.status).toBe(true);
 		expect(res.body.data).toMatchObject({
 			idPda: testSigner1.address,
-			status: 'En proceso',
-			totalAmount: '100000000',
+			status: 'Pending',
+			totalPrice: '100000000',
 		});
 	});
 

@@ -6,7 +6,10 @@ import {
 	ApiQuery,
 	ApiTags,
 } from '@nestjs/swagger';
+import { Address } from '@solana/kit';
 
+import { BookingStatus } from '@GestLabs2-0/stayke-escrow';
+import { ParseSolAddrPipe } from '@/src/shared/pipes/ParseSolAddr.pipe.js';
 import { ApiErrorsWithNotFound } from '@/src/shared/swagger/decorators/apiErrorsWithNotFound.decorator.js';
 import {
 	buildPaginatedResponse,
@@ -42,7 +45,8 @@ export class BookingsController {
 	@ApiQuery({
 		name: 'status',
 		required: false,
-		description: "Filter by booking status ('En proceso' | 'Finalizado')",
+		description:
+			"Filter by booking status ('Pending' | 'HostAccepted' | 'Active' | 'ReviewCompleted' | 'Completed' | 'Cancelled' | 'Disputed' | 'DisputeResolved' | 'DisputeRejected')",
 	})
 	@ApiQuery({
 		name: 'checkIn',
@@ -67,8 +71,10 @@ export class BookingsController {
 		example: 0,
 	})
 	async list(
-		@Query('host') host?: string,
-		@Query('guest') guest?: string,
+		@Query('host', new ParseSolAddrPipe('Address de host no es valida'))
+		host?: Address,
+		@Query('guest', new ParseSolAddrPipe('Address de guest no es valida'))
+		guest?: Address,
 		@Query('status') status?: string,
 		@Query('checkIn', new ParseIntPipe({ optional: true })) checkIn?: number,
 		@Query('checkOut', new ParseIntPipe({ optional: true })) checkOut?: number,
@@ -81,7 +87,7 @@ export class BookingsController {
 		const [bookings, total] = await this.core.getBookings({
 			host,
 			guest,
-			status: status as 'En proceso' | 'Finalizado' | undefined,
+			status: status as BookingStatus | undefined,
 			checkIn,
 			checkOut,
 			limit: safeLimit,
@@ -107,7 +113,10 @@ export class BookingsController {
 	})
 	@ApiOkResponse({ description: 'Booking found' })
 	@ApiErrorsWithNotFound()
-	async getOne(@Param('idPda') idPda: string) {
+	async getOne(
+		@Param('idPda', new ParseSolAddrPipe('Address de booking no es valida'))
+		idPda: Address,
+	) {
 		const booking = await this.core.getOneBooking(idPda);
 		return buildResponse(booking, 'Booking retrieved successfully', true);
 	}

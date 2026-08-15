@@ -1,5 +1,6 @@
 import type { Address } from '@solana/kit';
 
+import type { Booking as OnChainBooking } from '@GestLabs2-0/stayke-escrow';
 import type {
 	CreateIdentityInput,
 	CreateIdentityOutput,
@@ -19,4 +20,15 @@ export interface ForSignatureVerifier {
 export interface ForIdentityOps {
 	createIdentity(input: CreateIdentityInput): Promise<CreateIdentityOutput>;
 	linkIdentity(input: LinkIdentityInput): Promise<LinkIdentityOutput>;
+}
+
+export type DecodedBookingAccount = {
+	address: string;
+	data: OnChainBooking;
+};
+
+export interface ForBookingSubscriber {
+	subscribeToBookingChanges(
+		abortSignal: AbortSignal,
+	): AsyncIterable<DecodedBookingAccount>;
 }
