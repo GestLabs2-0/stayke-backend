@@ -1,12 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import {
-	createKeyPairSignerFromBytes,
-	createSolanaRpc,
-	createSolanaRpcSubscriptions,
-	devnet,
-	getBase58Encoder,
-} from '@solana/kit';
+import { createKeychainSigner, createMemorySigner } from '@solana/keychain';
+import { createSolanaRpc, createSolanaRpcSubscriptions, devnet } from '@solana/kit';
 
 import { SolanaService } from './solana.service.js';
 
@@ -18,25 +13,40 @@ import { SolanaService } from './solana.service.js';
 			provide: 'SOLANA_RPC',
 			inject: [ConfigService],
 			useFactory: (config: ConfigService) => {
-				const url = config.getOrThrow('SOLANA_RPC_URL');
-				return createSolanaRpc(devnet(url));
+				const url = config.getOrThrow<string>('SOLANA_RPC_URL');
+				return createSolanaRpc(url);
 			},
 		},
 		{
 			provide: 'SOLANA_RPC_SUBSCRIPTIONS',
 			inject: [ConfigService],
 			useFactory: (config: ConfigService) => {
-				const url = config.getOrThrow('SOLANA_RPC_SUBSCRIPTIONS_URL');
-				return createSolanaRpcSubscriptions(devnet(url));
+				const url = config.getOrThrow<string>('SOLANA_RPC_SUBSCRIPTIONS_URL');
+				return createSolanaRpcSubscriptions(url);
 			},
 		},
 		{
 			provide: 'SOLANA_KEYPAIR_SIGNER',
 			inject: [ConfigService],
 			useFactory: (config: ConfigService) => {
-				const base58 = config.getOrThrow('SOLANA_KEYPAIR_BASE58');
-				const bytes = getBase58Encoder().encode(base58);
-				return createKeyPairSignerFromBytes(bytes);
+				const environment = config.getOrThrow('NODE_ENV');
+
+				if (environment === 'production') {
+					// TODO: create env vars to handle backend storage for keypair
+					return createKeychainSigner({
+						backend: 'vault',
+						vaultAddr: 'https://vault.example.com:8200',
+						vaultToken: 'hvs.xxxxx',
+						keyName: 'my-solana-key',
+						publicKey: 'base58_public_key',
+					});
+				}
+
+				const privateKeyPath = config.getOrThrow('PRIVATE_KEY_PATH');
+
+				return createMemorySigner({
+					privateKeyPath,
+				});
 			},
 		},
 	],

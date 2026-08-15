@@ -1,14 +1,15 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { Address } from '@solana/kit';
 
 import type { ForNonceStore } from '@/shared/redis/redis.interface.js';
 import type { ForSignatureVerifier } from '@/shared/solana/solana.interface.js';
-import type { UserProfile } from '@/src/types/auth.types.js';
+import { toUserProfile, type UserProfile } from '@/src/types/auth.types.js';
 import type { ForUsersRepo } from '@/src/usersService/ports/drivens/ForUsersRepo.js';
 import type { ForManagingAuth } from '../ports/drivers/ForManagingAuth.js';
 import type { AuthTokens } from './schemas/AuthTokens.js';
 import type { NonceResponse } from './schemas/NonceResponse.js';
+import type { RegisterUser } from './schemas/RegisterUser.js';
 
 const MESSAGE_BASE = 'Stayke Auth - Nonce: ';
 const NONCE_TTL_MS = 5 * 60 * 1000;
@@ -60,19 +61,51 @@ export class AuthCore implements ForManagingAuth {
 		return { accessToken, refreshToken };
 	}
 
-	async me(address: string): Promise<UserProfile> {
-		const user = await this.usersRepo.findOne({ owner: address });
+	async register({
+		owner,
+		name,
+		lastName,
+		dateOfBirth,
+		email,
+		identity,
+		reputation,
+		userProfile,
+		activeStay,
+		lending,
+		staked,
+		listings,
+		deposited,
+		phone,
+		address,
+		country,
+	}: RegisterUser): Promise<UserProfile> {
+		const existing = await this.usersRepo.findOne({ owner });
 
-		if (!user) {
-			throw new UnauthorizedException('User not found');
+		if (existing) {
+			throw new ConflictException(`Usuario ya registrado`);
 		}
 
-		return {
-			owner: user.owner,
-			name: user.name,
-			lastName: user.lastName,
-			email: user.email,
-			isVerified: user.isVerified,
-		};
+		const user = await this.usersRepo.save({
+			owner,
+			name,
+			lastName,
+			phone,
+			address,
+			country,
+			dateOfBirth,
+			email,
+			identity,
+			reputation,
+			userProfile,
+			lending,
+			deposited,
+			staked,
+			isVerified: false,
+			diditSessionStatus: 'Not Started',
+			listings,
+			activeStay,
+		});
+
+		return toUserProfile(user);
 	}
 }
