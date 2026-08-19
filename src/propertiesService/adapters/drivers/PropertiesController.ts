@@ -5,6 +5,7 @@ import {
 	Get,
 	Inject,
 	Param,
+	ParseBoolPipe,
 	ParseIntPipe,
 	Post,
 	Put,
@@ -83,6 +84,16 @@ export class PropertiesController {
 	})
 	@ApiOkResponse({ description: 'Filtered list of properties' })
 	@ApiQuery({
+		name: 'hostId',
+		required: false,
+		description: 'Owner (host) Solana address',
+	})
+	@ApiQuery({
+		name: 'isActive',
+		required: false,
+		description: 'Filter by active status (default: true)',
+	})
+	@ApiQuery({
 		name: 'location',
 		required: false,
 		description: 'City name (partial match)',
@@ -127,6 +138,8 @@ export class PropertiesController {
 		example: 10,
 	})
 	async filter(
+		@Query('hostId') hostId?: string,
+		@Query('isActive', new ParseBoolPipe({ optional: true })) isActive?: boolean,
 		@Query('location') location?: string,
 		@Query('checkIn') checkIn?: string,
 		@Query('checkOut') checkOut?: string,
@@ -143,6 +156,8 @@ export class PropertiesController {
 		const filters = (() => {
 			try {
 				return PropertyFiltersSchema.parse({
+					hostId,
+					isActive,
 					location,
 					checkIn,
 					checkOut,

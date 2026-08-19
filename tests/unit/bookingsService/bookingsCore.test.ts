@@ -1,5 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 
+import { BookingStatus } from '@GestLabs2-0/stayke-escrow';
 import { BookingsCore } from '@/src/bookingsService/app/bookingsCore.js';
 import type { Booking } from '@/src/bookingsService/app/schemas/Booking.js';
 import type { ForBookingsRepo } from '@/src/bookingsService/ports/drivens/ForBookingsRepo.js';
@@ -18,7 +19,7 @@ const mockBooking = (overrides: Partial<Booking> = {}): Booking => ({
 	totalPrice: 100_000_000,
 	checkIn: 1_717_200_000,
 	checkOut: 1_717_800_000,
-	status: 'Pending',
+	status: BookingStatus.Pending,
 	resellable: false,
 	guestReviewed: false,
 	hostReviewed: false,
@@ -52,7 +53,7 @@ describe('BookingsCore', () => {
 			const filter = {
 				host: VALID_ADDRESS,
 				guest: VALID_ADDRESS_2,
-				status: 'Pending' as const,
+				status: BookingStatus.Pending,
 				checkIn: 1_717_200_000,
 				checkOut: 1_717_800_000,
 				limit: 5,

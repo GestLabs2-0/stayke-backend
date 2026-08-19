@@ -45,8 +45,15 @@ export class PropertiesRepo implements ForPropertiesRepo {
 		limit?: number,
 		offset?: number,
 	): Promise<[Property[], number]> {
-		const where: FindOptionsWhere<PropertyEntity> = { isActive: true };
+		const where: FindOptionsWhere<PropertyEntity> = {};
 
+		if (filters.isActive !== undefined) {
+			where.isActive = filters.isActive;
+		}
+
+		if (filters.hostId) {
+			where.hostId = filters.hostId;
+		}
 		if (filters.location) {
 			where.city = ILike(`%${filters.location}%`);
 		}

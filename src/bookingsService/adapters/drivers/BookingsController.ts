@@ -6,7 +6,7 @@ import {
 	ApiQuery,
 	ApiTags,
 } from '@nestjs/swagger';
-import { Address } from '@solana/kit';
+import type { Address } from '@solana/kit';
 
 import { BookingStatus } from '@GestLabs2-0/stayke-escrow';
 import { ParseSolAddrPipe } from '@/src/shared/pipes/ParseSolAddr.pipe.js';

@@ -29,7 +29,7 @@ export class Booking extends BaseEntityDates {
 	@Column({ type: 'bigint', name: 'check_out' })
 	checkOut!: number;
 
-	@Column({ type: 'enum', enum: BookingStatus, length: 20 })
+	@Column({ type: 'enum', enum: BookingStatus })
 	status!: BookingStatus;
 
 	@Column({ type: 'boolean', default: false })
