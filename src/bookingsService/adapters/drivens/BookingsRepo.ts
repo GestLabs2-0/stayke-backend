@@ -12,7 +12,7 @@ import type {
 	GetBookingsFilter,
 	OnChainBookingDates,
 } from '@/src/types/bookings.types.js';
-import type { Booking } from '../../app/schemas/Booking.js';
+import type { Booking, BookingRelations } from '../../app/schemas/Booking.js';
 import { Booking as BookingEntity } from '../../entities/bookings.entity.js';
 import type { ForBookingsRepo } from '../../ports/drivens/ForBookingsRepo.js';
 
@@ -23,7 +23,7 @@ export class BookingsRepo implements ForBookingsRepo {
 		private readonly repo: Repository<BookingEntity>,
 	) {}
 
-	findBookings(filter: GetBookingsFilter): Promise<[Booking[], number]> {
+	findBookings(filter: GetBookingsFilter): Promise<[BookingRelations[], number]> {
 		const where: Record<string, unknown> = {};
 
 		if (filter.host) where.host = filter.host;
@@ -36,6 +36,39 @@ export class BookingsRepo implements ForBookingsRepo {
 			where,
 			take: filter.limit ?? 10,
 			skip: filter.offset ?? 0,
+			relations: ['propertyValues', 'guestValues', 'hostValues'],
+			select: {
+				propertyValues: {
+					title: true,
+					price: true,
+					pda: true,
+					imageKey: true,
+					address: true,
+					city: true,
+					countryCode: true,
+				},
+				checkIn: true,
+				checkInDate: true,
+				checkOut: true,
+				checkOutDate: true,
+				totalPrice: true,
+				guest: true,
+				escrow: true,
+				guestValues: {
+					name: true,
+					lastName: true,
+					userProfile: true,
+					reputation: true,
+					deposited: true,
+				},
+				hostValues: {
+					name: true,
+					lastName: true,
+					userProfile: true,
+					reputation: true,
+					deposited: true,
+				},
+			},
 		});
 	}
 

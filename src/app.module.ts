@@ -16,6 +16,7 @@ import { HealthModule } from '@/src/health/health.module.js';
 import { AuthModule } from './authService/authModule.js';
 import { BookingsModule } from './bookingsService/bookingsModule.js';
 import { PropertiesModule } from './propertiesService/propertiesModule.js';
+import { ReviewsModule } from './reviewService/reviewsModule.js';
 import { StrategiesModule } from './shared/strategies/strategies.module.js';
 import { UsersModule } from './usersService/usersModule.js';
 import { VerifyModule } from './verifyService/verifyModule.js';
@@ -39,6 +40,7 @@ import { VerifyModule } from './verifyService/verifyModule.js';
 		VerifyModule,
 		PropertiesModule,
 		BookingsModule,
+		ReviewsModule,
 	],
 	providers: [
 		{ provide: APP_PIPE, useClass: ZodValidationPipe },

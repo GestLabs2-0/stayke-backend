@@ -27,6 +27,7 @@ import {
 	BookedDatesQueryDto,
 	BookedDatesResponseDto,
 } from '../../app/schemas/BookedDates.js';
+import { PaginatedResponseBookingRelationsDTO } from '../../app/schemas/Booking.js';
 import type { ForManagingBookings } from '../../ports/drivers/ForManagingBookings.js';
 import { FOR_MANAGING_BOOKINGS } from '../../tokens.js';
 
@@ -43,7 +44,10 @@ export class BookingsController {
 		summary: 'List all bookings',
 		description: 'Retrieve a paginated list of bookings with optional filters.',
 	})
-	@ApiOkResponse({ description: 'List of bookings' })
+	@ApiOkResponse({
+		description: 'List of bookings',
+		type: PaginatedResponseBookingRelationsDTO,
+	})
 	@ApiQuery({
 		name: 'host',
 		required: false,

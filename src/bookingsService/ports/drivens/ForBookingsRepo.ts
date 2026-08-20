@@ -5,10 +5,10 @@ import type {
 	GetBookingsFilter,
 	OnChainBookingDates,
 } from '@/src/types/bookings.types.js';
-import type { Booking } from '../../app/schemas/Booking.js';
+import type { Booking, BookingRelations } from '../../app/schemas/Booking.js';
 
 export interface ForBookingsRepo {
-	findBookings(filter: GetBookingsFilter): Promise<[Booking[], number]>;
+	findBookings(filter: GetBookingsFilter): Promise<[BookingRelations[], number]>;
 	findBookedDates(filter: GetBookedDatesFilter): Promise<BookedDateRange[]>;
 	findOne(idPda: string): Promise<Booking | null>;
 	upsertFromOnChain(

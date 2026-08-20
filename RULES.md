@@ -58,3 +58,7 @@ If a `.codegraph/` directory exists at repo root:
 
 If no `.codegraph/` directory exists: init codegraph.
 If codegraph could not be initiated, skip it.
+
+## Engram context
+
+Use Engram MCP to get context of stayke. The project name is in file /.engram/config.json

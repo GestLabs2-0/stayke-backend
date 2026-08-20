@@ -4,7 +4,7 @@ import { address } from '@solana/kit';
 import type { BookedDateRange, GetBookingsFilter } from '@/src/types/bookings.types.js';
 import type { ForBookingsRepo } from '../ports/drivens/ForBookingsRepo.js';
 import type { ForManagingBookings } from '../ports/drivers/ForManagingBookings.js';
-import type { Booking } from './schemas/Booking.js';
+import type { Booking, BookingRelations } from './schemas/Booking.js';
 
 /** Rango por defecto para consultar fechas ocupadas: 6 meses hacia adelante. */
 const BOOKED_DATES_DEFAULT_MONTHS = 6;
@@ -12,7 +12,7 @@ const BOOKED_DATES_DEFAULT_MONTHS = 6;
 export class BookingsCore implements ForManagingBookings {
 	constructor(private readonly repo: ForBookingsRepo) {}
 
-	getBookings(filter: GetBookingsFilter): Promise<[Booking[], number]> {
+	getBookings(filter: GetBookingsFilter): Promise<[BookingRelations[], number]> {
 		return this.repo.findBookings(filter);
 	}
 

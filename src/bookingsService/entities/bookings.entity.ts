@@ -1,7 +1,9 @@
-import { Column, Entity, PrimaryColumn } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 
 import { BookingStatus } from '@GestLabs2-0/stayke-escrow';
+import { Property } from '@/src/propertiesService/entities/property.entity.js';
 import { BaseEntityDates } from '@/src/shared/entities/base.entity.js';
+import { UsersStayke } from '@/src/usersService/entities/user.entity.js';
 
 @Entity('bookings')
 export class Booking extends BaseEntityDates {
@@ -11,11 +13,23 @@ export class Booking extends BaseEntityDates {
 	@Column({ type: 'varchar', length: 44 })
 	property!: string;
 
+	@ManyToOne(() => Property)
+	@JoinColumn({ name: 'property', referencedColumnName: 'pda' })
+	propertyValues!: Property;
+
 	@Column({ type: 'varchar', length: 44 })
 	guest!: string;
 
+	@ManyToOne(() => UsersStayke)
+	@JoinColumn({ name: 'guest', referencedColumnName: 'owner' })
+	guestValues!: UsersStayke;
+
 	@Column({ type: 'varchar', length: 44 })
 	host!: string;
+
+	@ManyToOne(() => UsersStayke)
+	@JoinColumn({ name: 'host', referencedColumnName: 'owner' })
+	hostValues!: UsersStayke;
 
 	@Column({ type: 'varchar', length: 44, unique: true })
 	escrow!: string;
