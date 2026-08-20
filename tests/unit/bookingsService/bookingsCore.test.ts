@@ -98,6 +98,78 @@ describe('BookingsCore', () => {
 		});
 	});
 
+	describe('getBookedDates', () => {
+		const PROPERTY = VALID_ADDRESS;
+
+		it('debe delegar en repo.findBookedDates con el rango por defecto de 6 meses', async () => {
+			mockRepo.findBookedDates.mockResolvedValue([]);
+
+			await core.getBookedDates(PROPERTY);
+
+			const [filter] = mockRepo.findBookedDates.mock.calls[0];
+			expect(filter.property).toBe(PROPERTY);
+
+			const now = Date.now();
+			expect(filter.from.getTime()).toBeGreaterThanOrEqual(now - 5000);
+
+			const expectedEnd = new Date(filter.from);
+			expectedEnd.setUTCMonth(expectedEnd.getUTCMonth() + 6);
+			expect(filter.to.getTime()).toBe(expectedEnd.getTime());
+		});
+
+		it('debe pasar el rango explícito al repo', async () => {
+			mockRepo.findBookedDates.mockResolvedValue([]);
+			const from = new Date('2024-05-01');
+			const to = new Date('2024-12-31');
+
+			await core.getBookedDates(PROPERTY, from, to);
+
+			expect(mockRepo.findBookedDates).toHaveBeenCalledWith({
+				property: PROPERTY,
+				from,
+				to,
+			});
+		});
+
+		it('debe usar from + 6 meses como to cuando solo se provee from', async () => {
+			mockRepo.findBookedDates.mockResolvedValue([]);
+			const from = new Date('2024-05-01');
+
+			await core.getBookedDates(PROPERTY, from);
+
+			const expectedTo = new Date(from);
+			expectedTo.setUTCMonth(expectedTo.getUTCMonth() + 6);
+			expect(mockRepo.findBookedDates).toHaveBeenCalledWith({
+				property: PROPERTY,
+				from,
+				to: expectedTo,
+			});
+		});
+
+		it('debe lanzar BadRequestException si la property es inválida', () => {
+			expect(() => core.getBookedDates(INVALID_SHORT)).toThrow(BadRequestException);
+
+			expect(mockRepo.findBookedDates).not.toHaveBeenCalled();
+		});
+
+		it('debe lanzar BadRequestException si to no es posterior a from', () => {
+			expect(() =>
+				core.getBookedDates(PROPERTY, new Date('2024-12-31'), new Date('2024-05-01')),
+			).toThrow(BadRequestException);
+
+			expect(mockRepo.findBookedDates).not.toHaveBeenCalled();
+		});
+
+		it('debe retornar las fechas ocupadas del repo', async () => {
+			const bookedDates = [{ checkIn: '2024-05-31', checkOut: '2024-06-05' }];
+			mockRepo.findBookedDates.mockResolvedValue(bookedDates);
+
+			const result = await core.getBookedDates(PROPERTY);
+
+			expect(result).toEqual(bookedDates);
+		});
+	});
+
 	describe('getOneBooking', () => {
 		it('debe retornar el booking cuando existe', async () => {
 			const booking = mockBooking();

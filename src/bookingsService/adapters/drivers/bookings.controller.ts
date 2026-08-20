@@ -1,4 +1,12 @@
-import { Controller, Get, Inject, Param, ParseIntPipe, Query } from '@nestjs/common';
+import {
+	BadRequestException,
+	Controller,
+	Get,
+	Inject,
+	Param,
+	ParseIntPipe,
+	Query,
+} from '@nestjs/common';
 import {
 	ApiOkResponse,
 	ApiOperation,
@@ -15,6 +23,10 @@ import {
 	buildPaginatedResponse,
 	buildResponse,
 } from '@/src/shared/utils/buildResponse.js';
+import {
+	BookedDatesQueryDto,
+	BookedDatesResponseDto,
+} from '../../app/schemas/BookedDates.js';
 import type { ForManagingBookings } from '../../ports/drivers/ForManagingBookings.js';
 import { FOR_MANAGING_BOOKINGS } from '../../tokens.js';
 
@@ -84,10 +96,15 @@ export class BookingsController {
 		const safeLimit = limit !== undefined && limit > 0 ? Math.min(limit, 100) : 10;
 		const safeOffset = offset !== undefined && offset >= 0 ? offset : 0;
 
+		const parsedStatus = status !== undefined ? parseBookingStatus(status) : undefined;
+		if (status !== undefined && parsedStatus === undefined) {
+			throw new BadRequestException(`Invalid booking status: ${status}`);
+		}
+
 		const [bookings, total] = await this.core.getBookings({
 			host,
 			guest,
-			status: status as BookingStatus | undefined,
+			status: parsedStatus,
 			checkIn,
 			checkOut,
 			limit: safeLimit,
@@ -99,6 +116,44 @@ export class BookingsController {
 			skip: safeOffset,
 			total,
 		});
+	}
+
+	@Get('booked-dates')
+	@ApiOperation({
+		summary: 'Get booked dates',
+		description:
+			'Returns the dates occupied by non-cancelled bookings of a property. ' +
+			'By default the window spans from now to 6 months forward.',
+	})
+	@ApiOkResponse({
+		description: 'Booked dates retrieved',
+		type: BookedDatesResponseDto,
+	})
+	@ApiQuery({
+		name: 'property',
+		required: true,
+		description: "The property's Solana address",
+		example: '9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm',
+	})
+	@ApiQuery({
+		name: 'from',
+		required: false,
+		description: 'Start date of the window (YYYY-MM-DD). Default: today',
+		example: '2024-05-31',
+	})
+	@ApiQuery({
+		name: 'to',
+		required: false,
+		description: 'End date of the window (YYYY-MM-DD). Default: from + 6 months',
+		example: '2024-11-30',
+	})
+	async getBookedDates(@Query() query: BookedDatesQueryDto) {
+		const dates = await this.core.getBookedDates(
+			query.property,
+			query.from !== undefined ? new Date(query.from) : undefined,
+			query.to !== undefined ? new Date(query.to) : undefined,
+		);
+		return buildResponse(dates, 'Booked dates retrieved successfully', true);
 	}
 
 	@Get(':idPda')
@@ -120,4 +175,9 @@ export class BookingsController {
 		const booking = await this.core.getOneBooking(idPda);
 		return buildResponse(booking, 'Booking retrieved successfully', true);
 	}
+}
+
+function parseBookingStatus(raw: string): BookingStatus | undefined {
+	const value = (BookingStatus as Record<string, unknown>)[raw];
+	return typeof value === 'number' ? (value as BookingStatus) : undefined;
 }

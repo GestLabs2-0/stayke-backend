@@ -2,7 +2,20 @@ import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/com
 
 import { LoggerService } from '@/src/shared/logger/logger.service.js';
 import { SolanaService } from '@/src/shared/solana/solana.service.js';
+import type { OnChainBookingDates } from '@/src/types/bookings.types.js';
 import { BookingsRepo } from '../adapters/drivens/BookingsRepo.js';
+
+/**
+ * Convierte un timestamp unix (segundos) al Date UTC del día calendario
+ * correspondiente, a las 12:00 UTC para evitar corrimientos de día por
+ * timezone de la sesión de PostgreSQL.
+ */
+export function unixSecondsToUtcDate(unixSeconds: number): Date {
+	const date = new Date(unixSeconds * 1000);
+	return new Date(
+		Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 12),
+	);
+}
 
 @Injectable()
 export class BookingSyncWorker implements OnModuleInit, OnModuleDestroy {
@@ -37,7 +50,11 @@ export class BookingSyncWorker implements OnModuleInit, OnModuleDestroy {
 				this.abortController.signal,
 			)) {
 				try {
-					await this.repo.upsertFromOnChain(address, data);
+					const dates: OnChainBookingDates = {
+						checkInDate: unixSecondsToUtcDate(Number(data.checkIn)),
+						checkOutDate: unixSecondsToUtcDate(Number(data.checkOut)),
+					};
+					await this.repo.upsertFromOnChain(address, data, dates);
 					this.logger.debug(`Synced booking ${address}`);
 				} catch (error) {
 					const message = error instanceof Error ? error.message : JSON.stringify(error);

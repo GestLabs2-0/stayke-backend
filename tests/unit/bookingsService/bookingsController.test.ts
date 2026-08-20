@@ -1,8 +1,8 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { address } from '@solana/kit';
 
 import { BookingStatus } from '@GestLabs2-0/stayke-escrow';
-import { BookingsController } from '@/src/bookingsService/adapters/drivers/BookingsController.js';
+import { BookingsController } from '@/src/bookingsService/adapters/drivers/bookings.controller.js';
 import type { Booking } from '@/src/bookingsService/app/schemas/Booking.js';
 import type { ForManagingBookings } from '@/src/bookingsService/ports/drivers/ForManagingBookings.js';
 import { createMock, Mock } from '@/tests/utils/mock.js';
@@ -114,12 +114,20 @@ describe('BookingsController', () => {
 			expect(mockCore.getBookings).toHaveBeenCalledWith({
 				host: VALID_ADDRESS,
 				guest: VALID_ADDRESS_2,
-				status: 'Pending',
+				status: BookingStatus.Pending,
 				checkIn: 1_717_200_000,
 				checkOut: 1_717_800_000,
 				limit: 5,
 				offset: 10,
 			});
+		});
+
+		it('debe rechazar un estado inválido con BadRequestException', async () => {
+			const promise = controller.list(undefined, undefined, 'NotAStatus');
+
+			await expect(promise).rejects.toThrow(BadRequestException);
+
+			expect(mockCore.getBookings).not.toHaveBeenCalled();
 		});
 
 		it('debe retornar respuesta paginada con la estructura correcta', async () => {
@@ -148,6 +156,57 @@ describe('BookingsController', () => {
 					hasPreviousPage: false,
 					hasNextPage: false,
 				},
+			});
+		});
+	});
+
+	describe('getBookedDates', () => {
+		const FROM = '2024-05-01';
+		const TO = '2024-12-31';
+
+		it('debe delegar en core.getBookedDates con el rango del query', async () => {
+			mockCore.getBookedDates.mockResolvedValue([]);
+
+			await controller.getBookedDates({
+				property: VALID_ADDRESS,
+				from: FROM,
+				to: TO,
+			} as never);
+
+			expect(mockCore.getBookedDates).toHaveBeenCalledWith(
+				VALID_ADDRESS,
+				new Date(FROM),
+				new Date(TO),
+			);
+		});
+
+		it('debe omitir from/to cuando no vienen en el query para usar los defaults del core', async () => {
+			mockCore.getBookedDates.mockResolvedValue([]);
+
+			await controller.getBookedDates({ property: VALID_ADDRESS } as never);
+
+			expect(mockCore.getBookedDates).toHaveBeenCalledWith(
+				VALID_ADDRESS,
+				undefined,
+				undefined,
+			);
+		});
+
+		it('debe retornar las fechas envueltas en la respuesta estándar', async () => {
+			const bookedDates = [
+				{ checkIn: '2024-05-31', checkOut: '2024-06-05' },
+				{ checkIn: '2024-07-01', checkOut: '2024-07-07' },
+			];
+			mockCore.getBookedDates.mockResolvedValue(bookedDates);
+
+			const result = await controller.getBookedDates({
+				property: VALID_ADDRESS,
+			} as never);
+
+			expect(result).toEqual({
+				data: bookedDates,
+				message: 'Booked dates retrieved successfully',
+				status: true,
 			});
 		});
 	});

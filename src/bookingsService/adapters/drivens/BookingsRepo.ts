@@ -1,9 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { LessThanOrEqual, MoreThanOrEqual, type Repository } from 'typeorm';
+import { LessThanOrEqual, MoreThanOrEqual, Not, type Repository } from 'typeorm';
 
-import type { Booking as OnChainBooking } from '@GestLabs2-0/stayke-escrow';
-import { type GetBookingsFilter } from '@/src/types/bookings.types.js';
+import {
+	BookingStatus,
+	type Booking as OnChainBooking,
+} from '@GestLabs2-0/stayke-escrow';
+import type {
+	BookedDateRange,
+	GetBookedDatesFilter,
+	GetBookingsFilter,
+	OnChainBookingDates,
+} from '@/src/types/bookings.types.js';
 import type { Booking } from '../../app/schemas/Booking.js';
 import { Booking as BookingEntity } from '../../entities/bookings.entity.js';
 import type { ForBookingsRepo } from '../../ports/drivens/ForBookingsRepo.js';
@@ -20,7 +28,7 @@ export class BookingsRepo implements ForBookingsRepo {
 
 		if (filter.host) where.host = filter.host;
 		if (filter.guest) where.guest = filter.guest;
-		if (filter.status) where.status = filter.status;
+		if (filter.status !== undefined) where.status = filter.status;
 		if (filter.checkIn !== undefined) where.checkIn = MoreThanOrEqual(filter.checkIn);
 		if (filter.checkOut !== undefined) where.checkOut = LessThanOrEqual(filter.checkOut);
 
@@ -31,11 +39,35 @@ export class BookingsRepo implements ForBookingsRepo {
 		});
 	}
 
+	async findBookedDates(filter: GetBookedDatesFilter): Promise<BookedDateRange[]> {
+		const rows = await this.repo.find({
+			where: {
+				property: filter.property,
+				status: Not(BookingStatus.Cancelled),
+				checkInDate: LessThanOrEqual(filter.to),
+				checkOutDate: MoreThanOrEqual(filter.from),
+			},
+			order: { checkInDate: 'ASC' },
+		});
+
+		const toDateString = (value: Date | string): string =>
+			typeof value === 'string' ? value : value.toISOString().slice(0, 10);
+
+		return rows.map(row => ({
+			checkIn: toDateString(row.checkInDate),
+			checkOut: toDateString(row.checkOutDate),
+		}));
+	}
+
 	findOne(idPda: string): Promise<Booking | null> {
 		return this.repo.findOne({ where: { idPda } });
 	}
 
-	async upsertFromOnChain(idPda: string, data: OnChainBooking): Promise<void> {
+	async upsertFromOnChain(
+		idPda: string,
+		data: OnChainBooking,
+		dates: OnChainBookingDates,
+	): Promise<void> {
 		await this.repo.upsert(
 			{
 				idPda,
@@ -45,6 +77,8 @@ export class BookingsRepo implements ForBookingsRepo {
 				totalPrice: Number(data.totalPrice),
 				checkIn: Number(data.checkIn),
 				checkOut: Number(data.checkOut),
+				checkInDate: dates.checkInDate,
+				checkOutDate: dates.checkOutDate,
 				status: data.status,
 			},
 			{
