@@ -21,10 +21,12 @@ import {
 	ApiQuery,
 	ApiTags,
 } from '@nestjs/swagger';
+import type { Address } from '@solana/kit';
 import { ZodError } from 'zod';
 
 import { CurrentUser } from '@/shared/decorators/currentUser.decorator.js';
 import { JwtAuthDynamicGuard } from '@/src/shared/guards/jwtAuthDynamic.guard.js';
+import { ParseSolAddrPipe } from '@/src/shared/pipes/ParseSolAddr.pipe.js';
 import {
 	buildPaginatedResponse,
 	buildResponse,
@@ -75,6 +77,25 @@ export class PropertiesController {
 	async edit(@Param('id', ParseIntPipe) id: number, @Body() body: EditPropertyDto) {
 		const result = await this.core.editProperty(id, body as EditPropertyData);
 		return buildResponse(result, 'Property updated successfully', true);
+	}
+
+	@Get(':idPda')
+	@ApiOperation({
+		summary: 'Get property by idPda',
+		description: 'Returns all data related to a property by its on-chain PDA identifier.',
+	})
+	@ApiParam({
+		name: 'idPda',
+		description: "The property's on-chain PDA (44-character base58 string)",
+		example: '9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm',
+	})
+	@ApiOkResponse({ description: 'Property found' })
+	async getOne(
+		@Param('idPda', new ParseSolAddrPipe('Address de propiedad no es valida'))
+		idPda: Address,
+	) {
+		const property = await this.core.getProperty(idPda);
+		return buildResponse(property, 'Property retrieved successfully', true);
 	}
 
 	@Get()

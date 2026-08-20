@@ -7,7 +7,7 @@ import type { ForPropertiesRepo } from '../ports/drivens/ForPropertiesRepo.js';
 import type { ForManagingProperties } from '../ports/drivers/ForManagingProperties.js';
 import type { CreatePropertyType } from './schemas/CreateProperty.js';
 import type { EditPropertyDto } from './schemas/EditProperty.js';
-import type { Property } from './schemas/Property.js';
+import type { Property, PropertyWithHost } from './schemas/Property.js';
 import type { PropertyFilters } from './schemas/PropertyFilters.js';
 
 export class PropertiesCore implements ForManagingProperties {
@@ -37,6 +37,20 @@ export class PropertiesCore implements ForManagingProperties {
 		};
 
 		return this.repo.save(property);
+	}
+
+	async getProperty(pda: string): Promise<PropertyWithHost & { imageUrl: string }> {
+		const property = await this.repo.findOneWithHost({ pda });
+
+		if (!property) {
+			throw new NotFoundException(`Property with PDA ${pda} not found`);
+		}
+
+		const result = {
+			...property,
+			imageUrl: this.storage.buildPublicUrl(property.imageKey),
+		};
+		return result;
 	}
 
 	listProperties(limit?: number, offset?: number): Promise<[Property[], number]> {

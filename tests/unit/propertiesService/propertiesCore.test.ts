@@ -3,6 +3,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PropertiesCore } from '@/src/propertiesService/app/propertiesCore.js';
 import type { ForPropertiesRepo } from '@/src/propertiesService/ports/drivens/ForPropertiesRepo.js';
 import type { StorageService } from '@/src/shared/storage/storage.port.js';
+import { DiditSessionStatus } from '@/src/types/didit.types.js';
 import { createMock, Mock } from '@/tests/utils/mock.js';
 
 const HOST_A = '9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm';
@@ -206,6 +207,58 @@ describe('PropertiesCore', () => {
 
 			expect(result.hashedValue).toHaveLength(64);
 			expect(result.hashedValue).toMatch(/^[a-f0-9]{64}$/);
+		});
+	});
+
+	describe('getProperty', () => {
+		it('debe devolver la propiedad con su host e imageUrl', async () => {
+			const host = {
+				owner: HOST_A,
+				identity: null,
+				reputation: 'rep',
+				userProfile: 'profile',
+				deposited: 0,
+				lending: 0,
+				staked: 0,
+				isVerified: true,
+				diditSessionStatus: 'Approved' as DiditSessionStatus,
+				listings: 1,
+				activeStay: null,
+				name: 'Juan',
+				lastName: 'Perez',
+				phone: '1234567890',
+				address: 'Calle Falsa 123',
+				country: 'AR',
+				dateOfBirth: '1990-01-01',
+				email: 'juan@example.com',
+			};
+			mockRepo.findOneWithHost.mockResolvedValue({
+				...savedProperty,
+				host,
+			});
+			mockStorage.buildPublicUrl.mockReturnValue(
+				'https://mock.s3.amazonaws.com/properties/abc123.jpg',
+			);
+
+			const result = await core.getProperty(savedProperty.pda);
+
+			expect(result).toMatchObject({
+				pda: savedProperty.pda,
+				title: savedProperty.title,
+				host,
+			});
+			expect(result.imageUrl).toBe('https://mock.s3.amazonaws.com/properties/abc123.jpg');
+			expect(mockRepo.findOneWithHost).toHaveBeenCalledWith({ pda: savedProperty.pda });
+			expect(mockStorage.buildPublicUrl).toHaveBeenCalledWith(savedProperty.imageKey);
+		});
+
+		it('debe lanzar NotFoundException si la propiedad no existe', async () => {
+			mockRepo.findOneWithHost.mockResolvedValue(null);
+
+			await expect(core.getProperty('pda-inexistente')).rejects.toThrow(
+				NotFoundException,
+			);
+			expect(mockStorage.buildPublicUrl).not.toHaveBeenCalled();
 		});
 	});
 });

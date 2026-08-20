@@ -9,7 +9,7 @@ import {
 	Repository,
 } from 'typeorm';
 
-import type { Property } from '../../app/schemas/Property.js';
+import type { Property, PropertyWithHost } from '../../app/schemas/Property.js';
 import type { PropertyFilters } from '../../app/schemas/PropertyFilters.js';
 import { Property as PropertyEntity } from '../../entities/property.entity.js';
 import type { ForPropertiesRepo } from '../../ports/drivens/ForPropertiesRepo.js';
@@ -31,6 +31,13 @@ export class PropertiesRepo implements ForPropertiesRepo {
 			[key]: value,
 		}));
 		return this.repo.findOne({ where });
+	}
+
+	findOneWithHost({ pda }: { pda: string }): Promise<PropertyWithHost | null> {
+		return this.repo.findOne({
+			where: { pda },
+			relations: ['host'],
+		});
 	}
 
 	find(limit?: number, offset?: number): Promise<[Property[], number]> {

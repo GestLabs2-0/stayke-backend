@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { zodSolanaAddress } from '@/src/shared/zodCustom/zodSolanaAddress.js';
+import type { User } from '@/src/usersService/app/schemas/User.js';
 import { PROPERTIES_ERRORS } from './schemaValidationErrors.js';
 
 export const PropertySchema = z.object({
@@ -92,3 +93,5 @@ export const propertyImageSchema = z
 	.refine(file => file.buffer.length <= 5 * 1024 * 1024, PROPERTIES_ERRORS.image.size);
 
 export type Property = z.infer<typeof PropertySchema>;
+
+export type PropertyWithHost = Property & { host: User };
