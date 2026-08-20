@@ -18,7 +18,7 @@ import {
 	buildPaginatedResponse,
 	buildResponse,
 } from '@/src/shared/utils/buildResponse.js';
-import { User } from '@/src/usersService/app/schemas/User.js';
+import type { User } from '@/src/usersService/app/schemas/User.js';
 import { ReviewFiltersSchema } from '../../app/schemas/ReviewFilters.js';
 import type { ForManagingReviews } from '../../ports/drivers/ForManagingReviews.js';
 import { FOR_MANAGING_REVIEWS } from '../../tokens.js';

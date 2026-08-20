@@ -22,6 +22,9 @@ import { AuthModule } from '@/src/authService/authModule.js';
 import { BookingsModule } from '@/src/bookingsService/bookingsModule.js';
 import { Booking } from '@/src/bookingsService/entities/bookings.entity.js';
 import { HealthModule } from '@/src/health/health.module.js';
+import { Property } from '@/src/propertiesService/entities/property.entity.js';
+import { PropertiesModule } from '@/src/propertiesService/propertiesModule.js';
+import { UsersStayke } from '@/src/usersService/entities/user.entity.js';
 import { UsersModule } from '@/src/usersService/usersModule.js';
 import {
 	getConnectionConfig,
@@ -101,6 +104,7 @@ beforeAll(async () => {
 			UsersModule,
 			AuthModule,
 			BookingsModule,
+			PropertiesModule,
 		],
 		providers: [
 			{ provide: APP_PIPE, useClass: ZodValidationPipe },
@@ -120,6 +124,8 @@ beforeAll(async () => {
 
 afterEach(async () => {
 	await dataSource.query('DELETE FROM bookings');
+	await dataSource.query('DELETE FROM properties');
+	await dataSource.query('DELETE FROM users');
 	await redisClient.flushdb();
 });
 
@@ -132,11 +138,67 @@ afterAll(async () => {
 
 // --- Helpers ---
 
+async function seedUser(owner: string): Promise<void> {
+	const repo = dataSource.getRepository(UsersStayke);
+	const exists = await repo.findOne({ where: { owner } });
+	if (exists) return;
+	await repo.save({
+		owner,
+		identity: null,
+		reputation: owner,
+		userProfile: owner,
+		deposited: 0,
+		lending: 0,
+		staked: 0,
+		isVerified: false,
+		listings: 0,
+		activeStay: null,
+		name: 'Test',
+		lastName: 'User',
+		phone: '1234567890',
+		address: 'Calle Falsa 123',
+		country: 'AR',
+		dateOfBirth: '1995-06-15',
+		email: `${owner.slice(0, 20)}@example.com`,
+	} as unknown as UsersStayke);
+}
+
+async function seedProperty(pda: string, hostId: string): Promise<void> {
+	await seedUser(hostId);
+	const repo = dataSource.getRepository(Property);
+	const exists = await repo.findOne({ where: { pda } });
+	if (exists) return;
+	await repo.save({
+		pda,
+		hostId,
+		title: 'Casa en la playa',
+		description: 'Hermosa casa frente al mar',
+		propertyType: 'casa',
+		countryCode: 'AR',
+		city: 'Mar del Plata',
+		state: 'Buenos Aires',
+		address: 'Av. Peralta Ramos 1234',
+		latitude: -38.0055,
+		longitude: -57.5426,
+		maxGuest: 6,
+		bedrooms: 3,
+		bathrooms: 2,
+		price: 150.0,
+		minNights: 2,
+		maxNights: 30,
+		checkinTime: '14:00',
+		checkoutTime: '10:00',
+		houseRules: 'No fumar',
+		hashedValue: 'a'.repeat(64),
+		imageKey: 'properties/mock.jpg',
+	} as Property);
+}
+
 async function seedBooking(overrides: Partial<Booking> = {}): Promise<Booking> {
 	const repo = dataSource.getRepository(Booking);
 	const checkIn = overrides.checkIn ?? 1_717_200_000;
 	const checkOut = overrides.checkOut ?? 1_717_800_000;
-	return await repo.save({
+	const data = {
 		idPda: testSigner1.address,
 		property: testSigner2.address,
 		guest: testSigner1.address,
@@ -152,7 +214,14 @@ async function seedBooking(overrides: Partial<Booking> = {}): Promise<Booking> {
 		guestReviewed: false,
 		hostReviewed: false,
 		...overrides,
-	} as Booking);
+	} as Booking;
+
+	// Las FK del booking exigen que existan guest, host y la propiedad.
+	await seedUser(data.guest);
+	await seedUser(data.host);
+	await seedProperty(data.property, data.host);
+
+	return await repo.save(data);
 }
 
 describe('GET /api/v1.0/bookings', () => {

@@ -38,6 +38,13 @@ export class BookingsRepo implements ForBookingsRepo {
 			skip: filter.offset ?? 0,
 			relations: ['propertyValues', 'guestValues', 'hostValues'],
 			select: {
+				idPda: true,
+				property: true,
+				host: true,
+				status: true,
+				resellable: true,
+				guestReviewed: true,
+				hostReviewed: true,
 				propertyValues: {
 					title: true,
 					price: true,

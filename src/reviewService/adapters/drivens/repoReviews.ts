@@ -51,6 +51,11 @@ export class RepoReviews implements ForRepoReviews {
 				score: true,
 				comment: true,
 				id: true,
+				userPda: true,
+				bookingPda: true,
+				propertyPda: true,
+				reviewerPda: true,
+				isHostReview: true,
 				user: {
 					owner: true,
 					name: true,

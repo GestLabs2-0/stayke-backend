@@ -3,7 +3,10 @@ import { address } from '@solana/kit';
 
 import { BookingStatus } from '@GestLabs2-0/stayke-escrow';
 import { BookingsCore } from '@/src/bookingsService/app/bookingsCore.js';
-import type { Booking } from '@/src/bookingsService/app/schemas/Booking.js';
+import type {
+	Booking,
+	BookingRelations,
+} from '@/src/bookingsService/app/schemas/Booking.js';
 import type { ForBookingsRepo } from '@/src/bookingsService/ports/drivens/ForBookingsRepo.js';
 import { createMock, Mock } from '@/tests/utils/mock.js';
 
@@ -27,6 +30,36 @@ const mockBooking = (overrides: Partial<Booking> = {}): Booking => ({
 	...overrides,
 });
 
+const mockBookingRelations = (
+	overrides: Partial<BookingRelations> = {},
+): BookingRelations => ({
+	...mockBooking(),
+	propertyValues: {
+		title: 'Casa en la playa',
+		price: 150,
+		pda: VALID_ADDRESS_2,
+		imageKey: 'properties/abc.jpg',
+		address: 'Av. Peralta Ramos 1234',
+		city: 'Mar del Plata',
+		countryCode: 'AR',
+	},
+	guestValues: {
+		name: 'Ana',
+		lastName: 'Gómez',
+		userProfile: VALID_ADDRESS,
+		reputation: VALID_ADDRESS,
+		deposited: 0,
+	},
+	hostValues: {
+		name: 'Luis',
+		lastName: 'Perez',
+		userProfile: VALID_ADDRESS_2,
+		reputation: VALID_ADDRESS_2,
+		deposited: 0,
+	},
+	...overrides,
+});
+
 describe('BookingsCore', () => {
 	let core: BookingsCore;
 	let mockRepo: Mock<ForBookingsRepo>;
@@ -38,7 +71,7 @@ describe('BookingsCore', () => {
 
 	describe('getBookings', () => {
 		it('debe retornar bookings y total desde el repo', async () => {
-			const booking = mockBooking();
+			const booking = mockBookingRelations();
 			mockRepo.findBookings.mockResolvedValue([[booking], 1]);
 
 			const [bookings, total] = await core.getBookings({});
