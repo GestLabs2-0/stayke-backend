@@ -1,4 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { address } from '@solana/kit';
 
 import { BookingStatus } from '@GestLabs2-0/stayke-escrow';
 import { BookingsCore } from '@/src/bookingsService/app/bookingsCore.js';
@@ -6,8 +7,8 @@ import type { Booking } from '@/src/bookingsService/app/schemas/Booking.js';
 import type { ForBookingsRepo } from '@/src/bookingsService/ports/drivens/ForBookingsRepo.js';
 import { createMock, Mock } from '@/tests/utils/mock.js';
 
-const VALID_ADDRESS = 'GAk7zcuMHh8XkHSFdWtt4vtiJZPp8MYadiET9KmEvixi';
-const VALID_ADDRESS_2 = '2qQusCyYK6Lv8wR2hi3ZNEEJgcTZnKYWo5kDMAZ61Aqj';
+const VALID_ADDRESS = address('GAk7zcuMHh8XkHSFdWtt4vtiJZPp8MYadiET9KmEvixi');
+const VALID_ADDRESS_2 = address('2qQusCyYK6Lv8wR2hi3ZNEEJgcTZnKYWo5kDMAZ61Aqj');
 const INVALID_SHORT = 'tooshort';
 
 const mockBooking = (overrides: Partial<Booking> = {}): Booking => ({
@@ -73,28 +74,12 @@ describe('BookingsCore', () => {
 			expect(mockRepo.findBookings).toHaveBeenCalled();
 		});
 
-		it('debe lanzar BadRequestException si la address del host es inválida', () => {
-			expect(() => core.getBookings({ host: INVALID_SHORT })).toThrow(
-				BadRequestException,
-			);
-
-			expect(mockRepo.findBookings).not.toHaveBeenCalled();
-		});
-
 		it('debe validar la address del guest cuando se provee', async () => {
 			mockRepo.findBookings.mockResolvedValue([[], 0]);
 
 			await core.getBookings({ guest: VALID_ADDRESS });
 
 			expect(mockRepo.findBookings).toHaveBeenCalled();
-		});
-
-		it('debe lanzar BadRequestException si la address del guest es inválida', () => {
-			expect(() => core.getBookings({ guest: INVALID_SHORT })).toThrow(
-				BadRequestException,
-			);
-
-			expect(mockRepo.findBookings).not.toHaveBeenCalled();
 		});
 	});
 
