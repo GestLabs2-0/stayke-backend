@@ -5,6 +5,7 @@ import {
 	Get,
 	Inject,
 	Param,
+	ParseBoolPipe,
 	ParseIntPipe,
 	Post,
 	Put,
@@ -20,10 +21,12 @@ import {
 	ApiQuery,
 	ApiTags,
 } from '@nestjs/swagger';
+import type { Address } from '@solana/kit';
 import { ZodError } from 'zod';
 
 import { CurrentUser } from '@/shared/decorators/currentUser.decorator.js';
 import { JwtAuthDynamicGuard } from '@/src/shared/guards/jwtAuthDynamic.guard.js';
+import { ParseSolAddrPipe } from '@/src/shared/pipes/ParseSolAddr.pipe.js';
 import {
 	buildPaginatedResponse,
 	buildResponse,
@@ -76,12 +79,41 @@ export class PropertiesController {
 		return buildResponse(result, 'Property updated successfully', true);
 	}
 
+	@Get(':idPda')
+	@ApiOperation({
+		summary: 'Get property by idPda',
+		description: 'Returns all data related to a property by its on-chain PDA identifier.',
+	})
+	@ApiParam({
+		name: 'idPda',
+		description: "The property's on-chain PDA (44-character base58 string)",
+		example: '9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm',
+	})
+	@ApiOkResponse({ description: 'Property found' })
+	async getOne(
+		@Param('idPda', new ParseSolAddrPipe('Address de propiedad no es valida'))
+		idPda: Address,
+	) {
+		const property = await this.core.getProperty(idPda);
+		return buildResponse(property, 'Property retrieved successfully', true);
+	}
+
 	@Get()
 	@ApiOperation({
 		summary: 'Filter properties',
 		description: 'Search published properties with filters and pagination.',
 	})
 	@ApiOkResponse({ description: 'Filtered list of properties' })
+	@ApiQuery({
+		name: 'hostId',
+		required: false,
+		description: 'Owner (host) Solana address',
+	})
+	@ApiQuery({
+		name: 'isActive',
+		required: false,
+		description: 'Filter by active status (default: true)',
+	})
 	@ApiQuery({
 		name: 'location',
 		required: false,
@@ -127,6 +159,8 @@ export class PropertiesController {
 		example: 10,
 	})
 	async filter(
+		@Query('hostId') hostId?: string,
+		@Query('isActive', new ParseBoolPipe({ optional: true })) isActive?: boolean,
 		@Query('location') location?: string,
 		@Query('checkIn') checkIn?: string,
 		@Query('checkOut') checkOut?: string,
@@ -143,6 +177,8 @@ export class PropertiesController {
 		const filters = (() => {
 			try {
 				return PropertyFiltersSchema.parse({
+					hostId,
+					isActive,
 					location,
 					checkIn,
 					checkOut,
@@ -169,5 +205,18 @@ export class PropertiesController {
 			skip: offset,
 			total,
 		});
+	}
+
+	@Get(':id')
+	@ApiOperation({
+		summary: 'Get property detail',
+		description:
+			'Retrieve full detail of a single property by ID, including the public image URL.',
+	})
+	@ApiParam({ name: 'id', description: 'Property ID', example: 1 })
+	@ApiOkResponse({ description: 'Property detail retrieved successfully' })
+	async getById(@Param('id', new ParseSolAddrPipe()) id: Address) {
+		const result = await this.core.getProperty(id);
+		return buildResponse(result, 'Property retrieved successfully', true);
 	}
 }

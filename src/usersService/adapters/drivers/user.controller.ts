@@ -22,6 +22,7 @@ import {
 
 import { ApiErrorsWithConflict } from '@/shared/swagger/decorators/apiErrorsWithConflict.decorator.js';
 import { ApiErrorsWithNotFound } from '@/shared/swagger/decorators/apiErrorsWithNotFound.decorator.js';
+import { JwtAuthDynamicGuard } from '@/src/shared/guards/jwtAuthDynamic.guard.js';
 import {
 	buildPaginatedResponse,
 	buildResponse,
@@ -35,7 +36,7 @@ import type { ForManagingUsers } from '../../ports/drivers/ForManagingUsers.js';
 import { FOR_MANAGING_USERS } from '../../tokens.js';
 import { CreateUserDto, EditUserDto } from './user.dtos.js';
 
-// @UseGuards(JwtAuthGuard)
+//
 @ApiTags('Users')
 @Controller('Users')
 export class UserController {
@@ -112,6 +113,7 @@ export class UserController {
 	})
 	@ApiErrorsWithNotFound()
 	@ApiErrorsWithConflict()
+	@UseGuards(JwtAuthDynamicGuard)
 	async editUser(@Param('owner') owner: string, @Body() data: EditUserDto) {
 		const result = await this.usersCore.editUser(owner, data);
 

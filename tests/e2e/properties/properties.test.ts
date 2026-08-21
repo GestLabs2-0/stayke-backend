@@ -607,3 +607,48 @@ describe('GET /api/v1.0/properties', () => {
 			.expect(400);
 	});
 });
+
+describe('GET /api/v1.0/properties/:idPda', () => {
+	it('debe retornar la propiedad por su idPda', async () => {
+		const cookies = await login();
+
+		const createRes = await multipartRequest(
+			request(app.getHttpServer()).post('/api/v1.0/properties').set('Cookie', cookies),
+			validProperty,
+			validProperty.image,
+		);
+
+		const pda = createRes.body.data.pda;
+
+		const res = await request(app.getHttpServer())
+			.get(`/api/v1.0/properties/${pda}`)
+			.expect(200);
+
+		expect(res.body.status).toBe(true);
+		expect(res.body.data).toMatchObject({
+			pda,
+			title: 'Casa en la playa',
+			isActive: true,
+		});
+		expect(res.body.data.imageUrl).toBe(
+			`https://mock.s3.amazonaws.com/${createRes.body.data.imageKey}`,
+		);
+		expect(res.body.data.host).toMatchObject({
+			owner: testSigner.address,
+			name: 'Test',
+			lastName: 'User',
+		});
+	});
+
+	it('debe retornar 400 si idPda no es una address válida', async () => {
+		await request(app.getHttpServer())
+			.get('/api/v1.0/properties/not-a-valid-address')
+			.expect(400);
+	});
+
+	it('debe retornar 404 si la propiedad no existe', async () => {
+		await request(app.getHttpServer())
+			.get('/api/v1.0/properties/9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm')
+			.expect(404);
+	});
+});

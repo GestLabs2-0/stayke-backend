@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class CoreSchema1786725609463 implements MigrationInterface {
-	name = 'CoreSchema1786725609463';
+export class CoreSchema1787145821619 implements MigrationInterface {
+	name = 'CoreSchema1787145821619';
 
 	public async up(queryRunner: QueryRunner): Promise<void> {
 		await queryRunner.query(
@@ -11,7 +11,10 @@ export class CoreSchema1786725609463 implements MigrationInterface {
 			`CREATE TABLE "properties" ("id" SERIAL NOT NULL, "created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), "pda" character varying(44) NOT NULL, "host_id" character varying(44) NOT NULL, "title" character varying(255) NOT NULL, "description" text NOT NULL, "property_type" character varying(50) NOT NULL, "country_code" character(2) NOT NULL, "city" character varying(100) NOT NULL, "state" character varying(100) NOT NULL, "address" text NOT NULL, "address_hint" text, "latitude" numeric(10,7) NOT NULL, "longitude" numeric(10,7) NOT NULL, "max_guest" smallint NOT NULL, "bedrooms" smallint NOT NULL, "bathrooms" smallint NOT NULL, "price" numeric(10,2) NOT NULL, "min_nights" smallint NOT NULL, "max_nights" smallint NOT NULL, "checkin_time" TIME NOT NULL, "checkout_time" TIME NOT NULL, "house_rules" text, "hashed_value" character(64) NOT NULL, "is_active" boolean NOT NULL DEFAULT true, "image_key" text NOT NULL, "blockchain_exists" boolean NOT NULL DEFAULT false, CONSTRAINT "UQ_f6fab17b5721d2c0e543ab3903a" UNIQUE ("pda"), CONSTRAINT "PK_2d83bfa0b9fcd45dee1785af44d" PRIMARY KEY ("id"))`,
 		);
 		await queryRunner.query(
-			`CREATE TABLE "bookings" ("id_pda" character varying(44) NOT NULL, "listing" character varying(44) NOT NULL, "guest" character varying(44) NOT NULL, "host" character varying(44) NOT NULL, "escrow" character varying(44) NOT NULL, "total_amount" bigint NOT NULL, "check_in" bigint NOT NULL, "check_out" bigint NOT NULL, "status" character varying(20) NOT NULL, "resellable" boolean NOT NULL DEFAULT false, "guest_reviewed" boolean NOT NULL DEFAULT false, "host_reviewed" boolean NOT NULL DEFAULT false, CONSTRAINT "UQ_0196167691fbd66290d032503d2" UNIQUE ("escrow"), CONSTRAINT "PK_2a00350edf52a3aff839de24fc4" PRIMARY KEY ("id_pda"))`,
+			`CREATE TYPE "public"."bookings_status_enum" AS ENUM('0', '1', '2', '3', '4', '5', '6', '7', '8')`,
+		);
+		await queryRunner.query(
+			`CREATE TABLE "bookings" ("created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), "id_pda" character varying(44) NOT NULL, "property" character varying(44) NOT NULL, "guest" character varying(44) NOT NULL, "host" character varying(44) NOT NULL, "escrow" character varying(44) NOT NULL, "total_price" bigint NOT NULL, "check_in" bigint NOT NULL, "check_out" bigint NOT NULL, "status" "public"."bookings_status_enum" NOT NULL, "resellable" boolean NOT NULL DEFAULT false, "guest_reviewed" boolean NOT NULL DEFAULT false, "host_reviewed" boolean NOT NULL DEFAULT false, CONSTRAINT "UQ_0196167691fbd66290d032503d2" UNIQUE ("escrow"), CONSTRAINT "PK_2a00350edf52a3aff839de24fc4" PRIMARY KEY ("id_pda"))`,
 		);
 		await queryRunner.query(
 			`ALTER TABLE "properties" ADD CONSTRAINT "FK_dd7a7f1c4f8e1676993489a4ed3" FOREIGN KEY ("host_id") REFERENCES "users"("owner") ON DELETE NO ACTION ON UPDATE NO ACTION`,
@@ -23,6 +26,7 @@ export class CoreSchema1786725609463 implements MigrationInterface {
 			`ALTER TABLE "properties" DROP CONSTRAINT "FK_dd7a7f1c4f8e1676993489a4ed3"`,
 		);
 		await queryRunner.query(`DROP TABLE "bookings"`);
+		await queryRunner.query(`DROP TYPE "public"."bookings_status_enum"`);
 		await queryRunner.query(`DROP TABLE "properties"`);
 		await queryRunner.query(`DROP TABLE "users"`);
 	}

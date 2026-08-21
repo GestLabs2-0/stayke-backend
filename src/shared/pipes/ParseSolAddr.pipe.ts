@@ -14,6 +14,9 @@ export class ParseSolAddrPipe implements PipeTransform {
 	}
 
 	transform(value: unknown, _metadata: ArgumentMetadata) {
+		if (value === undefined || value === null) {
+			return value;
+		}
 		if (typeof value === 'string') {
 			try {
 				return address(value);

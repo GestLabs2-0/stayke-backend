@@ -3,6 +3,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PropertiesCore } from '@/src/propertiesService/app/propertiesCore.js';
 import type { ForPropertiesRepo } from '@/src/propertiesService/ports/drivens/ForPropertiesRepo.js';
 import type { StorageService } from '@/src/shared/storage/storage.port.js';
+import { DiditSessionStatus } from '@/src/types/didit.types.js';
 import { createMock, Mock } from '@/tests/utils/mock.js';
 
 const HOST_A = '9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm';
@@ -101,18 +102,26 @@ describe('PropertiesCore', () => {
 	});
 
 	describe('listProperties', () => {
-		it('debe delegar a repo.find sin parámetros', async () => {
+		it('debe delegar a repo.find y construir imageUrl para cada propiedad', async () => {
 			mockRepo.find.mockResolvedValue([[savedProperty], 1]);
+			mockStorage.buildPublicUrl.mockReturnValue(
+				'https://mock.s3.amazonaws.com/properties/abc123.jpg',
+			);
 
 			const [properties, total] = await core.listProperties();
 
-			expect(properties).toEqual([savedProperty]);
+			expect(properties[0]).toMatchObject({
+				...savedProperty,
+				imageUrl: 'https://mock.s3.amazonaws.com/properties/abc123.jpg',
+			});
 			expect(total).toBe(1);
 			expect(mockRepo.find).toHaveBeenCalledWith(undefined, undefined);
+			expect(mockStorage.buildPublicUrl).toHaveBeenCalledWith('properties/abc123.jpg');
 		});
 
 		it('debe pasar limit y offset al repo', async () => {
-			mockRepo.find.mockResolvedValue([[savedProperty], 1]);
+			mockRepo.find.mockResolvedValue([[], 0]);
+			mockStorage.buildPublicUrl.mockReturnValue('https://mock.example.com/img.jpg');
 
 			await core.listProperties(5, 10);
 
@@ -121,19 +130,27 @@ describe('PropertiesCore', () => {
 	});
 
 	describe('filterProperties', () => {
-		it('debe delegar a repo.findWithFilters con los filtros recibidos', async () => {
+		it('debe delegar a repo.findWithFilters y construir imageUrl', async () => {
 			const filters = { location: 'Mar del Plata', guests: 4 };
 			mockRepo.findWithFilters.mockResolvedValue([[savedProperty], 1]);
+			mockStorage.buildPublicUrl.mockReturnValue(
+				'https://mock.s3.amazonaws.com/properties/abc123.jpg',
+			);
 
 			const [properties, total] = await core.filterProperties(filters, 10, 0);
 
-			expect(properties).toEqual([savedProperty]);
+			expect(properties[0]).toMatchObject({
+				...savedProperty,
+				imageUrl: 'https://mock.s3.amazonaws.com/properties/abc123.jpg',
+			});
 			expect(total).toBe(1);
 			expect(mockRepo.findWithFilters).toHaveBeenCalledWith(filters, 10, 0);
+			expect(mockStorage.buildPublicUrl).toHaveBeenCalledWith('properties/abc123.jpg');
 		});
 
 		it('debe pasar filtros vacíos cuando no se envían parámetros', async () => {
 			mockRepo.findWithFilters.mockResolvedValue([[], 0]);
+			mockStorage.buildPublicUrl.mockReturnValue('https://mock.example.com/img.jpg');
 
 			await core.filterProperties({}, 10, 0);
 
@@ -142,6 +159,9 @@ describe('PropertiesCore', () => {
 
 		it('debe propagar el total del repo', async () => {
 			mockRepo.findWithFilters.mockResolvedValue([[savedProperty], 42]);
+			mockStorage.buildPublicUrl.mockReturnValue(
+				'https://mock.s3.amazonaws.com/properties/abc123.jpg',
+			);
 
 			const [, total] = await core.filterProperties({}, 5, 10);
 
@@ -206,6 +226,58 @@ describe('PropertiesCore', () => {
 
 			expect(result.hashedValue).toHaveLength(64);
 			expect(result.hashedValue).toMatch(/^[a-f0-9]{64}$/);
+		});
+	});
+
+	describe('getProperty', () => {
+		it('debe devolver la propiedad con su host e imageUrl', async () => {
+			const host = {
+				owner: HOST_A,
+				identity: null,
+				reputation: 'rep',
+				userProfile: 'profile',
+				deposited: 0,
+				lending: 0,
+				staked: 0,
+				isVerified: true,
+				diditSessionStatus: 'Approved' as DiditSessionStatus,
+				listings: 1,
+				activeStay: null,
+				name: 'Juan',
+				lastName: 'Perez',
+				phone: '1234567890',
+				address: 'Calle Falsa 123',
+				country: 'AR',
+				dateOfBirth: '1990-01-01',
+				email: 'juan@example.com',
+			};
+			mockRepo.findOneWithHost.mockResolvedValue({
+				...savedProperty,
+				host,
+			});
+			mockStorage.buildPublicUrl.mockReturnValue(
+				'https://mock.s3.amazonaws.com/properties/abc123.jpg',
+			);
+
+			const result = await core.getProperty(savedProperty.pda);
+
+			expect(result).toMatchObject({
+				pda: savedProperty.pda,
+				title: savedProperty.title,
+				host,
+			});
+			expect(result.imageUrl).toBe('https://mock.s3.amazonaws.com/properties/abc123.jpg');
+			expect(mockRepo.findOneWithHost).toHaveBeenCalledWith({ pda: savedProperty.pda });
+			expect(mockStorage.buildPublicUrl).toHaveBeenCalledWith(savedProperty.imageKey);
+		});
+
+		it('debe lanzar NotFoundException si la propiedad no existe', async () => {
+			mockRepo.findOneWithHost.mockResolvedValue(null);
+
+			await expect(core.getProperty('pda-inexistente')).rejects.toThrow(
+				NotFoundException,
+			);
+			expect(mockStorage.buildPublicUrl).not.toHaveBeenCalled();
 		});
 	});
 });
