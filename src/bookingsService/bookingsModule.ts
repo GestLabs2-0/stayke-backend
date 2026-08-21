@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { BookingsRepo } from './adapters/drivens/BookingsRepo.js';
-import { BookingsController } from './adapters/drivers/BookingsController.js';
+import { BookingsController } from './adapters/drivers/bookings.controller.js';
 import { compose } from './app/compositionRoot.js';
 import { Booking as BookingEntity } from './entities/bookings.entity.js';
 import { FOR_MANAGING_BOOKINGS } from './tokens.js';

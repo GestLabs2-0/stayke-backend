@@ -1,6 +1,11 @@
 import { z } from 'zod';
 
+import { zodSolanaAddress } from '@/src/shared/zodCustom/zodSolanaAddress.js';
+import { PROPERTIES_ERRORS } from './schemaValidationErrors.js';
+
 export const PropertyFiltersSchema = z.object({
+	hostId: zodSolanaAddress('hostId', PROPERTIES_ERRORS.hostId.max).optional(),
+	isActive: z.boolean(PROPERTIES_ERRORS.isActive.notBoolean).optional(),
 	location: z.string().max(100).optional(),
 	checkIn: z
 		.string()

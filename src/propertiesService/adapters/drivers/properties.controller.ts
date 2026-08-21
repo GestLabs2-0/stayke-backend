@@ -5,6 +5,7 @@ import {
 	Get,
 	Inject,
 	Param,
+	ParseBoolPipe,
 	ParseIntPipe,
 	Post,
 	Put,
@@ -13,21 +14,24 @@ import {
 } from '@nestjs/common';
 import {
 	ApiBody,
+	ApiConsumes,
 	ApiOkResponse,
 	ApiOperation,
 	ApiParam,
 	ApiQuery,
 	ApiTags,
 } from '@nestjs/swagger';
+import type { Address } from '@solana/kit';
 import { ZodError } from 'zod';
 
 import { CurrentUser } from '@/shared/decorators/currentUser.decorator.js';
-import { JwtAuthGuard } from '@/shared/guards/jwtAuth.guard.js';
+import { JwtAuthDynamicGuard } from '@/src/shared/guards/jwtAuthDynamic.guard.js';
+import { ParseSolAddrPipe } from '@/src/shared/pipes/ParseSolAddr.pipe.js';
 import {
 	buildPaginatedResponse,
 	buildResponse,
 } from '@/src/shared/utils/buildResponse.js';
-import type { CreatePropertyDto as CreatePropertyData } from '../../app/schemas/CreateProperty.js';
+import type { User } from '../../../usersService/app/schemas/User.js';
 import type { EditPropertyDto as EditPropertyData } from '../../app/schemas/EditProperty.js';
 import { PropertyFiltersSchema } from '../../app/schemas/PropertyFilters.js';
 import type { ForManagingProperties } from '../../ports/drivers/ForManagingProperties.js';
@@ -43,26 +47,24 @@ export class PropertiesController {
 	) {}
 
 	@Post()
-	@UseGuards(JwtAuthGuard)
+	@UseGuards(JwtAuthDynamicGuard)
 	@ApiOperation({
 		summary: 'Create property',
 		description: 'Creates a new property listing for the authenticated host.',
 	})
 	@ApiBody({ type: CreatePropertyDto })
+	@ApiConsumes('multipart/form-data')
 	@ApiOkResponse({ description: 'Property created successfully' })
-	async create(
-		@Body() body: CreatePropertyDto,
-		@CurrentUser() user: { address: string },
-	) {
+	async create(@Body() body: CreatePropertyDto, @CurrentUser() user: User) {
 		const result = await this.core.createProperty({
 			...body,
-			hostId: user.address,
-		} as CreatePropertyData);
+			hostId: user.owner,
+		});
 		return buildResponse(result, 'Property created successfully', true);
 	}
 
 	@Put(':id')
-	@UseGuards(JwtAuthGuard)
+	@UseGuards(JwtAuthDynamicGuard)
 	@ApiOperation({
 		summary: 'Edit property',
 		description:
@@ -70,51 +72,48 @@ export class PropertiesController {
 	})
 	@ApiParam({ name: 'id', description: 'Property ID', example: 1 })
 	@ApiBody({ type: EditPropertyDto })
+	@ApiConsumes('multipart/form-data')
 	@ApiOkResponse({ description: 'Property updated successfully' })
 	async edit(@Param('id', ParseIntPipe) id: number, @Body() body: EditPropertyDto) {
 		const result = await this.core.editProperty(id, body as EditPropertyData);
 		return buildResponse(result, 'Property updated successfully', true);
 	}
 
-	@Get()
+	@Get(':idPda')
 	@ApiOperation({
-		summary: 'List all properties',
-		description: 'Retrieve a paginated list of all published properties.',
+		summary: 'Get property by idPda',
+		description: 'Returns all data related to a property by its on-chain PDA identifier.',
 	})
-	@ApiOkResponse({ description: 'List of properties' })
-	@ApiQuery({
-		name: 'limit',
-		required: false,
-		description: 'Number of properties to return (default: 10)',
-		example: 10,
+	@ApiParam({
+		name: 'idPda',
+		description: "The property's on-chain PDA (44-character base58 string)",
+		example: '9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm',
 	})
-	@ApiQuery({
-		name: 'offset',
-		required: false,
-		description: 'Number of properties to skip (default: 0)',
-		example: 0,
-	})
-	async list(
-		@Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
-		@Query('offset', new ParseIntPipe({ optional: true })) offset?: number,
+	@ApiOkResponse({ description: 'Property found' })
+	async getOne(
+		@Param('idPda', new ParseSolAddrPipe('Address de propiedad no es valida'))
+		idPda: Address,
 	) {
-		const safeLimit = limit !== undefined && limit > 0 ? Math.min(limit, 100) : 10;
-		const safeOffset = offset !== undefined && offset >= 0 ? offset : 0;
-
-		const [properties, total] = await this.core.listProperties(safeLimit, safeOffset);
-		return buildPaginatedResponse(properties, 'Properties retrieved successfully', true, {
-			limit: safeLimit,
-			skip: safeOffset,
-			total,
-		});
+		const property = await this.core.getProperty(idPda);
+		return buildResponse(property, 'Property retrieved successfully', true);
 	}
 
-	@Get('filter')
+	@Get()
 	@ApiOperation({
 		summary: 'Filter properties',
 		description: 'Search published properties with filters and pagination.',
 	})
 	@ApiOkResponse({ description: 'Filtered list of properties' })
+	@ApiQuery({
+		name: 'hostId',
+		required: false,
+		description: 'Owner (host) Solana address',
+	})
+	@ApiQuery({
+		name: 'isActive',
+		required: false,
+		description: 'Filter by active status (default: true)',
+	})
 	@ApiQuery({
 		name: 'location',
 		required: false,
@@ -160,6 +159,8 @@ export class PropertiesController {
 		example: 10,
 	})
 	async filter(
+		@Query('hostId') hostId?: string,
+		@Query('isActive', new ParseBoolPipe({ optional: true })) isActive?: boolean,
 		@Query('location') location?: string,
 		@Query('checkIn') checkIn?: string,
 		@Query('checkOut') checkOut?: string,
@@ -176,6 +177,8 @@ export class PropertiesController {
 		const filters = (() => {
 			try {
 				return PropertyFiltersSchema.parse({
+					hostId,
+					isActive,
 					location,
 					checkIn,
 					checkOut,
@@ -212,7 +215,7 @@ export class PropertiesController {
 	})
 	@ApiParam({ name: 'id', description: 'Property ID', example: 1 })
 	@ApiOkResponse({ description: 'Property detail retrieved successfully' })
-	async getById(@Param('id', ParseIntPipe) id: number) {
+	async getById(@Param('id', new ParseSolAddrPipe()) id: Address) {
 		const result = await this.core.getProperty(id);
 		return buildResponse(result, 'Property retrieved successfully', true);
 	}

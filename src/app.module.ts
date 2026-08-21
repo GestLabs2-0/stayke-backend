@@ -18,6 +18,8 @@ import { AuthModule } from './authService/authModule.js';
 import { BookingsModule } from './bookingsService/bookingsModule.js';
 import { ChatModule } from './chatService/chatModule.js';
 import { PropertiesModule } from './propertiesService/propertiesModule.js';
+import { ReviewsModule } from './reviewService/reviewsModule.js';
+import { StrategiesModule } from './shared/strategies/strategies.module.js';
 import { UsersModule } from './usersService/usersModule.js';
 import { VerifyModule } from './verifyService/verifyModule.js';
 
@@ -28,6 +30,7 @@ import { VerifyModule } from './verifyService/verifyModule.js';
 			inject: [ConfigService],
 			useFactory: (config: ConfigService) => buildTypeOrmOptionsFromConfig(config),
 		}),
+		StrategiesModule,
 		LoggerModule,
 		DiditModule,
 		SolanaModule,
@@ -41,6 +44,7 @@ import { VerifyModule } from './verifyService/verifyModule.js';
 		BookingsModule,
 		ChatModule,
 		AdminModule,
+		ReviewsModule,
 	],
 	providers: [
 		{ provide: APP_PIPE, useClass: ZodValidationPipe },

@@ -1,18 +1,13 @@
+import { createHmac } from 'node:crypto';
+
 import cookie from '@fastify/cookie';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import {
-	createSignableMessage,
-	generateKeyPairSigner,
-	getBase58Decoder,
-	type KeyPairSigner,
-} from '@solana/kit';
+import { generateKeyPairSigner, type KeyPairSigner } from '@solana/kit';
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql';
-import type { StartedRedisContainer } from '@testcontainers/redis';
-import { Redis } from 'ioredis';
 import { ZodValidationPipe } from 'nestjs-zod';
 import nock from 'nock';
 import request from 'supertest';
@@ -22,9 +17,8 @@ import { HttpExceptionFilter } from '@/shared/filters/httpExceptionFilter.js';
 import { RequestLoggerInterceptor } from '@/shared/interceptors/requestLogger.interceptor.js';
 import { LoggerModule } from '@/shared/logger/logger.module.js';
 import { SolanaService } from '@/shared/solana/solana.service.js';
-import { AuthModule } from '@/src/authService/authModule.js';
 import { HealthModule } from '@/src/health/health.module.js';
-import { UsersStayke } from '@/src/usersService/entities/user.stayke.entity.js';
+import { UsersStayke } from '@/src/usersService/entities/user.entity.js';
 import { UsersModule } from '@/src/usersService/usersModule.js';
 import { VerifyModule } from '@/src/verifyService/verifyModule.js';
 import {
@@ -33,49 +27,50 @@ import {
 	stopPgContainer,
 } from '../../utils/test-container.js';
 import {
-	type RedisConnectionConfig,
-	startRedis,
-	stopRedis,
-} from '../../utils/test-container.redis.js';
+	createJwksRsaMock,
+	DYNAMIC_ENV_ID,
+	signDynamicToken,
+} from '../utils/dynamic-auth.js';
 
 const HOOK_TIMEOUT = 60_000;
+const DIDIT_BASE_URL = 'https://api.didit.me';
+const DIDIT_WORKFLOW_ID = 'stayke-v1.0';
+const DIDIT_WEBHOOK_SECRET = 'test-didit-webhook-secret';
+
+const { publicKeyPem, privateKeyPem } = vi.hoisted(() => {
+	const { generateKeyPairSync } = process.getBuiltinModule(
+		'node:crypto',
+	) as typeof import('node:crypto');
+	const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+	return {
+		publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+		privateKeyPem: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+	};
+});
+
+vi.mock('jwks-rsa', () => createJwksRsaMock(publicKeyPem));
 
 let app: NestFastifyApplication;
 let dataSource: DataSource;
 let pgContainer: StartedPostgreSqlContainer;
-let redisContainer: StartedRedisContainer;
-let redisConfig: RedisConnectionConfig;
-let redisClient: Redis;
 let testSigner: KeyPairSigner;
 
 const mockSolanaService = {
 	createIdentity: vi.fn(),
 	linkIdentity: vi.fn(),
-	verifySignatureLogin: vi.fn().mockResolvedValue(true),
 };
 
 beforeAll(async () => {
 	pgContainer = await startPgContainer();
 
-	const redis = await startRedis();
-	redisContainer = redis.container;
-	redisConfig = redis.config;
-
 	process.env.JWT_SECRET = 'test-jwt-secret';
-	process.env.REDIS_HOST = redisConfig.host;
-	process.env.REDIS_PORT = String(redisConfig.port);
-	process.env.REDIS_DB = String(redisConfig.db);
+	process.env.DYNAMIC_ENVIRONMENT_ID = DYNAMIC_ENV_ID;
 	process.env.DIDIT_API_KEY = 'test-didit-api-key';
+	process.env.DIDIT_WORKFLOW_ID = DIDIT_WORKFLOW_ID;
+	process.env.DIDIT_WEBHOOK_SECRET = DIDIT_WEBHOOK_SECRET;
+	process.env.DIDIT_BASE_URL = DIDIT_BASE_URL;
 
 	testSigner = await generateKeyPairSigner();
-
-	redisClient = new Redis({
-		host: redisConfig.host,
-		port: redisConfig.port,
-		db: redisConfig.db,
-		lazyConnect: true,
-	});
-	await redisClient.connect();
 
 	const moduleRef = await Test.createTestingModule({
 		imports: [
@@ -87,7 +82,6 @@ beforeAll(async () => {
 			LoggerModule,
 			HealthModule,
 			UsersModule,
-			AuthModule,
 			VerifyModule,
 		],
 		providers: [
@@ -100,7 +94,9 @@ beforeAll(async () => {
 		.useValue(mockSolanaService)
 		.compile();
 
-	app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
+	app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter(), {
+		rawBody: true,
+	});
 	await app.register(cookie as never);
 	app.setGlobalPrefix('api/v1.0');
 	await app.init();
@@ -113,8 +109,7 @@ beforeAll(async () => {
 }, HOOK_TIMEOUT);
 
 afterEach(async () => {
-	await dataSource.query('DELETE FROM stayke_users');
-	await redisClient.flushdb();
+	await dataSource.query('DELETE FROM users');
 	nock.cleanAll();
 	vi.clearAllMocks();
 });
@@ -122,9 +117,7 @@ afterEach(async () => {
 afterAll(async () => {
 	nock.enableNetConnect();
 	await app?.close();
-	await redisClient?.quit();
 	await stopPgContainer(pgContainer);
-	await stopRedis(redisContainer);
 }, HOOK_TIMEOUT);
 
 // --- Helpers ---
@@ -134,64 +127,56 @@ async function seedTestUser(overrides: Partial<UsersStayke> = {}): Promise<Users
 	return await repo.save({
 		owner: testSigner.address,
 		identity: '',
-		reputation: '6zL8jGvB3oPx1qRfT9yWkNcAeU5mJsVhD7rXnF2pCtQb',
-		deposited: '6zL8jGvB3oPx1qRfT9yWkNcAeU5mJsVhD7rXnF2pCtQb',
-		lending: null,
-		staked: null,
+		reputation: testSigner.address,
+		userProfile: testSigner.address,
+		deposited: 0,
+		lending: 0,
+		staked: 0,
 		isVerified: false,
+		diditSessionStatus: 'Not Started',
 		listings: null,
 		activeStay: null,
 		name: 'Test',
 		lastName: 'User',
+		phone: '1234567890',
+		address: 'Calle Falsa 123',
+		country: 'AR',
 		dateOfBirth: '1995-06-15',
 		email: 'test@example.com',
 		...overrides,
 	} as UsersStayke);
 }
 
-async function signMessage(message: string): Promise<string> {
-	const signable = createSignableMessage(message);
-	const [dict] = await testSigner.signMessages([signable]);
-	const sigBytes = dict[testSigner.address];
-	return getBase58Decoder().decode(sigBytes);
+function login(): string[] {
+	return [`DYNAMIC_JWT_TOKEN=${signDynamicToken(testSigner.address, privateKeyPem)}`];
 }
 
-function extractCookies(res: request.Response): string[] {
-	const raw = res.headers['set-cookie'];
-	if (!raw) return [];
-	return Array.isArray(raw) ? raw : [raw];
+function sendWebhook(payload: Record<string, unknown>) {
+	const signature = createHmac('sha256', DIDIT_WEBHOOK_SECRET)
+		.update(JSON.stringify(payload))
+		.digest('hex');
+
+	return request(app.getHttpServer())
+		.post('/api/v1.0/verification')
+		.set('x-signature-v2', signature)
+		.send(payload);
 }
 
-async function login(): Promise<string[]> {
-	const nonceRes = await request(app.getHttpServer())
-		.post('/api/v1.0/auth/nonce')
-		.send({ address: testSigner.address });
-
-	const signature = await signMessage(nonceRes.body.data.message);
-
-	const loginRes = await request(app.getHttpServer())
-		.post('/api/v1.0/auth/login')
-		.send({ address: testSigner.address, signature });
-
-	return extractCookies(loginRes);
-}
+const webhookDecision = {
+	id_verifications: [
+		{
+			issuing_state: 'AR',
+			document_type: 'DNI',
+			document_number: '12345678',
+		},
+	],
+};
 
 // --- Tests ---
 
 describe('POST /api/v1.0/verification (webhook)', () => {
-	it('debe procesar un webhook aprobado, crear identidad y retornar isVerified=true', async () => {
+	it('debe procesar un webhook aprobado, crear identidad y actualizar el usuario', async () => {
 		await seedTestUser();
-
-		nock('https://api.didit.me').get('/v3/session/session-abc/').reply(200, {
-			session_id: 'session-abc',
-			session_token: 'tok-xyz',
-			url: 'https://verify.didit.me/session-abc',
-			status: 'Approved',
-			workflow_id: 'stayke-v1.0',
-			workflow_version: 1,
-			vendor_data: testSigner.address,
-			metadata: {},
-		});
 
 		const identityPda = '8vHeSbTz5kLXEDTFTtNEdVixr8H7oqNJWPRkyQMCCqyS';
 		mockSolanaService.createIdentity.mockResolvedValue({
@@ -207,28 +192,14 @@ describe('POST /api/v1.0/verification (webhook)', () => {
 			userProfilePda: 'BpRLT1eF2vGo5wD3hJ6kM9nPxQrStUvW7yZ8aBcD4fGh',
 		});
 
-		const res = await request(app.getHttpServer())
-			.post('/api/v1.0/verification')
-			.send({
-				session_id: 'session-abc',
-				vendor_data: testSigner.address,
-				decision: {
-					id_verifications: [
-						{
-							issuing_state: 'AR',
-							document_type: 'DNI',
-							document_number: '12345678',
-						},
-					],
-				},
-			})
-			.expect(201);
+		const res = await sendWebhook({
+			session_id: 'session-abc',
+			vendor_data: testSigner.address,
+			status: 'Approved',
+			decision: webhookDecision,
+		}).expect(201);
 
-		expect(res.body.status).toBe(true);
-		expect(res.body.data).toEqual({
-			isVerified: true,
-			identity: identityPda,
-		});
+		expect(res.body).toEqual({});
 		expect(mockSolanaService.createIdentity).toHaveBeenCalledWith({
 			country: 'AR',
 			docType: 'DNI',
@@ -238,93 +209,71 @@ describe('POST /api/v1.0/verification (webhook)', () => {
 			id: new Uint8Array([1, 2, 3]),
 			authority: testSigner.address,
 		});
+
+		const repo = dataSource.getRepository(UsersStayke);
+		const savedUser = await repo.findOne({ where: { owner: testSigner.address } });
+		expect(savedUser?.isVerified).toBe(true);
+		expect(savedUser?.identity).toBe(identityPda);
+		expect(savedUser?.diditSessionStatus).toBe('Approved');
 	});
 
-	it('debe retornar isVerified=false cuando la sesión no está aprobada', async () => {
-		nock('https://api.didit.me').get('/v3/session/session-pending/').reply(200, {
+	it('debe guardar el estado de la sesión sin crear identidad cuando no está aprobada', async () => {
+		await seedTestUser();
+
+		const res = await sendWebhook({
 			session_id: 'session-pending',
-			session_token: 'tok-xyz',
-			url: 'https://verify.didit.me/session-pending',
-			status: 'In Progress',
-			workflow_id: 'stayke-v1.0',
-			workflow_version: 1,
 			vendor_data: testSigner.address,
-			metadata: {},
-		});
+			status: 'In Progress',
+			decision: webhookDecision,
+		}).expect(201);
 
-		const res = await request(app.getHttpServer())
-			.post('/api/v1.0/verification')
-			.send({
-				session_id: 'session-pending',
-				vendor_data: testSigner.address,
-				decision: {
-					id_verifications: [
-						{
-							issuing_state: 'AR',
-							document_type: 'DNI',
-							document_number: '12345678',
-						},
-					],
-				},
-			})
-			.expect(201);
-
-		expect(res.body.data).toEqual({
-			isVerified: false,
-			identity: null,
-		});
+		expect(res.body).toEqual({});
 		expect(mockSolanaService.createIdentity).not.toHaveBeenCalled();
+		expect(mockSolanaService.linkIdentity).not.toHaveBeenCalled();
+
+		const repo = dataSource.getRepository(UsersStayke);
+		const savedUser = await repo.findOne({ where: { owner: testSigner.address } });
+		expect(savedUser?.isVerified).toBe(false);
+		expect(savedUser?.diditSessionStatus).toBe('In Progress');
 	});
 
 	it('debe rechazar con 400 cuando vendor_data está vacío', async () => {
-		nock('https://api.didit.me').get('/v3/session/session-approved/').reply(200, {
+		await sendWebhook({
 			session_id: 'session-approved',
-			session_token: 'tok-xyz',
-			url: 'https://verify.didit.me/session-approved',
+			vendor_data: '',
 			status: 'Approved',
-			workflow_id: 'stayke-v1.0',
-			workflow_version: 1,
-			vendor_data: testSigner.address,
-			metadata: {},
-		});
-
-		await request(app.getHttpServer())
-			.post('/api/v1.0/verification')
-			.send({
-				session_id: 'session-approved',
-				vendor_data: '',
-				decision: {
-					id_verifications: [
-						{
-							issuing_state: 'AR',
-							document_type: 'DNI',
-							document_number: '12345678',
-						},
-					],
-				},
-			})
-			.expect(400);
+			decision: webhookDecision,
+		}).expect(400);
 	});
 
 	it('debe rechazar con 400 cuando el body no cumple el schema', async () => {
+		await sendWebhook({ session_id: 'abc' }).expect(400);
+	});
+
+	it('debe rechazar con 401 cuando falta la firma Didit', async () => {
 		await request(app.getHttpServer())
 			.post('/api/v1.0/verification')
-			.send({ session_id: 'abc' })
-			.expect(400);
+			.send({
+				session_id: 'session-abc',
+				vendor_data: testSigner.address,
+				status: 'Approved',
+				decision: webhookDecision,
+			})
+			.expect(401);
 	});
 });
 
 describe('POST /api/v1.0/verification/start', () => {
-	it('debe crear una sesión Didit y retornar sessionId + url', async () => {
+	it('debe crear una sesión Didit y retornar sessionId + url + status', async () => {
 		await seedTestUser();
-		const cookies = await login();
+		const cookies = login();
 
-		nock('https://api.didit.me').post('/v3/session/').reply(200, {
+		nock(DIDIT_BASE_URL).post('/v3/session/').reply(200, {
 			session_id: 'session-new',
 			session_token: 'tok-new',
 			url: 'https://verify.didit.me/session-new',
 			status: 'Not Started',
-			workflow_id: 'stayke-v1.0',
+			workflow_id: DIDIT_WORKFLOW_ID,
 			workflow_version: 1,
 			vendor_data: testSigner.address,
 			metadata: {},
@@ -349,10 +298,14 @@ describe('POST /api/v1.0/verification/start', () => {
 });
 
 describe('POST /api/v1.0/verification/progress', () => {
-	it('debe retornar isVerified=true e identity para un usuario verificado', async () => {
+	it('debe retornar isVerified=true, identity y diditSessionStatus para un usuario verificado', async () => {
 		const identityPda = '8vHeSbTz5kLXEDTFTtNEdVixr8H7oqNJWPRkyQMCCqyS';
-		await seedTestUser({ isVerified: true, identity: identityPda });
-		const cookies = await login();
+		await seedTestUser({
+			isVerified: true,
+			identity: identityPda,
+			diditSessionStatus: 'Approved',
+		});
+		const cookies = login();
 
 		const res = await request(app.getHttpServer())
 			.post('/api/v1.0/verification/progress')
@@ -363,21 +316,24 @@ describe('POST /api/v1.0/verification/progress', () => {
 		expect(res.body.data).toEqual({
 			isVerified: true,
 			identity: identityPda,
+			diditSessionStatus: 'Approved',
 		});
 	});
 
-	it('debe retornar isVerified=false e identity=null para un usuario no verificado', async () => {
+	it('debe retornar isVerified=false, identity=null y diditSessionStatus=Not Started para un usuario no verificado', async () => {
 		await seedTestUser();
-		const cookies = await login();
+		const cookies = login();
 
 		const res = await request(app.getHttpServer())
 			.post('/api/v1.0/verification/progress')
 			.set('Cookie', cookies)
 			.expect(201);
 
+		expect(res.body.status).toBe(true);
 		expect(res.body.data).toEqual({
 			isVerified: false,
 			identity: null,
+			diditSessionStatus: 'Not Started',
 		});
 	});
 

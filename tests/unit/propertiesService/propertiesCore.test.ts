@@ -3,13 +3,14 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PropertiesCore } from '@/src/propertiesService/app/propertiesCore.js';
 import type { ForPropertiesRepo } from '@/src/propertiesService/ports/drivens/ForPropertiesRepo.js';
 import type { StorageService } from '@/src/shared/storage/storage.port.js';
+import { DiditSessionStatus } from '@/src/types/didit.types.js';
 import { createMock, Mock } from '@/tests/utils/mock.js';
 
 const HOST_A = '9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm';
 
 const createData = {
 	hostId: HOST_A,
-	propertyPda: 'pda12345678901234567890123456789012345678901234',
+	pda: 'pda12345678901234567890123456789012345678901234',
 	title: 'Casa en la playa',
 	description: 'Hermosa casa frente al mar',
 	propertyType: 'casa' as const,
@@ -29,7 +30,11 @@ const createData = {
 	checkinTime: '14:00',
 	checkoutTime: '10:00',
 	houseRules: 'No fumar',
-	image: { buffer: Buffer.from('test'), filename: 'test.jpg', mimetype: 'image/jpeg' },
+	image: {
+		buffer: Buffer.from('test'),
+		filename: 'test.jpg',
+		mimetype: 'image/jpeg',
+	},
 };
 
 const savedProperty = {
@@ -61,13 +66,13 @@ describe('PropertiesCore', () => {
 
 			expect(result).toMatchObject({
 				hostId: HOST_A,
-				propertyPda: createData.propertyPda,
+				pda: createData.pda,
 				title: createData.title,
 				isActive: true,
 				imageKey: 'properties/abc123.jpg',
 			});
 			expect(mockRepo.findOne).toHaveBeenCalledWith({
-				propertyPda: createData.propertyPda,
+				pda: createData.pda,
 			});
 			expect(mockStorage.uploadImage).toHaveBeenCalledWith(
 				createData.image,
@@ -225,26 +230,53 @@ describe('PropertiesCore', () => {
 	});
 
 	describe('getProperty', () => {
-		it('debe retornar la propiedad con imageUrl', async () => {
-			mockRepo.findOne.mockResolvedValue(savedProperty);
+		it('debe devolver la propiedad con su host e imageUrl', async () => {
+			const host = {
+				owner: HOST_A,
+				identity: null,
+				reputation: 'rep',
+				userProfile: 'profile',
+				deposited: 0,
+				lending: 0,
+				staked: 0,
+				isVerified: true,
+				diditSessionStatus: 'Approved' as DiditSessionStatus,
+				listings: 1,
+				activeStay: null,
+				name: 'Juan',
+				lastName: 'Perez',
+				phone: '1234567890',
+				address: 'Calle Falsa 123',
+				country: 'AR',
+				dateOfBirth: '1990-01-01',
+				email: 'juan@example.com',
+			};
+			mockRepo.findOneWithHost.mockResolvedValue({
+				...savedProperty,
+				host,
+			});
 			mockStorage.buildPublicUrl.mockReturnValue(
 				'https://mock.s3.amazonaws.com/properties/abc123.jpg',
 			);
 
-			const result = await core.getProperty(1);
+			const result = await core.getProperty(savedProperty.pda);
 
 			expect(result).toMatchObject({
-				...savedProperty,
-				imageUrl: 'https://mock.s3.amazonaws.com/properties/abc123.jpg',
+				pda: savedProperty.pda,
+				title: savedProperty.title,
+				host,
 			});
-			expect(mockRepo.findOne).toHaveBeenCalledWith({ id: 1 });
-			expect(mockStorage.buildPublicUrl).toHaveBeenCalledWith('properties/abc123.jpg');
+			expect(result.imageUrl).toBe('https://mock.s3.amazonaws.com/properties/abc123.jpg');
+			expect(mockRepo.findOneWithHost).toHaveBeenCalledWith({ pda: savedProperty.pda });
+			expect(mockStorage.buildPublicUrl).toHaveBeenCalledWith(savedProperty.imageKey);
 		});
 
 		it('debe lanzar NotFoundException si la propiedad no existe', async () => {
-			mockRepo.findOne.mockResolvedValue(null);
+			mockRepo.findOneWithHost.mockResolvedValue(null);
 
-			await expect(core.getProperty(999)).rejects.toThrow(NotFoundException);
+			await expect(core.getProperty('pda-inexistente')).rejects.toThrow(
+				NotFoundException,
+			);
 			expect(mockStorage.buildPublicUrl).not.toHaveBeenCalled();
 		});
 	});

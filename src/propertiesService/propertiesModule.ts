@@ -4,7 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { STORAGE_SERVICE } from '@/shared/storage/storage.constants.js';
 import { StrategiesModule } from '@/shared/strategies/strategies.module.js';
 import { PropertiesRepo } from './adapters/drivens/PropertiesRepo.js';
-import { PropertiesController } from './adapters/drivers/PropertiesController.js';
+import { PropertiesController } from './adapters/drivers/properties.controller.js';
 import { compose } from './app/compositionRoot.js';
 import { Property as PropertyEntity } from './entities/property.entity.js';
 import { FOR_MANAGING_PROPERTIES } from './tokens.js';

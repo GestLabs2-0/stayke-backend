@@ -1,12 +1,17 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { address } from '@solana/kit';
 
+import { BookingStatus } from '@GestLabs2-0/stayke-escrow';
 import { BookingsCore } from '@/src/bookingsService/app/bookingsCore.js';
-import type { Booking } from '@/src/bookingsService/app/schemas/Booking.js';
+import type {
+	Booking,
+	BookingRelations,
+} from '@/src/bookingsService/app/schemas/Booking.js';
 import type { ForBookingsRepo } from '@/src/bookingsService/ports/drivens/ForBookingsRepo.js';
 import { createMock, Mock } from '@/tests/utils/mock.js';
 
-const VALID_ADDRESS = 'GAk7zcuMHh8XkHSFdWtt4vtiJZPp8MYadiET9KmEvixi';
-const VALID_ADDRESS_2 = '2qQusCyYK6Lv8wR2hi3ZNEEJgcTZnKYWo5kDMAZ61Aqj';
+const VALID_ADDRESS = address('GAk7zcuMHh8XkHSFdWtt4vtiJZPp8MYadiET9KmEvixi');
+const VALID_ADDRESS_2 = address('2qQusCyYK6Lv8wR2hi3ZNEEJgcTZnKYWo5kDMAZ61Aqj');
 const INVALID_SHORT = 'tooshort';
 
 const mockBooking = (overrides: Partial<Booking> = {}): Booking => ({
@@ -18,10 +23,40 @@ const mockBooking = (overrides: Partial<Booking> = {}): Booking => ({
 	totalPrice: 100_000_000,
 	checkIn: 1_717_200_000,
 	checkOut: 1_717_800_000,
-	status: 'Pending',
+	status: BookingStatus.Pending,
 	resellable: false,
 	guestReviewed: false,
 	hostReviewed: false,
+	...overrides,
+});
+
+const mockBookingRelations = (
+	overrides: Partial<BookingRelations> = {},
+): BookingRelations => ({
+	...mockBooking(),
+	propertyValues: {
+		title: 'Casa en la playa',
+		price: 150,
+		pda: VALID_ADDRESS_2,
+		imageKey: 'properties/abc.jpg',
+		address: 'Av. Peralta Ramos 1234',
+		city: 'Mar del Plata',
+		countryCode: 'AR',
+	},
+	guestValues: {
+		name: 'Ana',
+		lastName: 'Gómez',
+		userProfile: VALID_ADDRESS,
+		reputation: VALID_ADDRESS,
+		deposited: 0,
+	},
+	hostValues: {
+		name: 'Luis',
+		lastName: 'Perez',
+		userProfile: VALID_ADDRESS_2,
+		reputation: VALID_ADDRESS_2,
+		deposited: 0,
+	},
 	...overrides,
 });
 
@@ -36,7 +71,7 @@ describe('BookingsCore', () => {
 
 	describe('getBookings', () => {
 		it('debe retornar bookings y total desde el repo', async () => {
-			const booking = mockBooking();
+			const booking = mockBookingRelations();
 			mockRepo.findBookings.mockResolvedValue([[booking], 1]);
 
 			const [bookings, total] = await core.getBookings({});
@@ -52,7 +87,7 @@ describe('BookingsCore', () => {
 			const filter = {
 				host: VALID_ADDRESS,
 				guest: VALID_ADDRESS_2,
-				status: 'Pending' as const,
+				status: BookingStatus.Pending,
 				checkIn: 1_717_200_000,
 				checkOut: 1_717_800_000,
 				limit: 5,
@@ -72,14 +107,6 @@ describe('BookingsCore', () => {
 			expect(mockRepo.findBookings).toHaveBeenCalled();
 		});
 
-		it('debe lanzar BadRequestException si la address del host es inválida', () => {
-			expect(() => core.getBookings({ host: INVALID_SHORT })).toThrow(
-				BadRequestException,
-			);
-
-			expect(mockRepo.findBookings).not.toHaveBeenCalled();
-		});
-
 		it('debe validar la address del guest cuando se provee', async () => {
 			mockRepo.findBookings.mockResolvedValue([[], 0]);
 
@@ -87,13 +114,77 @@ describe('BookingsCore', () => {
 
 			expect(mockRepo.findBookings).toHaveBeenCalled();
 		});
+	});
 
-		it('debe lanzar BadRequestException si la address del guest es inválida', () => {
-			expect(() => core.getBookings({ guest: INVALID_SHORT })).toThrow(
-				BadRequestException,
-			);
+	describe('getBookedDates', () => {
+		const PROPERTY = VALID_ADDRESS;
 
-			expect(mockRepo.findBookings).not.toHaveBeenCalled();
+		it('debe delegar en repo.findBookedDates con el rango por defecto de 6 meses', async () => {
+			mockRepo.findBookedDates.mockResolvedValue([]);
+
+			await core.getBookedDates(PROPERTY);
+
+			const [filter] = mockRepo.findBookedDates.mock.calls[0];
+			expect(filter.property).toBe(PROPERTY);
+
+			const now = Date.now();
+			expect(filter.from.getTime()).toBeGreaterThanOrEqual(now - 5000);
+
+			const expectedEnd = new Date(filter.from);
+			expectedEnd.setUTCMonth(expectedEnd.getUTCMonth() + 6);
+			expect(filter.to.getTime()).toBe(expectedEnd.getTime());
+		});
+
+		it('debe pasar el rango explícito al repo', async () => {
+			mockRepo.findBookedDates.mockResolvedValue([]);
+			const from = new Date('2024-05-01');
+			const to = new Date('2024-12-31');
+
+			await core.getBookedDates(PROPERTY, from, to);
+
+			expect(mockRepo.findBookedDates).toHaveBeenCalledWith({
+				property: PROPERTY,
+				from,
+				to,
+			});
+		});
+
+		it('debe usar from + 6 meses como to cuando solo se provee from', async () => {
+			mockRepo.findBookedDates.mockResolvedValue([]);
+			const from = new Date('2024-05-01');
+
+			await core.getBookedDates(PROPERTY, from);
+
+			const expectedTo = new Date(from);
+			expectedTo.setUTCMonth(expectedTo.getUTCMonth() + 6);
+			expect(mockRepo.findBookedDates).toHaveBeenCalledWith({
+				property: PROPERTY,
+				from,
+				to: expectedTo,
+			});
+		});
+
+		it('debe lanzar BadRequestException si la property es inválida', () => {
+			expect(() => core.getBookedDates(INVALID_SHORT)).toThrow(BadRequestException);
+
+			expect(mockRepo.findBookedDates).not.toHaveBeenCalled();
+		});
+
+		it('debe lanzar BadRequestException si to no es posterior a from', () => {
+			expect(() =>
+				core.getBookedDates(PROPERTY, new Date('2024-12-31'), new Date('2024-05-01')),
+			).toThrow(BadRequestException);
+
+			expect(mockRepo.findBookedDates).not.toHaveBeenCalled();
+		});
+
+		it('debe retornar las fechas ocupadas del repo', async () => {
+			const bookedDates = [{ checkIn: '2024-05-31', checkOut: '2024-06-05' }];
+			mockRepo.findBookedDates.mockResolvedValue(bookedDates);
+
+			const result = await core.getBookedDates(PROPERTY);
+
+			expect(result).toEqual(bookedDates);
 		});
 	});
 

@@ -1,19 +1,16 @@
 import cookie from '@fastify/cookie';
+import multipart from '@fastify/multipart';
 import { Global, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import {
-	createSignableMessage,
-	generateKeyPairSigner,
-	getBase58Decoder,
-	type KeyPairSigner,
-} from '@solana/kit';
+import { generateKeyPairSigner, type KeyPairSigner } from '@solana/kit';
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import type { StartedRedisContainer } from '@testcontainers/redis';
 import { Redis } from 'ioredis';
+import jwt from 'jsonwebtoken';
 import { ZodValidationPipe } from 'nestjs-zod';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
@@ -25,7 +22,7 @@ import { STORAGE_SERVICE } from '@/shared/storage/storage.constants.js';
 import { AuthModule } from '@/src/authService/authModule.js';
 import { HealthModule } from '@/src/health/health.module.js';
 import { PropertiesModule } from '@/src/propertiesService/propertiesModule.js';
-import { UsersStayke } from '@/src/usersService/entities/user.stayke.entity.js';
+import { UsersStayke } from '@/src/usersService/entities/user.entity.js';
 import { UsersModule } from '@/src/usersService/usersModule.js';
 import {
 	getConnectionConfig,
@@ -40,11 +37,39 @@ import {
 
 const HOOK_TIMEOUT = 60_000;
 
+const DYNAMIC_ENV_ID = 'test-environment-id';
+
+// Genera un par RSA una sola vez (hoisted: disponible antes que el mock de jwks-rsa)
+const { publicKeyPem, privateKeyPem } = vi.hoisted(() => {
+	const { generateKeyPairSync } = process.getBuiltinModule(
+		'node:crypto',
+	) as typeof import('node:crypto');
+	const { publicKey, privateKey } = generateKeyPairSync('rsa', {
+		modulusLength: 2048,
+	});
+	return {
+		publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+		privateKeyPem: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+	};
+});
+
+// Mockea jwks-rsa: el JwtStrategyDynamic valida la firma contra el JWKS de Dynamic;
+// acá le devolvemos la clave pública local.
+vi.mock('jwks-rsa', () => ({
+	JwksClient: class {
+		getSigningKey() {
+			return { getPublicKey: () => publicKeyPem };
+		}
+	},
+}));
+
 const mockStorageService = {
 	buildPublicUrl: (key: string) => `https://mock.s3.amazonaws.com/${key}`,
 	uploadImage: async () => 'properties/mock-uuid.jpg',
 	replaceImage: async () => 'properties/mock-new-uuid.jpg',
-	deleteImage: async () => {},
+	deleteImage: async () => {
+		// mock
+	},
 };
 
 @Global()
@@ -70,6 +95,7 @@ beforeAll(async () => {
 	redisConfig = redis.config;
 
 	process.env.JWT_SECRET = 'test-jwt-secret';
+	process.env.DYNAMIC_ENVIRONMENT_ID = DYNAMIC_ENV_ID;
 	process.env.REDIS_HOST = redisConfig.host;
 	process.env.REDIS_PORT = String(redisConfig.port);
 	process.env.REDIS_DB = String(redisConfig.db);
@@ -107,6 +133,18 @@ beforeAll(async () => {
 
 	app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
 	await app.register(cookie as never);
+	await app.register(multipart, {
+		limits: { fileSize: 5 * 1024 * 1024 },
+		attachFieldsToBody: 'keyValues',
+		onFile: async function (part) {
+			const buffer = await part.toBuffer();
+			part.value = {
+				buffer,
+				filename: part.filename,
+				mimetype: part.mimetype,
+			};
+		},
+	});
 	app.setGlobalPrefix('api/v1.0');
 	await app.init();
 	await app.getHttpAdapter().getInstance().ready();
@@ -116,7 +154,7 @@ beforeAll(async () => {
 
 afterEach(async () => {
 	await dataSource.query('DELETE FROM properties');
-	await dataSource.query('DELETE FROM stayke_users');
+	await dataSource.query('DELETE FROM users');
 	await redisClient.flushdb();
 });
 
@@ -135,54 +173,73 @@ async function seedTestUser(overrides: Partial<UsersStayke> = {}): Promise<Users
 		owner: testSigner.address,
 		identity: '',
 		reputation: '',
-		deposited: '',
-		lending: null,
-		staked: null,
+		userProfile: '',
+		deposited: 0,
+		lending: 0,
+		staked: 0,
 		isVerified: false,
 		listings: null,
 		activeStay: null,
 		name: 'Test',
 		lastName: 'User',
+		phone: '1234567890',
+		address: 'Calle Falsa 123',
+		country: 'AR',
 		dateOfBirth: '1995-06-15',
 		email: 'test@example.com',
 		...overrides,
 	} as UsersStayke);
 }
 
-async function signMessage(message: string): Promise<string> {
-	const signable = createSignableMessage(message);
-	const [dict] = await testSigner.signMessages([signable]);
-	const sigBytes = dict[testSigner.address];
-	return getBase58Decoder().decode(sigBytes);
-}
-
-function extractCookies(res: request.Response): string[] {
-	const raw = res.headers['set-cookie'];
-	if (!raw) return [];
-	return Array.isArray(raw) ? raw : [raw];
+// Firma un token "Dynamic" local con la clave privada del par RSA de prueba.
+// El JwtStrategyDynamic lo valida contra el JWKS mockeado (clave pública).
+function signDynamicToken(): string {
+	return jwt.sign(
+		{
+			sub: testSigner.address,
+			iss: `app.dynamicauth.com/${DYNAMIC_ENV_ID}`,
+			scope: 'user:basic',
+			verified_credentials: {
+				address: testSigner.address,
+				chain: 'solana',
+				id: 'test-credential',
+				wallet_name: 'test-wallet',
+			},
+		},
+		privateKeyPem,
+		{ algorithm: 'RS256', expiresIn: '1h' },
+	);
 }
 
 async function login(): Promise<string[]> {
 	await seedTestUser();
+	return [`DYNAMIC_JWT_TOKEN=${signDynamicToken()}`];
+}
 
-	const nonceRes = await request(app.getHttpServer())
-		.post('/api/v1.0/auth/nonce')
-		.send({ address: testSigner.address });
-
-	const signature = await signMessage(nonceRes.body.data.message);
-
-	const loginRes = await request(app.getHttpServer())
-		.post('/api/v1.0/auth/login')
-		.send({ address: testSigner.address, signature });
-
-	return extractCookies(loginRes);
+// Arma una petición multipart/form-data: cada campo del objeto va como field y la
+// imagen (si viene) como archivo adjunto, tal como lo envía el frontend.
+function multipartRequest(
+	req: request.Test,
+	data: Record<string, unknown>,
+	image?: { buffer: Buffer; filename: string; mimetype: string },
+): request.Test {
+	for (const [key, value] of Object.entries(data)) {
+		if (key !== 'image') req.field(key, String(value));
+	}
+	if (image) {
+		req.attach('image', image.buffer, {
+			filename: image.filename,
+			contentType: image.mimetype,
+		});
+	}
+	return req;
 }
 
 // --- Test data ---
 
 const validProperty = {
 	hostId: '9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm',
-	propertyPda: '9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm',
+	pda: '9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm',
 	title: 'Casa en la playa',
 	description: 'Hermosa casa frente al mar',
 	propertyType: 'casa',
@@ -203,7 +260,7 @@ const validProperty = {
 	checkoutTime: '10:00',
 	houseRules: 'No fumar',
 	image: {
-		buffer: { type: 'Buffer', data: [116, 101, 115, 116] },
+		buffer: Buffer.from('test'),
 		filename: 'test.jpg',
 		mimetype: 'image/jpeg',
 	},
@@ -213,11 +270,11 @@ describe('POST /api/v1.0/properties', () => {
 	it('debe crear una propiedad exitosamente', async () => {
 		const cookies = await login();
 
-		const res = await request(app.getHttpServer())
-			.post('/api/v1.0/properties')
-			.set('Cookie', cookies)
-			.send(validProperty)
-			.expect(201);
+		const res = await multipartRequest(
+			request(app.getHttpServer()).post('/api/v1.0/properties').set('Cookie', cookies),
+			validProperty,
+			validProperty.image,
+		).expect(201);
 
 		expect(res.body.status).toBe(true);
 		expect(res.body.data).toMatchObject({
@@ -230,10 +287,11 @@ describe('POST /api/v1.0/properties', () => {
 	});
 
 	it('debe rechazar sin token', async () => {
-		await request(app.getHttpServer())
-			.post('/api/v1.0/properties')
-			.send(validProperty)
-			.expect(401);
+		await multipartRequest(
+			request(app.getHttpServer()).post('/api/v1.0/properties'),
+			validProperty,
+			validProperty.image,
+		).expect(401);
 	});
 });
 
@@ -251,10 +309,11 @@ describe('GET /api/v1.0/properties', () => {
 	it('debe listar propiedades creadas', async () => {
 		const cookies = await login();
 
-		await request(app.getHttpServer())
-			.post('/api/v1.0/properties')
-			.set('Cookie', cookies)
-			.send(validProperty);
+		await multipartRequest(
+			request(app.getHttpServer()).post('/api/v1.0/properties').set('Cookie', cookies),
+			validProperty,
+			validProperty.image,
+		);
 
 		const res = await request(app.getHttpServer())
 			.get('/api/v1.0/properties')
@@ -267,18 +326,17 @@ describe('GET /api/v1.0/properties', () => {
 	it('debe respetar limit y offset', async () => {
 		const cookies = await login();
 
-		await request(app.getHttpServer())
-			.post('/api/v1.0/properties')
-			.set('Cookie', cookies)
-			.send(validProperty);
+		await multipartRequest(
+			request(app.getHttpServer()).post('/api/v1.0/properties').set('Cookie', cookies),
+			validProperty,
+			validProperty.image,
+		);
 
-		await request(app.getHttpServer())
-			.post('/api/v1.0/properties')
-			.set('Cookie', cookies)
-			.send({
-				...validProperty,
-				propertyPda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa',
-			});
+		await multipartRequest(
+			request(app.getHttpServer()).post('/api/v1.0/properties').set('Cookie', cookies),
+			{ ...validProperty, pda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa' },
+			validProperty.image,
+		);
 
 		const res = await request(app.getHttpServer())
 			.get('/api/v1.0/properties?limit=1&offset=0')
@@ -293,18 +351,20 @@ describe('PUT /api/v1.0/properties/:id', () => {
 	it('debe editar una propiedad exitosamente', async () => {
 		const cookies = await login();
 
-		const createRes = await request(app.getHttpServer())
-			.post('/api/v1.0/properties')
-			.set('Cookie', cookies)
-			.send(validProperty);
+		const createRes = await multipartRequest(
+			request(app.getHttpServer()).post('/api/v1.0/properties').set('Cookie', cookies),
+			validProperty,
+			validProperty.image,
+		);
 
 		const id = createRes.body.data.id;
 
-		const editRes = await request(app.getHttpServer())
-			.put(`/api/v1.0/properties/${id}`)
-			.set('Cookie', cookies)
-			.send({ title: 'Nuevo título', price: 200.0 })
-			.expect(200);
+		const editRes = await multipartRequest(
+			request(app.getHttpServer())
+				.put(`/api/v1.0/properties/${id}`)
+				.set('Cookie', cookies),
+			{ title: 'Nuevo título', price: 200.0 },
+		).expect(200);
 
 		expect(editRes.body.data.title).toBe('Nuevo título');
 	});
@@ -312,25 +372,25 @@ describe('PUT /api/v1.0/properties/:id', () => {
 	it('debe retornar 404 si la propiedad no existe', async () => {
 		const cookies = await login();
 
-		await request(app.getHttpServer())
-			.put('/api/v1.0/properties/99999')
-			.set('Cookie', cookies)
-			.send({ title: 'test' })
-			.expect(404);
+		await multipartRequest(
+			request(app.getHttpServer())
+				.put('/api/v1.0/properties/99999')
+				.set('Cookie', cookies),
+			{ title: 'test' },
+		).expect(404);
 	});
 
 	it('debe rechazar sin token', async () => {
-		await request(app.getHttpServer())
-			.put('/api/v1.0/properties/1')
-			.send({ title: 'test' })
-			.expect(401);
+		await multipartRequest(request(app.getHttpServer()).put('/api/v1.0/properties/1'), {
+			title: 'test',
+		}).expect(401);
 	});
 });
 
-describe('GET /api/v1.0/properties/filter', () => {
+describe('GET /api/v1.0/properties', () => {
 	it('debe retornar lista vacía sin propiedades', async () => {
 		const res = await request(app.getHttpServer())
-			.get('/api/v1.0/properties/filter')
+			.get('/api/v1.0/properties')
 			.expect(200);
 
 		expect(res.body.status).toBe(true);
@@ -359,7 +419,7 @@ describe('GET /api/v1.0/properties/filter', () => {
 		);
 		const repo = dataSource.getRepository(Property);
 		await repo.update(
-			{ propertyPda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa' },
+			{ pda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa' },
 			{ isActive: false },
 		);
 
@@ -414,7 +474,7 @@ describe('GET /api/v1.0/properties/filter', () => {
 			});
 
 		const res = await request(app.getHttpServer())
-			.get('/api/v1.0/properties/filter?guests=6')
+			.get('/api/v1.0/properties?guests=6')
 			.expect(200);
 
 		expect(res.body.data).toHaveLength(1);
@@ -522,7 +582,7 @@ describe('GET /api/v1.0/properties/filter', () => {
 		}
 
 		const page1 = await request(app.getHttpServer())
-			.get('/api/v1.0/properties/filter?limit=2&page=1')
+			.get('/api/v1.0/properties?limit=2&page=1')
 			.expect(200);
 
 		expect(page1.body.data).toHaveLength(2);
@@ -532,7 +592,7 @@ describe('GET /api/v1.0/properties/filter', () => {
 		expect(page1.body.meta.hasNextPage).toBe(true);
 
 		const page2 = await request(app.getHttpServer())
-			.get('/api/v1.0/properties/filter?limit=2&page=2')
+			.get('/api/v1.0/properties?limit=2&page=2')
 			.expect(200);
 
 		expect(page2.body.data).toHaveLength(1);
@@ -543,75 +603,52 @@ describe('GET /api/v1.0/properties/filter', () => {
 
 	it('debe retornar 400 con formato de hora inválido', async () => {
 		await request(app.getHttpServer())
-			.get('/api/v1.0/properties/filter?checkIn=invalid')
+			.get('/api/v1.0/properties?checkIn=invalid')
 			.expect(400);
 	});
 });
 
-describe('GET /api/v1.0/properties/:id', () => {
-	it('debe retornar el detalle completo con imageUrl y shape estable', async () => {
+describe('GET /api/v1.0/properties/:idPda', () => {
+	it('debe retornar la propiedad por su idPda', async () => {
 		const cookies = await login();
 
-		const createRes = await request(app.getHttpServer())
-			.post('/api/v1.0/properties')
-			.set('Cookie', cookies)
-			.send(validProperty);
+		const createRes = await multipartRequest(
+			request(app.getHttpServer()).post('/api/v1.0/properties').set('Cookie', cookies),
+			validProperty,
+			validProperty.image,
+		);
 
-		const id = createRes.body.data.id;
+		const pda = createRes.body.data.pda;
 
 		const res = await request(app.getHttpServer())
-			.get(`/api/v1.0/properties/${id}`)
+			.get(`/api/v1.0/properties/${pda}`)
 			.expect(200);
 
 		expect(res.body.status).toBe(true);
-		expect(res.body.message).toBe('Property retrieved successfully');
+		expect(res.body.data).toMatchObject({
+			pda,
+			title: 'Casa en la playa',
+			isActive: true,
+		});
+		expect(res.body.data.imageUrl).toBe(
+			`https://mock.s3.amazonaws.com/${createRes.body.data.imageKey}`,
+		);
+		expect(res.body.data.host).toMatchObject({
+			owner: testSigner.address,
+			name: 'Test',
+			lastName: 'User',
+		});
+	});
 
-		const { data } = res.body;
-
-		expect(Object.keys(data).sort()).toEqual([
-			'address',
-			'addressHint',
-			'bathrooms',
-			'bedrooms',
-			'checkinTime',
-			'checkoutTime',
-			'city',
-			'countryCode',
-			'created_at',
-			'description',
-			'hashedValue',
-			'hostId',
-			'houseRules',
-			'id',
-			'imageKey',
-			'imageUrl',
-			'isActive',
-			'latitude',
-			'longitude',
-			'maxGuest',
-			'maxNights',
-			'minNights',
-			'price',
-			'propertyPda',
-			'propertyType',
-			'state',
-			'title',
-			'updated_at',
-		]);
-
-		expect(typeof data.id).toBe('number');
-		expect(typeof data.title).toBe('string');
-		expect(typeof data.imageUrl).toBe('string');
-		expect(data.imageUrl).toContain(data.imageKey);
-		expect(data.created_at).toBeDefined();
-		expect(data.updated_at).toBeDefined();
+	it('debe retornar 400 si idPda no es una address válida', async () => {
+		await request(app.getHttpServer())
+			.get('/api/v1.0/properties/not-a-valid-address')
+			.expect(400);
 	});
 
 	it('debe retornar 404 si la propiedad no existe', async () => {
-		await request(app.getHttpServer()).get('/api/v1.0/properties/99999').expect(404);
-	});
-
-	it('debe retornar 400 si el id no es numérico', async () => {
-		await request(app.getHttpServer()).get('/api/v1.0/properties/abc').expect(400);
+		await request(app.getHttpServer())
+			.get('/api/v1.0/properties/9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm')
+			.expect(404);
 	});
 });
