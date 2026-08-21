@@ -1,5 +1,5 @@
 import { Inject } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
 import {
 	ConnectedSocket,
 	MessageBody,
@@ -9,8 +9,11 @@ import {
 	WebSocketServer,
 	WsException,
 } from '@nestjs/websockets';
+import jwt from 'jsonwebtoken';
+import { JwksClient } from 'jwks-rsa';
 import { Server, Socket } from 'socket.io';
 
+import { UserRepo } from '@/src/usersService/adapters/drivens/UsersRepo.js';
 import type { ForManagingChat } from '../../ports/drivers/ForManagingChat.js';
 import { FOR_MANAGING_CHAT } from '../../tokens.js';
 
@@ -29,23 +32,72 @@ export class ChatGateway implements OnGatewayInit {
 	@WebSocketServer()
 	server!: Server;
 
+	private readonly jwksClient: JwksClient;
+
 	constructor(
 		@Inject(FOR_MANAGING_CHAT)
 		private readonly core: ForManagingChat,
-		private readonly jwtService: JwtService,
-	) {}
+		private readonly config: ConfigService,
+		private readonly userRepo: UserRepo,
+	) {
+		const environmentId = this.config.getOrThrow<string>('DYNAMIC_ENVIRONMENT_ID');
+		this.jwksClient = new JwksClient({
+			jwksUri: `https://app.dynamicauth.com/api/v0/sdk/${environmentId}/.well-known/jwks`,
+			cache: true,
+			rateLimit: true,
+			cacheMaxEntries: 5,
+			cacheMaxAge: 600_000,
+		});
+	}
 
 	afterInit(server: Server) {
 		server.use((socket: SocketWithUser, next) => {
 			const token = socket.handshake.auth?.token;
-			try {
-				const payload = this.jwtService.verify(token);
-				socket.data.user = { address: payload.address };
-				next();
-			} catch {
+			if (!token) {
 				next(new Error('Unauthorized'));
+				return;
 			}
+			this.verifyDynamicToken(token)
+				.then(address => {
+					socket.data.user = { address };
+					next();
+				})
+				.catch(() => next(new Error('Unauthorized')));
 		});
+	}
+
+	/**
+	 * Verifica el JWT de Dynamic Labs (RS256 / JWKS) replicando la estrategia
+	 * `dynamic-jwt` existente: scope `user:basic` + usuario existente en DB.
+	 * Devuelve la wallet del usuario (`user.owner`).
+	 */
+	private async verifyDynamicToken(token: string): Promise<string> {
+		const environmentId = this.config.getOrThrow<string>('DYNAMIC_ENVIRONMENT_ID');
+		const key = await this.jwksClient.getSigningKey();
+		const payload = jwt.verify(token, key.getPublicKey(), {
+			algorithms: ['RS256'],
+			issuer: `app.dynamicauth.com/${environmentId}`,
+		}) as {
+			scope?: string;
+			email?: string;
+			verified_credentials?: { address?: string };
+		};
+
+		if (!(payload.scope ?? '').split(' ').includes('user:basic')) {
+			throw new Error('Authentication incomplete');
+		}
+
+		const user = payload.email
+			? await this.userRepo.findOne({ email: payload.email })
+			: await this.userRepo.findOne({
+					owner: payload.verified_credentials?.address,
+				});
+
+		if (!user) {
+			throw new Error('Usuario no existe');
+		}
+
+		return user.owner;
 	}
 
 	@SubscribeMessage('chat:join')

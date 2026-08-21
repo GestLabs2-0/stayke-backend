@@ -21,7 +21,7 @@ import { ChatModule } from '@/src/chatService/chatModule.js';
 import { Conversation } from '@/src/chatService/entities/conversation.entity.js';
 import { Message } from '@/src/chatService/entities/message.entity.js';
 import { Property } from '@/src/propertiesService/entities/property.entity.js';
-import { UsersStayke } from '@/src/usersService/entities/user.stayke.entity.js';
+import { UsersStayke } from '@/src/usersService/entities/user.entity.js';
 import {
 	getConnectionConfig,
 	startPgContainer,

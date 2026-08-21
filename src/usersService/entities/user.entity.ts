@@ -62,4 +62,7 @@ export class UsersStayke extends BaseEntity {
 
 	@Column({ type: 'varchar', length: 45, nullable: true, unique: true })
 	email!: string;
+
+	@Column({ type: 'varchar', length: 500, nullable: true, name: 'avatar_url' })
+	avatarUrl!: string | null;
 }

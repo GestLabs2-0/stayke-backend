@@ -1,6 +1,8 @@
 import {
+	BadRequestException,
 	Body,
 	Controller,
+	ForbiddenException,
 	Get,
 	Inject,
 	Param,
@@ -12,6 +14,7 @@ import {
 } from '@nestjs/common';
 import {
 	ApiBody,
+	ApiConsumes,
 	ApiCreatedResponse,
 	ApiOkResponse,
 	ApiOperation,
@@ -20,6 +23,7 @@ import {
 	ApiTags,
 } from '@nestjs/swagger';
 
+import { CurrentUser } from '@/shared/decorators/currentUser.decorator.js';
 import { ApiErrorsWithConflict } from '@/shared/swagger/decorators/apiErrorsWithConflict.decorator.js';
 import { ApiErrorsWithNotFound } from '@/shared/swagger/decorators/apiErrorsWithNotFound.decorator.js';
 import { JwtAuthDynamicGuard } from '@/src/shared/guards/jwtAuthDynamic.guard.js';
@@ -27,6 +31,8 @@ import {
 	buildPaginatedResponse,
 	buildResponse,
 } from '@/src/shared/utils/buildResponse.js';
+import type { UploadableFile } from '@/src/types/storage.types.js';
+import type { User } from '../../app/schemas/User.js';
 import {
 	UserCreatedResponseDto,
 	UserListResponseDto,
@@ -118,5 +124,41 @@ export class UserController {
 		const result = await this.usersCore.editUser(owner, data);
 
 		return buildResponse(result, 'User updated successfully', true);
+	}
+
+	@Put(':owner/avatar')
+	@ApiOperation({
+		summary: 'Upload user avatar',
+		description:
+			'Uploads a new avatar image for an existing user. Only the authenticated owner can upload their own avatar.',
+	})
+	@ApiParam({
+		name: 'owner',
+		description: 'Solana wallet address of the user',
+		example: '5kUeXqPYRvFJ1iTNxpCjL...',
+	})
+	@ApiConsumes('multipart/form-data')
+	@ApiOkResponse({
+		description: 'Avatar updated successfully',
+		type: UserUpdatedResponseDto,
+	})
+	@ApiErrorsWithNotFound()
+	@UseGuards(JwtAuthDynamicGuard)
+	async uploadAvatar(
+		@Param('owner') owner: string,
+		@Body() body: { file: UploadableFile },
+		@CurrentUser() user: User,
+	) {
+		if (!body?.file?.buffer) {
+			throw new BadRequestException('Avatar file is required');
+		}
+
+		if (user?.owner !== owner) {
+			throw new ForbiddenException('You can only upload your own avatar');
+		}
+
+		const result = await this.usersCore.uploadAvatar(owner, body.file);
+
+		return buildResponse(result, 'Avatar updated successfully', true);
 	}
 }

@@ -1,5 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 
+import type { StorageService } from '@/src/shared/storage/storage.port.js';
 import type { CreateUser } from '@/src/usersService/app/schemas/CreateUser.js';
 import type { User } from '@/src/usersService/app/schemas/User.js';
 import { UsersCore } from '@/src/usersService/app/usersCore.js';
@@ -41,13 +42,20 @@ const validUser = {
 	email: 'juan@example.com',
 } satisfies User;
 
+const mockStorage: StorageService = {
+	uploadImage: async () => '',
+	replaceImage: async () => '',
+	deleteImage: async () => {},
+	buildPublicUrl: (key: string) => `https://cdn.stayke.test/${key}`,
+};
+
 describe('UsersCore', () => {
 	let core: UsersCore;
 	let mockRepo: Mock<ForUsersRepo>;
 
 	beforeEach(() => {
 		mockRepo = createMock<ForUsersRepo>();
-		core = new UsersCore(mockRepo);
+		core = new UsersCore(mockRepo, mockStorage);
 	});
 
 	describe('createNewUser', () => {

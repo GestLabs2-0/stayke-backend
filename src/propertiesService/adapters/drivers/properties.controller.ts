@@ -206,17 +206,4 @@ export class PropertiesController {
 			total,
 		});
 	}
-
-	@Get(':id')
-	@ApiOperation({
-		summary: 'Get property detail',
-		description:
-			'Retrieve full detail of a single property by ID, including the public image URL.',
-	})
-	@ApiParam({ name: 'id', description: 'Property ID', example: 1 })
-	@ApiOkResponse({ description: 'Property detail retrieved successfully' })
-	async getById(@Param('id', new ParseSolAddrPipe()) id: Address) {
-		const result = await this.core.getProperty(id);
-		return buildResponse(result, 'Property retrieved successfully', true);
-	}
 }

@@ -3,6 +3,9 @@ import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import { STORAGE_SERVICE } from '@/shared/storage/storage.constants.js';
+import { UsersModule } from '@/src/usersService/usersModule.js';
+import { StrategiesModule } from '../shared/strategies/strategies.module.js';
 import { ChatRepo } from './adapters/drivens/ChatRepo.js';
 import { ChatController } from './adapters/drivers/ChatController.js';
 import { ChatGateway } from './adapters/drivers/ChatGateway.js';
@@ -14,13 +17,8 @@ import { FOR_MANAGING_CHAT } from './tokens.js';
 @Module({
 	imports: [
 		TypeOrmModule.forFeature([ConversationEntity, MessageEntity]),
-		JwtModule.registerAsync({
-			inject: [ConfigService],
-			useFactory: (config: ConfigService) => ({
-				secret: config.getOrThrow<string>('JWT_SECRET'),
-				signOptions: { expiresIn: '15m' },
-			}),
-		}),
+		StrategiesModule,
+		UsersModule,
 	],
 	controllers: [ChatController],
 	providers: [
@@ -28,8 +26,8 @@ import { FOR_MANAGING_CHAT } from './tokens.js';
 		ChatGateway,
 		{
 			provide: FOR_MANAGING_CHAT,
-			inject: [ChatRepo],
-			useFactory: (repo: ChatRepo) => compose(repo),
+			inject: [ChatRepo, STORAGE_SERVICE],
+			useFactory: (repo: ChatRepo, storage) => compose(repo, storage),
 		},
 	],
 })

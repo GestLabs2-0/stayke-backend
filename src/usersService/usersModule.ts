@@ -1,6 +1,7 @@
 import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import { STORAGE_SERVICE } from '@/shared/storage/storage.constants.js';
 import { StrategiesModule } from '@/shared/strategies/strategies.module.js';
 import { UserRepo } from './adapters/drivens/UsersRepo.js';
 import { UserController } from './adapters/drivers/user.controller.js';
@@ -15,8 +16,8 @@ import { FOR_MANAGING_USERS } from './tokens.js';
 		UserRepo,
 		{
 			provide: FOR_MANAGING_USERS,
-			useFactory: (repo: UserRepo) => compose(repo),
-			inject: [UserRepo],
+			useFactory: (repo: UserRepo, storage) => compose(repo, storage),
+			inject: [UserRepo, STORAGE_SERVICE],
 		},
 	],
 	exports: [UserRepo],

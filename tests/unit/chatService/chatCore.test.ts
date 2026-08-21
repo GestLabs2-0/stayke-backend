@@ -9,6 +9,7 @@ import { ChatCore } from '@/src/chatService/app/chatCore.js';
 import type { Conversation } from '@/src/chatService/app/schemas/Conversation.js';
 import type { Message } from '@/src/chatService/app/schemas/Message.js';
 import type { ForChatRepo } from '@/src/chatService/ports/drivens/ForChatRepo.js';
+import type { StorageService } from '@/src/shared/storage/storage.port.js';
 import { createMock, Mock } from '@/tests/utils/mock.js';
 
 const VALID_ADDRESS = 'GAk7zcuMHh8XkHSFdWtt4vtiJZPp8MYadiET9KmEvixi';
@@ -36,13 +37,20 @@ const mockMessage = (overrides: Partial<Message> = {}): Message => ({
 	...overrides,
 });
 
+const mockStorage: StorageService = {
+	uploadImage: async () => '',
+	replaceImage: async () => '',
+	deleteImage: async () => {},
+	buildPublicUrl: (key: string) => `https://cdn.stayke.test/${key}`,
+};
+
 describe('ChatCore', () => {
 	let core: ChatCore;
 	let mockRepo: Mock<ForChatRepo>;
 
 	beforeEach(() => {
 		mockRepo = createMock<ForChatRepo>();
-		core = new ChatCore(mockRepo);
+		core = new ChatCore(mockRepo, mockStorage);
 	});
 
 	describe('createConversation', () => {
@@ -144,13 +152,37 @@ describe('ChatCore', () => {
 	});
 
 	describe('listConversations', () => {
-		it('debe retornar conversaciones y total desde el repo', async () => {
-			const conversations = [mockConversation()];
-			mockRepo.findConversationsByUser.mockResolvedValue([conversations, 1]);
+		it('debe retornar conversaciones con contactos públicos y total desde el repo', async () => {
+			const conversation = {
+				...mockConversation(),
+				guest: {
+					owner: VALID_ADDRESS,
+					name: 'Guest',
+					lastName: 'Uno',
+					avatarUrl: 'avatars/g.png',
+				},
+				host: { owner: VALID_ADDRESS_2, name: 'Host', lastName: 'Dos', avatarUrl: null },
+			};
+			mockRepo.findConversationsByUser.mockResolvedValue([[conversation], 1]);
 
 			const [result, total] = await core.listConversations(VALID_ADDRESS);
 
-			expect(result).toEqual(conversations);
+			expect(result[0]).toMatchObject({
+				guestId: VALID_ADDRESS,
+				hostId: VALID_ADDRESS_2,
+				guest: {
+					owner: VALID_ADDRESS,
+					name: 'Guest',
+					lastName: 'Uno',
+					avatarUrl: 'https://cdn.stayke.test/avatars/g.png',
+				},
+				host: {
+					owner: VALID_ADDRESS_2,
+					name: 'Host',
+					lastName: 'Dos',
+					avatarUrl: null,
+				},
+			});
 			expect(total).toBe(1);
 			expect(mockRepo.findConversationsByUser).toHaveBeenCalledWith(
 				VALID_ADDRESS,
@@ -175,13 +207,22 @@ describe('ChatCore', () => {
 	});
 
 	describe('getConversation', () => {
-		it('debe retornar la conversación si existe', async () => {
-			const conversation = mockConversation();
+		it('debe retornar la conversación con contactos públicos si existe', async () => {
+			const conversation = {
+				...mockConversation(),
+				guest: { owner: VALID_ADDRESS, name: 'Guest', lastName: 'Uno', avatarUrl: null },
+				host: { owner: VALID_ADDRESS_2, name: 'Host', lastName: 'Dos', avatarUrl: null },
+			};
 			mockRepo.findConversationById.mockResolvedValue(conversation);
 
 			const result = await core.getConversation(1);
 
-			expect(result).toEqual(conversation);
+			expect(result).toMatchObject({
+				guestId: VALID_ADDRESS,
+				hostId: VALID_ADDRESS_2,
+				guest: { owner: VALID_ADDRESS, name: 'Guest', lastName: 'Uno', avatarUrl: null },
+				host: { owner: VALID_ADDRESS_2, name: 'Host', lastName: 'Dos', avatarUrl: null },
+			});
 			expect(mockRepo.findConversationById).toHaveBeenCalledWith(1);
 		});
 

@@ -30,7 +30,10 @@ export class ChatRepo implements ForChatRepo {
 	}
 
 	findConversationById(id: number): Promise<Conversation | null> {
-		return this.conversationRepo.findOne({ where: { id } });
+		return this.conversationRepo.findOne({
+			where: { id },
+			relations: { guest: true, host: true },
+		});
 	}
 
 	findConversationsByUser(
@@ -40,6 +43,7 @@ export class ChatRepo implements ForChatRepo {
 	): Promise<[Conversation[], number]> {
 		return this.conversationRepo.findAndCount({
 			where: [{ guestId: userId }, { hostId: userId }],
+			relations: { guest: true, host: true },
 			take: limit ?? 10,
 			skip: offset ?? 0,
 			order: { updated_at: 'DESC' },

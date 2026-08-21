@@ -1,4 +1,4 @@
-export type ImageFolder = 'properties' | 'bookings';
+export type ImageFolder = 'properties' | 'bookings' | 'avatars';
 
 export type UploadableFile = {
 	buffer: Buffer;

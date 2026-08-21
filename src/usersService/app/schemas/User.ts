@@ -51,6 +51,8 @@ export const UserSchema = z.object({
 	),
 	email: z.email(ERROR_MESSAGES.EMAIL_INVALID).optional(),
 	userProfile: zodSolanaAddress('User Profile', ERROR_MESSAGES.USER_PROFILE_MAX_LENGTH),
+	// Almacena la key de storage (no la URL completa), como imageKey en properties
+	avatarUrl: z.string().nullable().optional(),
 });
 
 export type User = z.infer<typeof UserSchema>;
