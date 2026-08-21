@@ -79,6 +79,25 @@ export class VerifyCore implements ForManagingVerification {
 		vendorData: string,
 		doc: VerificationDoc,
 	): Promise<void> {
+		const existingUser = await this.repo.findOne({ owner: vendorData });
+		if (!existingUser) {
+			throw new NotFoundException(`User with owner ${vendorData} not found`);
+		}
+
+		// The identity already exists in the database: nothing to create or link.
+		// Just keep the user verified/approved so repeated webhooks stay idempotent.
+		if (existingUser.identity) {
+			this.logger.log(
+				`Identity ${existingUser.identity} already exists for ${vendorData}; skipping creation`,
+			);
+			await this.repo.save({
+				...existingUser,
+				isVerified: true,
+				diditSessionStatus: 'Approved',
+			});
+			return;
+		}
+
 		let identityPda: string | undefined;
 
 		try {
@@ -112,13 +131,8 @@ export class VerifyCore implements ForManagingVerification {
 			);
 		}
 
-		const user = await this.repo.findOne({ owner: vendorData });
-		if (!user) {
-			throw new NotFoundException(`User with owner ${vendorData} not found`);
-		}
-
 		await this.repo.save({
-			...user,
+			...existingUser,
 			identity: identityPda,
 			isVerified: true,
 			diditSessionStatus: 'Approved',
