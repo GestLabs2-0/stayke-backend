@@ -62,42 +62,32 @@ export class VerifyCore implements ForManagingVerification {
 			throw new NotFoundException('User not found');
 		}
 
-		await this.repo.save({
-			...existingUser,
-			diditSessionStatus: sessionStatus,
-		});
-
 		if (sessionStatus !== 'Approved') {
+			// This is just to not make double calls on database
+			await this.repo.save({
+				...existingUser,
+				diditSessionStatus: sessionStatus,
+			});
+
 			return;
 		}
 
-		await this.createOnChainIdentity(sessionId, vendorData, doc);
+		if (existingUser.identity) {
+			this.logger.log(
+				`Identity ${existingUser.identity} already exists for ${vendorData}; skipping creation`,
+			);
+			return;
+		}
+
+		await this.createOnChainIdentity(sessionId, vendorData, doc, existingUser);
 	}
 
 	private async createOnChainIdentity(
 		sessionId: string,
 		vendorData: string,
 		doc: VerificationDoc,
+		user: User,
 	): Promise<void> {
-		const existingUser = await this.repo.findOne({ owner: vendorData });
-		if (!existingUser) {
-			throw new NotFoundException(`User with owner ${vendorData} not found`);
-		}
-
-		// The identity already exists in the database: nothing to create or link.
-		// Just keep the user verified/approved so repeated webhooks stay idempotent.
-		if (existingUser.identity) {
-			this.logger.log(
-				`Identity ${existingUser.identity} already exists for ${vendorData}; skipping creation`,
-			);
-			await this.repo.save({
-				...existingUser,
-				isVerified: true,
-				diditSessionStatus: 'Approved',
-			});
-			return;
-		}
-
 		let identityPda: string | undefined;
 
 		try {
@@ -132,7 +122,7 @@ export class VerifyCore implements ForManagingVerification {
 		}
 
 		await this.repo.save({
-			...existingUser,
+			...user,
 			identity: identityPda,
 			isVerified: true,
 			diditSessionStatus: 'Approved',

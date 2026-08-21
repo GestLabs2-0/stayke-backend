@@ -100,7 +100,7 @@ export class AuthCore implements ForManagingAuth {
 			lending,
 			deposited,
 			staked,
-			isVerified: false,
+			isVerified: identity ? true : false,
 			diditSessionStatus: 'Not Started',
 			listings,
 			activeStay,
