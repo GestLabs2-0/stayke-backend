@@ -11,25 +11,25 @@ export class Booking extends BaseEntityDates {
 	idPda!: string;
 
 	@Column({ type: 'varchar', length: 44 })
-	property!: string;
+	property_pda!: string;
 
 	@ManyToOne(() => Property)
-	@JoinColumn({ name: 'property', referencedColumnName: 'pda' })
-	propertyValues!: Property;
+	@JoinColumn({ name: 'property_pda', referencedColumnName: 'pda' })
+	property!: Property;
 
 	@Column({ type: 'varchar', length: 44 })
-	guest!: string;
+	guest_profile_pda!: string;
 
 	@ManyToOne(() => UsersStayke)
-	@JoinColumn({ name: 'guest', referencedColumnName: 'owner' })
-	guestValues!: UsersStayke;
+	@JoinColumn({ name: 'guest_profile_pda', referencedColumnName: 'user_profile' })
+	guest!: UsersStayke;
 
 	@Column({ type: 'varchar', length: 44 })
-	host!: string;
+	host_profile_pda!: string;
 
 	@ManyToOne(() => UsersStayke)
-	@JoinColumn({ name: 'host', referencedColumnName: 'owner' })
-	hostValues!: UsersStayke;
+	@JoinColumn({ name: 'host_profile_pda', referencedColumnName: 'user_profile' })
+	host!: UsersStayke;
 
 	@Column({ type: 'varchar', length: 44, unique: true })
 	escrow!: string;
@@ -54,10 +54,4 @@ export class Booking extends BaseEntityDates {
 
 	@Column({ type: 'boolean', default: false })
 	resellable!: boolean;
-
-	@Column({ type: 'boolean', default: false, name: 'guest_reviewed' })
-	guestReviewed!: boolean;
-
-	@Column({ type: 'boolean', default: false, name: 'host_reviewed' })
-	hostReviewed!: boolean;
 }

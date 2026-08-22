@@ -32,6 +32,9 @@ vi.mock('@solana/kit', () => ({
 	getBase58Encoder: vi.fn(() => ({
 		encode: vi.fn().mockReturnValue(new Uint8Array([4, 5, 6])),
 	})),
+	getBase58Decoder: vi.fn(() => ({
+		decode: vi.fn().mockReturnValue('9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm'),
+	})),
 	getPublicKeyFromAddress: vi.fn().mockResolvedValue({}),
 	getSignatureFromTransaction: vi.fn(),
 	getUtf8Encoder: vi.fn(() => ({
@@ -54,6 +57,12 @@ vi.mock('@GestLabs2-0/stayke-core', () => ({
 	findUserProfilePda: vi.fn(),
 	getInitIdentityInstructionAsync: vi.fn(),
 	getLinkIdentityInstructionAsync: vi.fn(),
+}));
+
+vi.mock('@GestLabs2-0/stayke-disputes', () => ({
+	STAYKE_DISPUTES_PROGRAM_ADDRESS: '8vgDvWkdqhpGBPAczpmZ3DJahVgNN36soRnyw6MbfMCJ',
+	getDisputeAccountDiscriminatorBytes: vi.fn(),
+	decodeDisputeAccount: vi.fn(),
 }));
 
 const mockCreateHash = createHash as ReturnType<typeof vi.fn>;
@@ -284,6 +293,77 @@ describe('SolanaService', () => {
 			await expect(
 				service.verifySignatureLogin(VALID_ADDRESS as Address, nonce, message, 'any-sig'),
 			).rejects.toThrow('Crypto error');
+		});
+	});
+
+	// ─────────────────────────────────────────────────────────────────────
+	// subscribeToDisputeChanges
+	// ─────────────────────────────────────────────────────────────────────
+	describe('subscribeToDisputeChanges', () => {
+		it('debe suscribirse al programa de disputes y yield los accounts decodificados', async () => {
+			const { getDisputeAccountDiscriminatorBytes, decodeDisputeAccount } = await import(
+				'@GestLabs2-0/stayke-disputes'
+			);
+
+			(getDisputeAccountDiscriminatorBytes as ReturnType<typeof vi.fn>).mockReturnValue(
+				new Uint8Array([9, 9, 9]),
+			);
+			(decodeDisputeAccount as ReturnType<typeof vi.fn>).mockReturnValue({
+				data: {
+					booking: VALID_ADDRESS,
+					openedBy: 0,
+				},
+			});
+
+			const notifications = (function* () {
+				yield {
+					value: {
+						pubkey: VALID_ADDRESS,
+						account: {
+							data: ['AQID'],
+							executable: false,
+							lamports: 1n,
+							owner: 'owner-address',
+							space: 100,
+						},
+					},
+				};
+			})();
+			mockRpcSubscriptions.programNotifications.mockReturnValue({
+				subscribe: vi.fn(() => notifications),
+			} as never);
+
+			const results: Array<{ address: string; data: unknown }> = [];
+			for await (const dispute of service.subscribeToDisputeChanges(
+				new AbortController().signal,
+			)) {
+				results.push(dispute);
+			}
+
+			expect(mockRpcSubscriptions.programNotifications).toHaveBeenCalledWith(
+				'8vgDvWkdqhpGBPAczpmZ3DJahVgNN36soRnyw6MbfMCJ',
+				expect.objectContaining({
+					encoding: 'base64',
+					filters: [
+						{
+							memcmp: {
+								offset: 0n,
+								encoding: 'base58',
+								bytes: '9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm',
+							},
+						},
+					],
+				}),
+			);
+			expect(results).toEqual([
+				{
+					address: VALID_ADDRESS,
+					data: {
+						booking: VALID_ADDRESS,
+						openedBy: 0,
+					},
+				},
+			]);
 		});
 	});
 });

@@ -101,6 +101,29 @@ export class UserController {
 		});
 	}
 
+	@Put('/avatar')
+	@ApiOperation({
+		summary: 'Upload user avatar',
+		description:
+			'Uploads a new avatar image for an existing user. Only the authenticated owner can upload their own avatar.',
+	})
+	@ApiConsumes('multipart/form-data')
+	@ApiOkResponse({
+		description: 'Avatar updated successfully',
+		type: UserUpdatedResponseDto,
+	})
+	@ApiErrorsWithNotFound()
+	@UseGuards(JwtAuthDynamicGuard)
+	async uploadAvatar(@Body() body: { file: UploadableFile }, @CurrentUser() user: User) {
+		if (!body?.file?.buffer) {
+			throw new BadRequestException('Avatar file is required');
+		}
+
+		const result = await this.usersCore.uploadAvatar(user.owner, body.file);
+
+		return buildResponse(result, 'Avatar updated successfully', true);
+	}
+
 	@Put(':owner')
 	@ApiOperation({
 		summary: 'Edit a user',
@@ -124,41 +147,5 @@ export class UserController {
 		const result = await this.usersCore.editUser(owner, data);
 
 		return buildResponse(result, 'User updated successfully', true);
-	}
-
-	@Put(':owner/avatar')
-	@ApiOperation({
-		summary: 'Upload user avatar',
-		description:
-			'Uploads a new avatar image for an existing user. Only the authenticated owner can upload their own avatar.',
-	})
-	@ApiParam({
-		name: 'owner',
-		description: 'Solana wallet address of the user',
-		example: '5kUeXqPYRvFJ1iTNxpCjL...',
-	})
-	@ApiConsumes('multipart/form-data')
-	@ApiOkResponse({
-		description: 'Avatar updated successfully',
-		type: UserUpdatedResponseDto,
-	})
-	@ApiErrorsWithNotFound()
-	@UseGuards(JwtAuthDynamicGuard)
-	async uploadAvatar(
-		@Param('owner') owner: string,
-		@Body() body: { file: UploadableFile },
-		@CurrentUser() user: User,
-	) {
-		if (!body?.file?.buffer) {
-			throw new BadRequestException('Avatar file is required');
-		}
-
-		if (user?.owner !== owner) {
-			throw new ForbiddenException('You can only upload your own avatar');
-		}
-
-		const result = await this.usersCore.uploadAvatar(owner, body.file);
-
-		return buildResponse(result, 'Avatar updated successfully', true);
 	}
 }

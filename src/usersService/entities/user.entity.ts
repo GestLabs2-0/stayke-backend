@@ -1,7 +1,7 @@
 import { BaseEntity, Column, Entity, PrimaryColumn } from 'typeorm';
 
 import type { DiditSessionStatus } from '@/src/types/didit.types.js';
-
+// TODO: add field is_banned to entity
 @Entity('users')
 export class UsersStayke extends BaseEntity {
 	@PrimaryColumn({ type: 'varchar', length: 44 })

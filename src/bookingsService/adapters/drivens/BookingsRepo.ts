@@ -36,16 +36,13 @@ export class BookingsRepo implements ForBookingsRepo {
 			where,
 			take: filter.limit ?? 10,
 			skip: filter.offset ?? 0,
-			relations: ['propertyValues', 'guestValues', 'hostValues'],
+			relations: ['property', 'guest', 'host'],
 			select: {
 				idPda: true,
-				property: true,
-				host: true,
+				property_pda: true,
 				status: true,
 				resellable: true,
-				guestReviewed: true,
-				hostReviewed: true,
-				propertyValues: {
+				property: {
 					title: true,
 					price: true,
 					pda: true,
@@ -59,17 +56,20 @@ export class BookingsRepo implements ForBookingsRepo {
 				checkOut: true,
 				checkOutDate: true,
 				totalPrice: true,
-				guest: true,
+				guest_profile_pda: true,
 				escrow: true,
-				guestValues: {
+				guest: {
 					name: true,
+					owner: true,
 					lastName: true,
 					userProfile: true,
 					reputation: true,
 					deposited: true,
 				},
-				hostValues: {
+				host_profile_pda: true,
+				host: {
 					name: true,
+					owner: true,
 					lastName: true,
 					userProfile: true,
 					reputation: true,
@@ -82,7 +82,7 @@ export class BookingsRepo implements ForBookingsRepo {
 	async findBookedDates(filter: GetBookedDatesFilter): Promise<BookedDateRange[]> {
 		const rows = await this.repo.find({
 			where: {
-				property: filter.property,
+				property_pda: filter.property,
 				status: Not(BookingStatus.Cancelled),
 				checkInDate: LessThanOrEqual(filter.to),
 				checkOutDate: MoreThanOrEqual(filter.from),
@@ -111,9 +111,9 @@ export class BookingsRepo implements ForBookingsRepo {
 		await this.repo.upsert(
 			{
 				idPda,
-				property: data.property,
-				guest: data.guest,
-				host: data.host,
+				property_pda: data.property,
+				guest_profile_pda: data.guest,
+				host_profile_pda: data.host,
 				totalPrice: Number(data.totalPrice),
 				checkIn: Number(data.checkIn),
 				checkOut: Number(data.checkOut),

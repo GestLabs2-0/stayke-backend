@@ -41,6 +41,11 @@ import {
 	getLinkIdentityInstructionAsync,
 } from '@GestLabs2-0/stayke-core';
 import {
+	decodeDisputeAccount,
+	getDisputeAccountDiscriminatorBytes,
+	STAYKE_DISPUTES_PROGRAM_ADDRESS,
+} from '@GestLabs2-0/stayke-disputes';
+import {
 	decodeBooking,
 	getBookingDiscriminatorBytes,
 	STAYKE_ESCROW_PROGRAM_ADDRESS,
@@ -53,14 +58,20 @@ import type {
 } from '@/src/types/solana.types.js';
 import type {
 	DecodedBookingAccount,
+	DecodedDisputeAccount,
 	ForBookingSubscriber,
+	ForDisputeSubscriber,
 	ForIdentityOps,
 	ForSignatureVerifier,
 } from './solana.interface.js';
 
 @Injectable()
 export class SolanaService
-	implements ForSignatureVerifier, ForIdentityOps, ForBookingSubscriber
+	implements
+		ForSignatureVerifier,
+		ForIdentityOps,
+		ForBookingSubscriber,
+		ForDisputeSubscriber
 {
 	private readonly sendAndConfirm: ReturnType<typeof sendAndConfirmTransactionFactory>;
 	private readonly logger = new Logger(SolanaService.name);
@@ -208,7 +219,7 @@ export class SolanaService
 			const { pubkey, account } = notification.value;
 			const rawData = account.data[0];
 			const bytes = new Uint8Array(Buffer.from(rawData, 'base64'));
-
+			// TODO: should we consider handling decoding in other task maybe
 			const booking = decodeBooking({
 				address: pubkey,
 				data: bytes,
@@ -219,6 +230,46 @@ export class SolanaService
 			});
 
 			yield booking;
+		}
+	}
+
+	async *subscribeToDisputeChanges(
+		abortSignal: AbortSignal,
+	): AsyncIterable<DecodedDisputeAccount> {
+		const discriminator = getBase58Decoder().decode(
+			getDisputeAccountDiscriminatorBytes(),
+		) as Base58EncodedBytes;
+
+		const notifications = await this.rpcSubscriptions
+			.programNotifications(STAYKE_DISPUTES_PROGRAM_ADDRESS, {
+				encoding: 'base64',
+				filters: [
+					{
+						memcmp: {
+							offset: 0n,
+							encoding: 'base58',
+							bytes: discriminator,
+						},
+					},
+				],
+			})
+			.subscribe({ abortSignal });
+
+		for await (const notification of notifications) {
+			const { pubkey, account } = notification.value;
+			const rawData = account.data[0];
+			const bytes = new Uint8Array(Buffer.from(rawData, 'base64'));
+
+			const dispute = decodeDisputeAccount({
+				address: pubkey,
+				data: bytes,
+				executable: account.executable,
+				lamports: account.lamports,
+				programAddress: account.owner,
+				space: account.space,
+			});
+
+			yield { address: pubkey, data: dispute.data };
 		}
 	}
 

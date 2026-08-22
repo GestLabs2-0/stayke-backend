@@ -5,36 +5,47 @@ __metadata:
   version: 8
   cacheKey: 10c0
 
-"@GestLabs2-0/stayke-config@npm:1.3.0":
-  version: 1.3.0
-  resolution: "@GestLabs2-0/stayke-config@npm:1.3.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40GestLabs2-0%2Fstayke-config%2F1.3.0%2Fc993662da9af2a1084f71ae64ea42fb2b2f44583"
+"@GestLabs2-0/stayke-config@npm:1.4.0":
+  version: 1.4.0
+  resolution: "@GestLabs2-0/stayke-config@npm:1.4.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40GestLabs2-0%2Fstayke-config%2F1.4.0%2Fe770dd4de407e80f7c0cedfaf82178549a15a2c2"
   dependencies:
     "@solana/program-client-core": "npm:^6.4.0"
   peerDependencies:
     "@solana/kit": ^6.4.0
-  checksum: 10c0/44c1474e042cbae130b92d1aff81ec9d17f62b02977a3ebed5681915d13a192e32005adc3cb4dd0b36948fd100af6c585bf10391c509677105b31d6ab3c08e3e
+  checksum: 10c0/1f0149d53d8ac6daaab9429d54affe7bfb7010723f2007145836feed3ac26339a4a04d9b5a0f41c8f6d2eb1b2770bce7879e25ba35ad53859a4cdc2ce27e6e70
   languageName: node
   linkType: hard
 
-"@GestLabs2-0/stayke-core@npm:1.3.0":
-  version: 1.3.0
-  resolution: "@GestLabs2-0/stayke-core@npm:1.3.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40GestLabs2-0%2Fstayke-core%2F1.3.0%2Ffe778f3818e9234659e24149b12da803d421ee75"
+"@GestLabs2-0/stayke-core@npm:1.4.0":
+  version: 1.4.0
+  resolution: "@GestLabs2-0/stayke-core@npm:1.4.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40GestLabs2-0%2Fstayke-core%2F1.4.0%2F6fff9110567926f854e0394614ea06e2f5e059db"
   dependencies:
     "@solana/program-client-core": "npm:^6.4.0"
   peerDependencies:
     "@solana/kit": ^6.4.0
-  checksum: 10c0/cd5cf1c8a8ef71433db017ec0b36b7bb04b51577ea230fe24c7c4435c340b2368a45ea35a71d96c11add848c3b6008853d559aa733c65850ea6e59205362026c
+  checksum: 10c0/e9147e14af7c70575110a9191b9f16f1ddea42490c4c1cba63afb0b1e6ac28180fe10a03449e82910595fdb4b1d35bf17cebffd9c65aa750662874522238f781
   languageName: node
   linkType: hard
 
-"@GestLabs2-0/stayke-escrow@npm:1.3.0":
-  version: 1.3.0
-  resolution: "@GestLabs2-0/stayke-escrow@npm:1.3.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40GestLabs2-0%2Fstayke-escrow%2F1.3.0%2F30fe35bf39d1a134b9f03077729630addd8f916f"
+"@GestLabs2-0/stayke-disputes@npm:1.4.0":
+  version: 1.4.0
+  resolution: "@GestLabs2-0/stayke-disputes@npm:1.4.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40GestLabs2-0%2Fstayke-disputes%2F1.4.0%2Fedc38d6b2de36dcee3cd8d1fdd6aa873667e081a"
   dependencies:
     "@solana/program-client-core": "npm:^6.4.0"
   peerDependencies:
     "@solana/kit": ^6.4.0
-  checksum: 10c0/a852f2462bb31e0f8f6119c394854309f9366b5c93d4aada9617005576c15a5c2c5352a766d374e87031e32d1f2720b50a95a2bf5fdca696a402d35c5d6e7a88
+  checksum: 10c0/2fd5fb8889006839562fad7988ac35478a0b54ac89d8d6c60b443bddb62264cc5269860d902f25b9a9862832d2926945b32b034d3f604706935c787a3d7bf917
+  languageName: node
+  linkType: hard
+
+"@GestLabs2-0/stayke-escrow@npm:1.4.0":
+  version: 1.4.0
+  resolution: "@GestLabs2-0/stayke-escrow@npm:1.4.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40GestLabs2-0%2Fstayke-escrow%2F1.4.0%2F456cd1e43b4f9d99238f949e517ac3ccedc78bd9"
+  dependencies:
+    "@solana/program-client-core": "npm:^6.4.0"
+  peerDependencies:
+    "@solana/kit": ^6.4.0
+  checksum: 10c0/7d3608359cf1efedd2ea2757b7f739618f877d962931f658e98d2a7aa864d2c5c34de075224f4af544dd07e74d74609419937dbc9d9b9e810c949e56765d048a
   languageName: node
   linkType: hard
 
@@ -11021,9 +11032,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "stayke-backend@workspace:."
   dependencies:
-    "@GestLabs2-0/stayke-config": "npm:1.3.0"
-    "@GestLabs2-0/stayke-core": "npm:1.3.0"
-    "@GestLabs2-0/stayke-escrow": "npm:1.3.0"
+    "@GestLabs2-0/stayke-config": "npm:1.4.0"
+    "@GestLabs2-0/stayke-core": "npm:1.4.0"
+    "@GestLabs2-0/stayke-disputes": "npm:1.4.0"
+    "@GestLabs2-0/stayke-escrow": "npm:1.4.0"
     "@aws-sdk/client-s3": "npm:^3.1102.0"
     "@biomejs/biome": "npm:^2.4.16"
     "@commitlint/cli": "npm:19.5.0"

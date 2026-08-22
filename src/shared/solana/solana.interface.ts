@@ -1,5 +1,6 @@
 import type { Address } from '@solana/kit';
 
+import { DisputeAccount } from '@GestLabs2-0/stayke-disputes';
 import type { Booking as OnChainBooking } from '@GestLabs2-0/stayke-escrow';
 import type {
 	CreateIdentityInput,
@@ -31,4 +32,15 @@ export interface ForBookingSubscriber {
 	subscribeToBookingChanges(
 		abortSignal: AbortSignal,
 	): AsyncIterable<DecodedBookingAccount>;
+}
+
+export type DecodedDisputeAccount = {
+	address: string;
+	data: DisputeAccount;
+};
+
+export interface ForDisputeSubscriber {
+	subscribeToDisputeChanges(
+		abortSignal: AbortSignal,
+	): AsyncIterable<DecodedDisputeAccount>;
 }
