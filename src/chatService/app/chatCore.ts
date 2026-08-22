@@ -40,7 +40,7 @@ export class ChatCore implements ForManagingChat {
 			throw new ConflictException('Cannot create a conversation with yourself');
 		}
 
-		const existing = await this.repo.findOneConversation({ guestId, hostId });
+		const existing = await this.repo.findConversationBetween(guestId, hostId);
 		if (existing) {
 			throw new ConflictException('Conversation already exists between these users');
 		}
@@ -116,7 +116,7 @@ export class ChatCore implements ForManagingChat {
 		const savedMessage = await this.repo.saveMessage(message);
 
 		// Actualizar updated_at de la conversación para que aparezca arriba en la lista
-		await this.repo.saveConversation(conversation);
+		await this.repo.touchConversation(conversationId);
 
 		return savedMessage;
 	}

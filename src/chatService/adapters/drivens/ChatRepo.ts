@@ -29,6 +29,21 @@ export class ChatRepo implements ForChatRepo {
 		return this.conversationRepo.findOne({ where: criteria });
 	}
 
+	findConversationBetween(userA: string, userB: string): Promise<Conversation | null> {
+		return this.conversationRepo.findOne({
+			where: [
+				{ guestId: userA, hostId: userB },
+				{ guestId: userB, hostId: userA },
+			],
+		});
+	}
+
+	async touchConversation(conversationId: number): Promise<void> {
+		await this.conversationRepo.update(conversationId, {
+			updated_at: new Date(),
+		});
+	}
+
 	findConversationById(id: number): Promise<Conversation | null> {
 		return this.conversationRepo.findOne({
 			where: { id },

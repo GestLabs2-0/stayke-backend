@@ -9,6 +9,10 @@ export interface ForChatRepo {
 		hostId: string;
 	}): Promise<Conversation | null>;
 
+	findConversationBetween(userA: string, userB: string): Promise<Conversation | null>;
+
+	touchConversation(conversationId: number): Promise<void>;
+
 	findConversationById(id: number): Promise<Conversation | null>;
 
 	findConversationsByUser(
