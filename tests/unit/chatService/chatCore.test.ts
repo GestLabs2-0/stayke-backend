@@ -56,16 +56,16 @@ describe('ChatCore', () => {
 	describe('createConversation', () => {
 		it('debe crear y guardar una conversación sin propertyId', async () => {
 			const conversation = mockConversation();
-			mockRepo.findOneConversation.mockResolvedValue(null);
+			mockRepo.findConversationBetween.mockResolvedValue(null);
 			mockRepo.saveConversation.mockResolvedValue(conversation);
 
 			const result = await core.createConversation(VALID_ADDRESS, VALID_ADDRESS_2);
 
 			expect(result).toEqual(conversation);
-			expect(mockRepo.findOneConversation).toHaveBeenCalledWith({
-				guestId: VALID_ADDRESS,
-				hostId: VALID_ADDRESS_2,
-			});
+			expect(mockRepo.findConversationBetween).toHaveBeenCalledWith(
+				VALID_ADDRESS,
+				VALID_ADDRESS_2,
+			);
 			expect(mockRepo.saveConversation).toHaveBeenCalledWith({
 				guestId: VALID_ADDRESS,
 				hostId: VALID_ADDRESS_2,
@@ -75,7 +75,7 @@ describe('ChatCore', () => {
 
 		it('debe guardar con propertyId cuando se provee', async () => {
 			const conversation = mockConversation({ propertyId: 42 });
-			mockRepo.findOneConversation.mockResolvedValue(null);
+			mockRepo.findConversationBetween.mockResolvedValue(null);
 			mockRepo.saveConversation.mockResolvedValue(conversation);
 
 			const result = await core.createConversation(VALID_ADDRESS, VALID_ADDRESS_2, 42);
@@ -89,7 +89,19 @@ describe('ChatCore', () => {
 		});
 
 		it('debe lanzar ConflictException si ya existe la conversación', async () => {
-			mockRepo.findOneConversation.mockResolvedValue(mockConversation());
+			mockRepo.findConversationBetween.mockResolvedValue(mockConversation());
+
+			await expect(
+				core.createConversation(VALID_ADDRESS, VALID_ADDRESS_2),
+			).rejects.toThrow(ConflictException);
+
+			expect(mockRepo.saveConversation).not.toHaveBeenCalled();
+		});
+
+		it('debe lanzar ConflictException si ya existe la conversación en orden inverso', async () => {
+			mockRepo.findConversationBetween.mockResolvedValue(
+				mockConversation({ guestId: VALID_ADDRESS_2, hostId: VALID_ADDRESS }),
+			);
 
 			await expect(
 				core.createConversation(VALID_ADDRESS, VALID_ADDRESS_2),
@@ -103,7 +115,7 @@ describe('ChatCore', () => {
 				ConflictException,
 			);
 
-			expect(mockRepo.findOneConversation).not.toHaveBeenCalled();
+			expect(mockRepo.findConversationBetween).not.toHaveBeenCalled();
 			expect(mockRepo.saveConversation).not.toHaveBeenCalled();
 		});
 
@@ -249,7 +261,7 @@ describe('ChatCore', () => {
 				content: 'Hola',
 				readAt: null,
 			});
-			expect(mockRepo.saveConversation).toHaveBeenCalledWith(conversation);
+			expect(mockRepo.touchConversation).toHaveBeenCalledWith(1);
 		});
 
 		it('debe guardar el mensaje si el sender es host', async () => {
