@@ -45,7 +45,9 @@ const validUser = {
 const mockStorage: StorageService = {
 	uploadImage: async () => '',
 	replaceImage: async () => '',
-	deleteImage: async () => void,
+	deleteImage: async () => {
+		// empty
+	},
 	buildPublicUrl: (key: string) => `https://cdn.stayke.test/${key}`,
 };
 

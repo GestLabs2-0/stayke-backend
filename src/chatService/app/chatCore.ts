@@ -67,14 +67,14 @@ export class ChatCore implements ForManagingChat {
 		return this.repo.saveConversation(updated);
 	}
 
-	listConversations(
+	async listConversations(
 		userId: string,
 		limit?: number,
 		offset?: number,
 	): Promise<[ConversationWithContact[], number]> {
 		this.validateWalletAddress(userId);
 
-		return this.repo
+		return await this.repo
 			.findConversationsByUser(userId, limit, offset)
 			.then(([conversations, total]) => [
 				conversations.map(conversation => this.toConversationWithContact(conversation)),

@@ -109,12 +109,12 @@ export class ChatGateway implements OnGatewayInit {
 			throw new WsException('conversationId inválido');
 		}
 
-		const conversation = await this.core.getConversation(data.conversationId);
-
 		const userAddress = client.data.user?.address;
 		if (!userAddress) {
 			throw new WsException('No autenticado');
 		}
+
+		const conversation = await this.core.getConversation(data.conversationId);
 		const isParticipant =
 			conversation.guestId === userAddress || conversation.hostId === userAddress;
 

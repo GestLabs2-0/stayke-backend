@@ -21,14 +21,14 @@ export class Booking extends BaseEntityDates {
 	guest_profile_pda!: string;
 
 	@ManyToOne(() => UsersStayke)
-	@JoinColumn({ name: 'guest_profile_pda', referencedColumnName: 'user_profile' })
+	@JoinColumn({ name: 'guest_profile_pda', referencedColumnName: 'userProfile' })
 	guest!: UsersStayke;
 
 	@Column({ type: 'varchar', length: 44 })
 	host_profile_pda!: string;
 
 	@ManyToOne(() => UsersStayke)
-	@JoinColumn({ name: 'host_profile_pda', referencedColumnName: 'user_profile' })
+	@JoinColumn({ name: 'host_profile_pda', referencedColumnName: 'userProfile' })
 	host!: UsersStayke;
 
 	@Column({ type: 'varchar', length: 44, unique: true })
