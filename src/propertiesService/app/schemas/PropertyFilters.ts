@@ -18,6 +18,10 @@ export const PropertyFiltersSchema = z.object({
 	guests: z.coerce.number().int().min(1).optional(),
 	minPrice: z.coerce.number().min(0).optional(),
 	maxPrice: z.coerce.number().min(0).optional(),
+	lat: z.coerce.number().optional(),
+	long: z.coerce.number().optional(),
+	latEnd: z.coerce.number().optional(),
+	longEnd: z.coerce.number().optional(),
 });
 
 export type PropertyFilters = z.infer<typeof PropertyFiltersSchema>;

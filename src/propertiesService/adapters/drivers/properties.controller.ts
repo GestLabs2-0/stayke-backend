@@ -63,41 +63,6 @@ export class PropertiesController {
 		return buildResponse(result, 'Property created successfully', true);
 	}
 
-	@Put(':id')
-	@UseGuards(JwtAuthDynamicGuard)
-	@ApiOperation({
-		summary: 'Edit property',
-		description:
-			'Updates an existing property listing. All fields except hostId are editable.',
-	})
-	@ApiParam({ name: 'id', description: 'Property ID', example: 1 })
-	@ApiBody({ type: EditPropertyDto })
-	@ApiConsumes('multipart/form-data')
-	@ApiOkResponse({ description: 'Property updated successfully' })
-	async edit(@Param('id', ParseIntPipe) id: number, @Body() body: EditPropertyDto) {
-		const result = await this.core.editProperty(id, body as EditPropertyData);
-		return buildResponse(result, 'Property updated successfully', true);
-	}
-
-	@Get(':idPda')
-	@ApiOperation({
-		summary: 'Get property by idPda',
-		description: 'Returns all data related to a property by its on-chain PDA identifier.',
-	})
-	@ApiParam({
-		name: 'idPda',
-		description: "The property's on-chain PDA (44-character base58 string)",
-		example: '9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm',
-	})
-	@ApiOkResponse({ description: 'Property found' })
-	async getOne(
-		@Param('idPda', new ParseSolAddrPipe('Address de propiedad no es valida'))
-		idPda: Address,
-	) {
-		const property = await this.core.getProperty(idPda);
-		return buildResponse(property, 'Property retrieved successfully', true);
-	}
-
 	@Get()
 	@ApiOperation({
 		summary: 'Filter properties',
@@ -158,9 +123,30 @@ export class PropertiesController {
 		description: 'Results per page (default: 10, max: 100)',
 		example: 10,
 	})
+	@ApiQuery({
+		name: 'lat',
+		required: false,
+		description: 'Latitude to start looking',
+	})
+	@ApiQuery({
+		name: 'long',
+		required: false,
+		description: 'Longitude to start looking',
+	})
+	@ApiQuery({
+		name: 'latEnd',
+		required: false,
+		description: 'Latitude to end looking',
+	})
+	@ApiQuery({
+		name: 'longEnd',
+		required: false,
+		description: 'Longitude to end looking',
+	})
 	async filter(
 		@Query('hostId') hostId?: string,
-		@Query('isActive', new ParseBoolPipe({ optional: true })) isActive?: boolean,
+		@Query('isActive', new ParseBoolPipe({ optional: true }))
+		isActive?: boolean,
 		@Query('location') location?: string,
 		@Query('checkIn') checkIn?: string,
 		@Query('checkOut') checkOut?: string,
@@ -169,6 +155,10 @@ export class PropertiesController {
 		@Query('maxPrice', new ParseIntPipe({ optional: true })) maxPrice?: number,
 		@Query('page', new ParseIntPipe({ optional: true })) page?: number,
 		@Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+		@Query('lat', new ParseIntPipe({ optional: true })) lat?: number,
+		@Query('long', new ParseIntPipe({ optional: true })) long?: number,
+		@Query('latEnd', new ParseIntPipe({ optional: true })) latEnd?: number,
+		@Query('longEnd', new ParseIntPipe({ optional: true })) longEnd?: number,
 	) {
 		const safeLimit = limit && limit > 0 ? Math.min(limit, 100) : 10;
 		const safePage = page && page > 0 ? page : 1;
@@ -185,6 +175,10 @@ export class PropertiesController {
 					guests,
 					minPrice,
 					maxPrice,
+					lat,
+					long,
+					latEnd,
+					longEnd,
 				});
 			} catch (err) {
 				if (err instanceof ZodError) {
@@ -205,5 +199,40 @@ export class PropertiesController {
 			skip: offset,
 			total,
 		});
+	}
+
+	@Put(':id')
+	@UseGuards(JwtAuthDynamicGuard)
+	@ApiOperation({
+		summary: 'Edit property',
+		description:
+			'Updates an existing property listing. All fields except hostId are editable.',
+	})
+	@ApiParam({ name: 'id', description: 'Property ID', example: 1 })
+	@ApiBody({ type: EditPropertyDto })
+	@ApiConsumes('multipart/form-data')
+	@ApiOkResponse({ description: 'Property updated successfully' })
+	async edit(@Param('id', ParseIntPipe) id: number, @Body() body: EditPropertyDto) {
+		const result = await this.core.editProperty(id, body as EditPropertyData);
+		return buildResponse(result, 'Property updated successfully', true);
+	}
+
+	@Get(':idPda')
+	@ApiOperation({
+		summary: 'Get property by idPda',
+		description: 'Returns all data related to a property by its on-chain PDA identifier.',
+	})
+	@ApiParam({
+		name: 'idPda',
+		description: "The property's on-chain PDA (44-character base58 string)",
+		example: '9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm',
+	})
+	@ApiOkResponse({ description: 'Property found' })
+	async getOne(
+		@Param('idPda', new ParseSolAddrPipe('Address de propiedad no es valida'))
+		idPda: Address,
+	) {
+		const property = await this.core.getProperty(idPda);
+		return buildResponse(property, 'Property retrieved successfully', true);
 	}
 }
