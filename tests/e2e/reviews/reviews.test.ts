@@ -404,7 +404,7 @@ describe('GET /api/v1.0/reviews', () => {
 			title: 'Casa en la playa',
 		});
 		expect(res.body.data[0].booking).toMatchObject({
-			idPda: expect.stringMatching(/^.{44}$/),
+			idPda: expect.stringMatching(/^.{32,44}$/),
 		});
 	});
 

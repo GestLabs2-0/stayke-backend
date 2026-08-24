@@ -12,6 +12,7 @@ import {
 	Query,
 	UseGuards,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
 	ApiBody,
 	ApiConsumes,
@@ -46,7 +47,10 @@ import { CreateUserDto, EditUserDto } from './user.dtos.js';
 @ApiTags('Users')
 @Controller('Users')
 export class UserController {
-	constructor(@Inject(FOR_MANAGING_USERS) private readonly usersCore: ForManagingUsers) {}
+	constructor(
+		@Inject(FOR_MANAGING_USERS) private readonly usersCore: ForManagingUsers,
+		private readonly configService: ConfigService,
+	) {}
 
 	@Post()
 	@ApiOperation({
@@ -147,5 +151,27 @@ export class UserController {
 		const result = await this.usersCore.editUser(owner, data);
 
 		return buildResponse(result, 'User updated successfully', true);
+	}
+
+	@Post('verify-identity')
+	@ApiOperation({
+		summary: 'Verify user identity (MVP only)',
+		description:
+			'Creates a mock on-chain identity and links it to the user profile. Available only when MVP env flag is enabled.',
+	})
+	@ApiOkResponse({
+		description: 'Identity verified successfully',
+		type: UserUpdatedResponseDto,
+	})
+	@ApiErrorsWithNotFound()
+	@UseGuards(JwtAuthDynamicGuard)
+	async verifyIdentity(@CurrentUser() user: User) {
+		const isMvp = this.configService.get<string>('MVP') === 'true';
+		if (!isMvp) {
+			throw new ForbiddenException('MVP mode is not enabled');
+		}
+
+		const result = await this.usersCore.verifyIdentity(user);
+		return buildResponse(result, 'Identity verified successfully', true);
 	}
 }

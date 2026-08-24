@@ -7,6 +7,7 @@ export type UserProfile = {
 	email?: string;
 	isVerified: boolean;
 	dateOfBirth: string;
+	avatarUrl?: string | null;
 };
 export function toUserProfile(user: User): UserProfile {
 	return {
@@ -16,5 +17,6 @@ export function toUserProfile(user: User): UserProfile {
 		email: user.email,
 		isVerified: user.isVerified,
 		dateOfBirth: user.dateOfBirth,
+		avatarUrl: user.avatarUrl ?? null,
 	};
 }
