@@ -6,6 +6,7 @@ import {
 	Inject,
 	Param,
 	ParseBoolPipe,
+	ParseFloatPipe,
 	ParseIntPipe,
 	Post,
 	Put,
@@ -155,10 +156,10 @@ export class PropertiesController {
 		@Query('maxPrice', new ParseIntPipe({ optional: true })) maxPrice?: number,
 		@Query('page', new ParseIntPipe({ optional: true })) page?: number,
 		@Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
-		@Query('lat', new ParseIntPipe({ optional: true })) lat?: number,
-		@Query('long', new ParseIntPipe({ optional: true })) long?: number,
-		@Query('latEnd', new ParseIntPipe({ optional: true })) latEnd?: number,
-		@Query('longEnd', new ParseIntPipe({ optional: true })) longEnd?: number,
+		@Query('lat', new ParseFloatPipe({ optional: true })) lat?: number,
+		@Query('long', new ParseFloatPipe({ optional: true })) long?: number,
+		@Query('latEnd', new ParseFloatPipe({ optional: true })) latEnd?: number,
+		@Query('longEnd', new ParseFloatPipe({ optional: true })) longEnd?: number,
 	) {
 		const safeLimit = limit && limit > 0 ? Math.min(limit, 100) : 10;
 		const safePage = page && page > 0 ? page : 1;
