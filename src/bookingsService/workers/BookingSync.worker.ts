@@ -1,5 +1,6 @@
 import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 
+import { findEscrowTokenAccountPda } from '@GestLabs2-0/stayke-escrow';
 import { LoggerService } from '@/src/shared/logger/logger.service.js';
 import { SolanaService } from '@/src/shared/solana/solana.service.js';
 import type { OnChainBookingDates } from '@/src/types/bookings.types.js';
@@ -54,7 +55,10 @@ export class BookingSyncWorker implements OnModuleInit, OnModuleDestroy {
 						checkInDate: unixSecondsToUtcDate(Number(data.checkIn)),
 						checkOutDate: unixSecondsToUtcDate(Number(data.checkOut)),
 					};
-					await this.repo.upsertFromOnChain(address, data, dates);
+					const [escrow] = await findEscrowTokenAccountPda({
+						booking: address,
+					});
+					await this.repo.upsertFromOnChain(address, data, dates, escrow);
 					this.logger.debug(`Synced booking ${address}`);
 				} catch (error) {
 					const message = error instanceof Error ? error.message : JSON.stringify(error);

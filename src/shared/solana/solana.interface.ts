@@ -1,7 +1,10 @@
 import type { Address } from '@solana/kit';
 
 import { DisputeAccount } from '@GestLabs2-0/stayke-disputes';
-import type { Booking as OnChainBooking } from '@GestLabs2-0/stayke-escrow';
+import type {
+	BookingStatus,
+	Booking as OnChainBooking,
+} from '@GestLabs2-0/stayke-escrow';
 import type {
 	CreateIdentityInput,
 	CreateIdentityOutput,
@@ -24,7 +27,7 @@ export interface ForIdentityOps {
 }
 
 export type DecodedBookingAccount = {
-	address: string;
+	address: Address;
 	data: OnChainBooking;
 };
 
@@ -35,7 +38,7 @@ export interface ForBookingSubscriber {
 }
 
 export type DecodedDisputeAccount = {
-	address: string;
+	address: Address;
 	data: DisputeAccount;
 };
 
@@ -43,4 +46,15 @@ export interface ForDisputeSubscriber {
 	subscribeToDisputeChanges(
 		abortSignal: AbortSignal,
 	): AsyncIterable<DecodedDisputeAccount>;
+}
+
+export type BookingStatusUpdatedEvent = {
+	booking: Address;
+	status: BookingStatus;
+};
+
+export interface ForBookingStatusEventSubscriber {
+	subscribeToBookingStatusEvents(
+		abortSignal: AbortSignal,
+	): AsyncIterable<BookingStatusUpdatedEvent>;
 }

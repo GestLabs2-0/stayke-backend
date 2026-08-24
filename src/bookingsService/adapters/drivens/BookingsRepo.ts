@@ -26,8 +26,8 @@ export class BookingsRepo implements ForBookingsRepo {
 	findBookings(filter: GetBookingsFilter): Promise<[BookingRelations[], number]> {
 		const where: Record<string, unknown> = {};
 
-		if (filter.host) where.host = filter.host;
-		if (filter.guest) where.guest = filter.guest;
+		if (filter.host) where.host_profile_pda = filter.host;
+		if (filter.guest) where.guest_profile_pda = filter.guest;
 		if (filter.status !== undefined) where.status = filter.status;
 		if (filter.checkIn !== undefined) where.checkIn = MoreThanOrEqual(filter.checkIn);
 		if (filter.checkOut !== undefined) where.checkOut = LessThanOrEqual(filter.checkOut);
@@ -107,6 +107,7 @@ export class BookingsRepo implements ForBookingsRepo {
 		idPda: string,
 		data: OnChainBooking,
 		dates: OnChainBookingDates,
+		escrow: string,
 	): Promise<void> {
 		await this.repo.upsert(
 			{
@@ -120,11 +121,16 @@ export class BookingsRepo implements ForBookingsRepo {
 				checkInDate: dates.checkInDate,
 				checkOutDate: dates.checkOutDate,
 				status: data.status,
+				escrow,
 			},
 			{
 				conflictPaths: ['idPda'],
 				skipUpdateIfNoValuesChanged: true,
 			},
 		);
+	}
+
+	async updateStatus(idPda: string, status: BookingStatus): Promise<void> {
+		await this.repo.update({ idPda }, { status });
 	}
 }

@@ -35,6 +35,15 @@ vi.mock('@solana/kit', () => ({
 	getBase58Decoder: vi.fn(() => ({
 		decode: vi.fn().mockReturnValue('9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm'),
 	})),
+	getAddressDecoder: vi.fn(() => ({
+		decode: vi.fn().mockReturnValue('9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm'),
+	})),
+	getStructDecoder: vi.fn(() => ({
+		decode: vi.fn().mockReturnValue({
+			booking: '9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm',
+			status: 2,
+		}),
+	})),
 	getPublicKeyFromAddress: vi.fn().mockResolvedValue({}),
 	getSignatureFromTransaction: vi.fn(),
 	getUtf8Encoder: vi.fn(() => ({
@@ -364,6 +373,65 @@ describe('SolanaService', () => {
 					},
 				},
 			]);
+		});
+	});
+
+	// ─────────────────────────────────────────────────────────────────────
+	// subscribeToBookingStatusEvents
+	// ─────────────────────────────────────────────────────────────────────
+	describe('subscribeToBookingStatusEvents', () => {
+		it('debe suscribirse a logs del escrow program y yield eventos BookingStatusUpdated válidos', async () => {
+			const discriminator = [144, 252, 135, 47, 226, 78, 8, 47];
+			const payload = [1, 2, 3];
+			const validData = Buffer.from([...discriminator, ...payload]).toString('base64');
+			const otherDiscData = Buffer.from([0, 0, 0, 0, 0, 0, 0, 0, ...payload]).toString(
+				'base64',
+			);
+
+			const notifications = (function* () {
+				yield {
+					value: {
+						err: null,
+						logs: [
+							'Program 11111111111111111111111111111111 invoke [1]',
+							'Program log: some message',
+							`Program data: ${otherDiscData}`, // non-matching discriminator
+							`Program data: ${validData}`, // valid matching event
+						],
+						signature: TEST_SIGNATURE,
+					},
+				};
+				yield {
+					value: {
+						err: { InstructionError: [0, 'Custom'] }, // failed tx
+						logs: [`Program data: ${validData}`],
+						signature: TEST_SIGNATURE,
+					},
+				};
+			})();
+
+			mockRpcSubscriptions.logsNotifications.mockReturnValue({
+				subscribe: vi.fn(() => notifications),
+			} as never);
+
+			const results: unknown[] = [];
+			for await (const event of service.subscribeToBookingStatusEvents(
+				new AbortController().signal,
+			)) {
+				results.push(event);
+			}
+
+			expect(mockRpcSubscriptions.logsNotifications).toHaveBeenCalledWith(
+				expect.objectContaining({
+					mentions: expect.any(Array),
+				}),
+				{ commitment: 'confirmed' },
+			);
+			expect(results).toHaveLength(1);
+			expect(results[0]).toEqual({
+				booking: VALID_ADDRESS,
+				status: 2,
+			});
 		});
 	});
 });

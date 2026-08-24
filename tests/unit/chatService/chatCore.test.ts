@@ -213,8 +213,10 @@ describe('ChatCore', () => {
 			expect(mockRepo.findConversationsByUser).toHaveBeenCalledWith(VALID_ADDRESS, 5, 10);
 		});
 
-		it('debe lanzar BadRequestException si userId es inválido', () => {
-			expect(() => core.listConversations(INVALID_SHORT)).toThrow(BadRequestException);
+		it('debe lanzar BadRequestException si userId es inválido', async () => {
+			await expect(core.listConversations(INVALID_SHORT)).rejects.toThrow(
+				BadRequestException,
+			);
 
 			expect(mockRepo.findConversationsByUser).not.toHaveBeenCalled();
 		});

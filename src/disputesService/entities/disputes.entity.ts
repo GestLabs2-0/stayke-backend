@@ -1,6 +1,10 @@
 import { Column, Entity, JoinColumn, OneToOne, PrimaryColumn } from 'typeorm';
 
-import { DisputeParty, PenaltySeverity } from '@GestLabs2-0/stayke-disputes';
+import {
+	DisputeParty,
+	DisputeState,
+	PenaltySeverity,
+} from '@GestLabs2-0/stayke-disputes';
 import { Booking } from '@/src/bookingsService/entities/bookings.entity.js';
 import { BaseEntityDates } from '@/src/shared/entities/base.entity.js';
 
@@ -23,7 +27,12 @@ export class Disputes extends BaseEntityDates {
 	@JoinColumn({ name: 'booking_pda', referencedColumnName: 'idPda' })
 	booking!: Booking;
 
-	@Column({ type: 'enum', enum: DisputeParty, nullable: false, name: 'opened_by' })
+	@Column({
+		type: 'enum',
+		enum: DisputeParty,
+		nullable: false,
+		name: 'opened_by',
+	})
 	openedBy!: DisputeParty;
 
 	@Column({ type: 'bigint', nullable: false, name: 'opened_at' })
@@ -32,9 +41,17 @@ export class Disputes extends BaseEntityDates {
 	@Column({ type: 'date', name: 'opened_at_date' })
 	openedAtDate!: Date;
 
+	@Column({ type: 'enum', enum: DisputeState, name: 'state', nullable: false })
+	state!: DisputeState;
+
 	@Column({ type: 'enum', enum: Judgement, nullable: true, name: 'judgement' })
 	judgement!: Judgement | null;
 
-	@Column({ type: 'enum', enum: PenaltySeverity, nullable: true, name: 'severity' })
+	@Column({
+		type: 'enum',
+		enum: PenaltySeverity,
+		nullable: true,
+		name: 'severity',
+	})
 	severity!: PenaltySeverity | null;
 }

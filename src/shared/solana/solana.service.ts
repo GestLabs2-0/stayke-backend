@@ -13,10 +13,12 @@ import {
 	type Base58EncodedBytes,
 	compileTransaction,
 	createTransactionMessage,
+	getAddressDecoder,
 	getBase58Decoder,
 	getBase58Encoder,
 	getPublicKeyFromAddress,
 	getSignatureFromTransaction,
+	getStructDecoder,
 	getUtf8Encoder,
 	Instruction,
 	isSolanaError,
@@ -48,6 +50,7 @@ import {
 import {
 	decodeBooking,
 	getBookingDiscriminatorBytes,
+	getBookingStatusDecoder,
 	STAYKE_ESCROW_PROGRAM_ADDRESS,
 } from '@GestLabs2-0/stayke-escrow';
 import type {
@@ -57,13 +60,24 @@ import type {
 	LinkIdentityOutput,
 } from '@/src/types/solana.types.js';
 import type {
+	BookingStatusUpdatedEvent,
 	DecodedBookingAccount,
 	DecodedDisputeAccount,
+	ForBookingStatusEventSubscriber,
 	ForBookingSubscriber,
 	ForDisputeSubscriber,
 	ForIdentityOps,
 	ForSignatureVerifier,
 } from './solana.interface.js';
+
+export const BOOKING_STATUS_UPDATED_DISCRIMINATOR = new Uint8Array([
+	144, 252, 135, 47, 226, 78, 8, 47,
+]);
+
+export const bookingStatusUpdatedDecoder = getStructDecoder([
+	['booking', getAddressDecoder()],
+	['status', getBookingStatusDecoder()],
+]);
 
 @Injectable()
 export class SolanaService
@@ -71,7 +85,8 @@ export class SolanaService
 		ForSignatureVerifier,
 		ForIdentityOps,
 		ForBookingSubscriber,
-		ForDisputeSubscriber
+		ForDisputeSubscriber,
+		ForBookingStatusEventSubscriber
 {
 	private readonly sendAndConfirm: ReturnType<typeof sendAndConfirmTransactionFactory>;
 	private readonly logger = new Logger(SolanaService.name);
@@ -270,6 +285,45 @@ export class SolanaService
 			});
 
 			yield { address: pubkey, data: dispute.data };
+		}
+	}
+
+	async *subscribeToBookingStatusEvents(
+		abortSignal: AbortSignal,
+	): AsyncIterable<BookingStatusUpdatedEvent> {
+		const notifications = await this.rpcSubscriptions
+			.logsNotifications(
+				{ mentions: [STAYKE_ESCROW_PROGRAM_ADDRESS] },
+				{ commitment: 'confirmed' },
+			)
+			.subscribe({ abortSignal });
+
+		for await (const notification of notifications) {
+			const { logs, err } = notification.value;
+			if (err) continue;
+
+			for (const log of logs) {
+				if (!log.startsWith('Program data: ')) continue;
+				const rawData = log.slice('Program data: '.length).trim();
+				try {
+					const bytes = new Uint8Array(Buffer.from(rawData, 'base64'));
+					if (bytes.length < BOOKING_STATUS_UPDATED_DISCRIMINATOR.length) continue;
+
+					const matches = BOOKING_STATUS_UPDATED_DISCRIMINATOR.every(
+						(byte, index) => bytes[index] === byte,
+					);
+					if (!matches) continue;
+
+					const payloadBytes = bytes.subarray(
+						BOOKING_STATUS_UPDATED_DISCRIMINATOR.length,
+					);
+					const decoded = bookingStatusUpdatedDecoder.decode(payloadBytes);
+					yield decoded;
+				} catch (error) {
+					const message = error instanceof Error ? error.message : JSON.stringify(error);
+					this.logger.warn(`Failed to decode BookingStatusUpdated event: ${message}`);
+				}
+			}
 		}
 	}
 

@@ -17,7 +17,7 @@ import {
 } from '@nestjs/swagger';
 import type { Address } from '@solana/kit';
 
-import { PenaltySeverity } from '@GestLabs2-0/stayke-disputes';
+import { DisputeState, PenaltySeverity } from '@GestLabs2-0/stayke-disputes';
 import { JwtAuthDynamicGuard } from '@/src/shared/guards/jwtAuthDynamic.guard.js';
 import { ParseSolAddrPipe } from '@/src/shared/pipes/ParseSolAddr.pipe.js';
 import { ApiErrorsWithNotFound } from '@/src/shared/swagger/decorators/apiErrorsWithNotFound.decorator.js';
@@ -91,6 +91,12 @@ export class DisputesController {
 		description: 'Number of disputes to skip (default: 0)',
 		example: 0,
 	})
+	@ApiQuery({
+		name: 'state',
+		required: false,
+		description:
+			'State of the dispute. Filter by ( OpenP2P | Escalated | ResolvedByP2P | ResolvedByAdmin | Closed )',
+	})
 	async list(
 		@Query('severity') severity?: string,
 		@Query('judgement') judgement?: string,
@@ -101,6 +107,7 @@ export class DisputesController {
 		@Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
 		@Query('offset', new ParseIntPipe({ optional: true })) offset?: number,
 		@Query('initiatedAtDate') initiatedAtDate?: string,
+		@Query('state') state?: string,
 	) {
 		const safeLimit = limit !== undefined && limit > 0 ? Math.min(limit, 100) : 10;
 		const safeOffset = offset !== undefined && offset >= 0 ? offset : 0;
@@ -119,6 +126,11 @@ export class DisputesController {
 		const parsedDate =
 			initiatedAtDate !== undefined ? parseDate(initiatedAtDate) : undefined;
 
+		const parsedState = state !== undefined ? parseState(state) : undefined;
+		if (state !== undefined && parsedState === undefined) {
+			throw new BadRequestException(`Invalid state: ${state}`);
+		}
+
 		const [disputes, total] = await this.core.getDisputes({
 			severity: parsedSeverity,
 			judgement: parsedJudgement,
@@ -127,6 +139,7 @@ export class DisputesController {
 			initiatedAtDate: parsedDate,
 			limit: safeLimit,
 			offset: safeOffset,
+			state: parsedState,
 		});
 
 		return buildPaginatedResponse(disputes, 'Disputes retrieved successfully', true, {
@@ -176,4 +189,9 @@ function parseDate(raw: string): Date | undefined {
 		throw new BadRequestException(`Invalid initiatedAtDate: ${raw}`);
 	}
 	return date;
+}
+
+function parseState(raw: string): DisputeState | undefined {
+	const value = (DisputeState as Record<string, unknown>)[raw];
+	return typeof value === 'number' ? (value as DisputeState) : undefined;
 }

@@ -1,7 +1,11 @@
 import { createZodDto } from 'nestjs-zod';
 import z from 'zod';
 
-import { DisputeParty, PenaltySeverity } from '@GestLabs2-0/stayke-disputes';
+import {
+	DisputeParty,
+	DisputeState,
+	PenaltySeverity,
+} from '@GestLabs2-0/stayke-disputes';
 import { BookingSchema } from '@/src/bookingsService/app/schemas/Booking.js';
 import {
 	apiResponseSchema,
@@ -22,6 +26,7 @@ export const disputeSchema = z.object({
 	),
 	judgement: z.enum(Judgement).nullable(),
 	severity: z.enum(PenaltySeverity).nullable(),
+	state: z.enum(DisputeState),
 });
 
 export type DisputeType = z.infer<typeof disputeSchema>;
@@ -34,6 +39,7 @@ export type DisputeUpsert = Pick<
 	| 'openedAt'
 	| 'openedAtDate'
 	| 'judgement'
+	| 'state'
 	| 'severity'
 >;
 
@@ -46,6 +52,7 @@ export class PaginatedResponseDisputeDTO extends createZodDto(
 export interface DisputesFilter {
 	severity?: PenaltySeverity;
 	judgement?: Judgement;
+	state?: DisputeState;
 	initiator?: string;
 	accused?: string;
 	limit: number;

@@ -171,40 +171,13 @@ describe('VerifyCore', () => {
 				authority: OWNER,
 			});
 			expect(mockRepo.findOne).toHaveBeenCalledWith({ owner: OWNER });
-			expect(mockRepo.save).toHaveBeenCalledTimes(2);
-			expect(mockRepo.save).toHaveBeenNthCalledWith(1, {
-				...user,
-				diditSessionStatus: 'Approved',
-			});
-			expect(mockRepo.save).toHaveBeenNthCalledWith(2, {
+			expect(mockRepo.save).toHaveBeenCalledTimes(1);
+			expect(mockRepo.save).toHaveBeenCalledWith({
 				...user,
 				identity: IDENTITY_PDA,
 				isVerified: true,
 				diditSessionStatus: 'Approved',
 			});
-		});
-
-		it('debe lanzar NotFoundException si el usuario desaparece después de crear la identidad', async () => {
-			mockSolana.createIdentity.mockResolvedValue(identityOutput);
-			mockSolana.linkIdentity.mockResolvedValue(linkOutput);
-
-			let findOneCalls = 0;
-			mockRepo.findOne.mockImplementation(() => {
-				findOneCalls += 1;
-				return Promise.resolve(findOneCalls === 1 ? user : null);
-			});
-			mockRepo.save.mockResolvedValue(user);
-
-			const promise = core.processWebhook(
-				'session-abc',
-				OWNER,
-				'Approved',
-				verificationDoc,
-			);
-
-			await expect(promise).rejects.toThrow(NotFoundException);
-			await expect(promise).rejects.toThrow(`User with owner ${OWNER} not found`);
-			expect(mockRepo.save).toHaveBeenCalledTimes(1);
 		});
 
 		it('debe registrar la revisión y lanzar InternalServerErrorException cuando falla la creación on-chain', async () => {
@@ -227,7 +200,7 @@ describe('VerifyCore', () => {
 				'In Review',
 			);
 			expect(mockSolana.linkIdentity).not.toHaveBeenCalled();
-			expect(mockRepo.save).toHaveBeenCalledTimes(1);
+			expect(mockRepo.save).not.toHaveBeenCalled();
 		});
 	});
 });

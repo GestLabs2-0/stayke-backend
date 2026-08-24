@@ -33,6 +33,7 @@ export class DisputesRepo implements ForDisputesRepo {
 			.select([
 				'd.disputePda',
 				'd.bookingPda',
+				'd.state',
 				'd.openedBy',
 				'd.openedAt',
 				'd.openedAtDate',
@@ -57,12 +58,16 @@ export class DisputesRepo implements ForDisputesRepo {
 			qb.andWhere('d.severity = :severity', { severity: filters.severity });
 		}
 
+		if (filters.state !== undefined) {
+			qb.andWhere('d.state = :state', { state: filters.state });
+		}
+
 		if (filters.judgement !== undefined) {
 			qb.andWhere('d.judgement = :judgement', { judgement: filters.judgement });
 		}
 
 		if (filters.initiatedAtDate !== undefined) {
-			qb.andWhere('d.opened_at_date = :initiatedAtDate', {
+			qb.andWhere('d.opened_at_date > :initiatedAtDate', {
 				initiatedAtDate: filters.initiatedAtDate,
 			});
 		}
@@ -131,6 +136,7 @@ function toDisputeType(dispute: Disputes): DisputeType {
 		openedAt: dispute.openedAt,
 		openedAtDate: toIsoString(dispute.openedAtDate),
 		judgement: dispute.judgement,
+		state: dispute.state,
 		severity: dispute.severity,
 	};
 }

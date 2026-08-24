@@ -56,6 +56,8 @@ export class PropertiesRepo implements ForPropertiesRepo {
 
 		if (filters.isActive !== undefined) {
 			where.isActive = filters.isActive;
+		} else {
+			where.isActive = true;
 		}
 
 		if (filters.hostId) {

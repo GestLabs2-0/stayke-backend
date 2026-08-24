@@ -76,6 +76,7 @@ export class DisputeSyncWorker implements OnModuleInit, OnModuleDestroy {
 			openedAtDate: unixSecondsToUtcDate(Number(data.openedAt)).toISOString(),
 			judgement,
 			severity,
+			state: data.state,
 		};
 	}
 }

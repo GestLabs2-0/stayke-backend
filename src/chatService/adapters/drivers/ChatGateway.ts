@@ -119,7 +119,7 @@ export class ChatGateway implements OnGatewayInit {
 			conversation.guestId === userAddress || conversation.hostId === userAddress;
 
 		if (!isParticipant) {
-			throw new WsException('No sos parte de esta conversación');
+			throw new WsException('No eres parte de esta conversación');
 		}
 
 		await client.join(`conversation:${data.conversationId}`);
@@ -146,7 +146,7 @@ export class ChatGateway implements OnGatewayInit {
 			conversation.guestId === userAddress || conversation.hostId === userAddress;
 
 		if (!isParticipant) {
-			throw new WsException('No sos parte de esta conversación');
+			throw new WsException('No eres parte de esta conversación');
 		}
 
 		const message = await this.core.sendMessage(
