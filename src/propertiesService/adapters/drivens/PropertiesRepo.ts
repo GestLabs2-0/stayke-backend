@@ -56,6 +56,8 @@ export class PropertiesRepo implements ForPropertiesRepo {
 
 		if (filters.isActive !== undefined) {
 			where.isActive = filters.isActive;
+		} else {
+			where.isActive = true;
 		}
 
 		if (filters.hostId) {
@@ -80,6 +82,11 @@ export class PropertiesRepo implements ForPropertiesRepo {
 			where.price = MoreThanOrEqual(filters.minPrice);
 		} else if (filters.maxPrice) {
 			where.price = LessThanOrEqual(filters.maxPrice);
+		}
+
+		if (filters.lat && filters.latEnd && filters.long && filters.longEnd) {
+			where.latitude = Between(filters.lat, filters.latEnd);
+			where.longitude = Between(filters.long, filters.longEnd);
 		}
 
 		return this.repo.findAndCount({

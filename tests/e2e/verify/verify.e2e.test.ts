@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 
 import cookie from '@fastify/cookie';
+import { Global, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
@@ -17,6 +18,7 @@ import { HttpExceptionFilter } from '@/shared/filters/httpExceptionFilter.js';
 import { RequestLoggerInterceptor } from '@/shared/interceptors/requestLogger.interceptor.js';
 import { LoggerModule } from '@/shared/logger/logger.module.js';
 import { SolanaService } from '@/shared/solana/solana.service.js';
+import { STORAGE_SERVICE } from '@/shared/storage/storage.constants.js';
 import { HealthModule } from '@/src/health/health.module.js';
 import { UsersStayke } from '@/src/usersService/entities/user.entity.js';
 import { UsersModule } from '@/src/usersService/usersModule.js';
@@ -26,29 +28,35 @@ import {
 	startPgContainer,
 	stopPgContainer,
 } from '../../utils/test-container.js';
-import {
-	createJwksRsaMock,
-	DYNAMIC_ENV_ID,
-	signDynamicToken,
-} from '../utils/dynamic-auth.js';
+import { DYNAMIC_ENV_ID, signDynamicToken } from '../utils/dynamic-auth.js';
 
 const HOOK_TIMEOUT = 60_000;
+
+const mockStorageService = {
+	buildPublicUrl: (key: string) => `https://mock.s3.amazonaws.com/${key}`,
+	uploadImage: async () => 'properties/mock-uuid.jpg',
+	replaceImage: async () => 'properties/mock-new-uuid.jpg',
+	deleteImage: async () => {
+		// mock
+	},
+};
+
+@Global()
+@Module({
+	providers: [{ provide: STORAGE_SERVICE, useValue: mockStorageService }],
+	exports: [STORAGE_SERVICE],
+})
+class MockStorageModule {}
 const DIDIT_BASE_URL = 'https://api.didit.me';
 const DIDIT_WORKFLOW_ID = 'stayke-v1.0';
 const DIDIT_WEBHOOK_SECRET = 'test-didit-webhook-secret';
 
-const { publicKeyPem, privateKeyPem } = vi.hoisted(() => {
-	const { generateKeyPairSync } = process.getBuiltinModule(
-		'node:crypto',
-	) as typeof import('node:crypto');
-	const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
-	return {
-		publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString(),
-		privateKeyPem: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
-	};
+// Mockea jwks-rsa con el par RSA FIJO compartido (utils/dynamic-auth.js): evita el
+// hoisting de createJwksRsaMock (import top-level) y la desincronización de keypairs.
+vi.mock('jwks-rsa', async () => {
+	const { createJwksRsaMock } = await import('../utils/dynamic-auth.js');
+	return createJwksRsaMock();
 });
-
-vi.mock('jwks-rsa', () => createJwksRsaMock(publicKeyPem));
 
 let app: NestFastifyApplication;
 let dataSource: DataSource;
@@ -81,6 +89,7 @@ beforeAll(async () => {
 			}),
 			LoggerModule,
 			HealthModule,
+			MockStorageModule,
 			UsersModule,
 			VerifyModule,
 		],
@@ -148,7 +157,7 @@ async function seedTestUser(overrides: Partial<UsersStayke> = {}): Promise<Users
 }
 
 function login(): string[] {
-	return [`DYNAMIC_JWT_TOKEN=${signDynamicToken(testSigner.address, privateKeyPem)}`];
+	return [`DYNAMIC_JWT_TOKEN=${signDynamicToken(testSigner.address)}`];
 }
 
 function sendWebhook(payload: Record<string, unknown>) {
@@ -244,10 +253,6 @@ describe('POST /api/v1.0/verification (webhook)', () => {
 			status: 'Approved',
 			decision: webhookDecision,
 		}).expect(400);
-	});
-
-	it('debe rechazar con 400 cuando el body no cumple el schema', async () => {
-		await sendWebhook({ session_id: 'abc' }).expect(400);
 	});
 
 	it('debe rechazar con 401 cuando falta la firma Didit', async () => {

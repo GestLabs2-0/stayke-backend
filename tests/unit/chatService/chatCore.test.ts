@@ -9,6 +9,7 @@ import { ChatCore } from '@/src/chatService/app/chatCore.js';
 import type { Conversation } from '@/src/chatService/app/schemas/Conversation.js';
 import type { Message } from '@/src/chatService/app/schemas/Message.js';
 import type { ForChatRepo } from '@/src/chatService/ports/drivens/ForChatRepo.js';
+import type { StorageService } from '@/src/shared/storage/storage.port.js';
 import { createMock, Mock } from '@/tests/utils/mock.js';
 
 const VALID_ADDRESS = 'GAk7zcuMHh8XkHSFdWtt4vtiJZPp8MYadiET9KmEvixi';
@@ -36,28 +37,37 @@ const mockMessage = (overrides: Partial<Message> = {}): Message => ({
 	...overrides,
 });
 
+const mockStorage: StorageService = {
+	uploadImage: async () => '',
+	replaceImage: async () => '',
+	deleteImage: async () => {
+		// empty
+	},
+	buildPublicUrl: (key: string) => `https://cdn.stayke.test/${key}`,
+};
+
 describe('ChatCore', () => {
 	let core: ChatCore;
 	let mockRepo: Mock<ForChatRepo>;
 
 	beforeEach(() => {
 		mockRepo = createMock<ForChatRepo>();
-		core = new ChatCore(mockRepo);
+		core = new ChatCore(mockRepo, mockStorage);
 	});
 
 	describe('createConversation', () => {
 		it('debe crear y guardar una conversación sin propertyId', async () => {
 			const conversation = mockConversation();
-			mockRepo.findOneConversation.mockResolvedValue(null);
+			mockRepo.findConversationBetween.mockResolvedValue(null);
 			mockRepo.saveConversation.mockResolvedValue(conversation);
 
 			const result = await core.createConversation(VALID_ADDRESS, VALID_ADDRESS_2);
 
 			expect(result).toEqual(conversation);
-			expect(mockRepo.findOneConversation).toHaveBeenCalledWith({
-				guestId: VALID_ADDRESS,
-				hostId: VALID_ADDRESS_2,
-			});
+			expect(mockRepo.findConversationBetween).toHaveBeenCalledWith(
+				VALID_ADDRESS,
+				VALID_ADDRESS_2,
+			);
 			expect(mockRepo.saveConversation).toHaveBeenCalledWith({
 				guestId: VALID_ADDRESS,
 				hostId: VALID_ADDRESS_2,
@@ -67,7 +77,7 @@ describe('ChatCore', () => {
 
 		it('debe guardar con propertyId cuando se provee', async () => {
 			const conversation = mockConversation({ propertyId: 42 });
-			mockRepo.findOneConversation.mockResolvedValue(null);
+			mockRepo.findConversationBetween.mockResolvedValue(null);
 			mockRepo.saveConversation.mockResolvedValue(conversation);
 
 			const result = await core.createConversation(VALID_ADDRESS, VALID_ADDRESS_2, 42);
@@ -81,7 +91,19 @@ describe('ChatCore', () => {
 		});
 
 		it('debe lanzar ConflictException si ya existe la conversación', async () => {
-			mockRepo.findOneConversation.mockResolvedValue(mockConversation());
+			mockRepo.findConversationBetween.mockResolvedValue(mockConversation());
+
+			await expect(
+				core.createConversation(VALID_ADDRESS, VALID_ADDRESS_2),
+			).rejects.toThrow(ConflictException);
+
+			expect(mockRepo.saveConversation).not.toHaveBeenCalled();
+		});
+
+		it('debe lanzar ConflictException si ya existe la conversación en orden inverso', async () => {
+			mockRepo.findConversationBetween.mockResolvedValue(
+				mockConversation({ guestId: VALID_ADDRESS_2, hostId: VALID_ADDRESS }),
+			);
 
 			await expect(
 				core.createConversation(VALID_ADDRESS, VALID_ADDRESS_2),
@@ -95,7 +117,7 @@ describe('ChatCore', () => {
 				ConflictException,
 			);
 
-			expect(mockRepo.findOneConversation).not.toHaveBeenCalled();
+			expect(mockRepo.findConversationBetween).not.toHaveBeenCalled();
 			expect(mockRepo.saveConversation).not.toHaveBeenCalled();
 		});
 
@@ -144,13 +166,37 @@ describe('ChatCore', () => {
 	});
 
 	describe('listConversations', () => {
-		it('debe retornar conversaciones y total desde el repo', async () => {
-			const conversations = [mockConversation()];
-			mockRepo.findConversationsByUser.mockResolvedValue([conversations, 1]);
+		it('debe retornar conversaciones con contactos públicos y total desde el repo', async () => {
+			const conversation = {
+				...mockConversation(),
+				guest: {
+					owner: VALID_ADDRESS,
+					name: 'Guest',
+					lastName: 'Uno',
+					avatarUrl: 'avatars/g.png',
+				},
+				host: { owner: VALID_ADDRESS_2, name: 'Host', lastName: 'Dos', avatarUrl: null },
+			};
+			mockRepo.findConversationsByUser.mockResolvedValue([[conversation], 1]);
 
 			const [result, total] = await core.listConversations(VALID_ADDRESS);
 
-			expect(result).toEqual(conversations);
+			expect(result[0]).toMatchObject({
+				guestId: VALID_ADDRESS,
+				hostId: VALID_ADDRESS_2,
+				guest: {
+					owner: VALID_ADDRESS,
+					name: 'Guest',
+					lastName: 'Uno',
+					avatarUrl: 'https://cdn.stayke.test/avatars/g.png',
+				},
+				host: {
+					owner: VALID_ADDRESS_2,
+					name: 'Host',
+					lastName: 'Dos',
+					avatarUrl: null,
+				},
+			});
 			expect(total).toBe(1);
 			expect(mockRepo.findConversationsByUser).toHaveBeenCalledWith(
 				VALID_ADDRESS,
@@ -167,21 +213,32 @@ describe('ChatCore', () => {
 			expect(mockRepo.findConversationsByUser).toHaveBeenCalledWith(VALID_ADDRESS, 5, 10);
 		});
 
-		it('debe lanzar BadRequestException si userId es inválido', () => {
-			expect(() => core.listConversations(INVALID_SHORT)).toThrow(BadRequestException);
+		it('debe lanzar BadRequestException si userId es inválido', async () => {
+			await expect(core.listConversations(INVALID_SHORT)).rejects.toThrow(
+				BadRequestException,
+			);
 
 			expect(mockRepo.findConversationsByUser).not.toHaveBeenCalled();
 		});
 	});
 
 	describe('getConversation', () => {
-		it('debe retornar la conversación si existe', async () => {
-			const conversation = mockConversation();
+		it('debe retornar la conversación con contactos públicos si existe', async () => {
+			const conversation = {
+				...mockConversation(),
+				guest: { owner: VALID_ADDRESS, name: 'Guest', lastName: 'Uno', avatarUrl: null },
+				host: { owner: VALID_ADDRESS_2, name: 'Host', lastName: 'Dos', avatarUrl: null },
+			};
 			mockRepo.findConversationById.mockResolvedValue(conversation);
 
 			const result = await core.getConversation(1);
 
-			expect(result).toEqual(conversation);
+			expect(result).toMatchObject({
+				guestId: VALID_ADDRESS,
+				hostId: VALID_ADDRESS_2,
+				guest: { owner: VALID_ADDRESS, name: 'Guest', lastName: 'Uno', avatarUrl: null },
+				host: { owner: VALID_ADDRESS_2, name: 'Host', lastName: 'Dos', avatarUrl: null },
+			});
 			expect(mockRepo.findConversationById).toHaveBeenCalledWith(1);
 		});
 
@@ -208,7 +265,7 @@ describe('ChatCore', () => {
 				content: 'Hola',
 				readAt: null,
 			});
-			expect(mockRepo.saveConversation).toHaveBeenCalledWith(conversation);
+			expect(mockRepo.touchConversation).toHaveBeenCalledWith(1);
 		});
 
 		it('debe guardar el mensaje si el sender es host', async () => {

@@ -1,4 +1,5 @@
 import type { Conversation } from '../../app/schemas/Conversation.js';
+import type { ConversationWithContact } from '../../app/schemas/ConversationWithContact.js';
 import type { Message } from '../../app/schemas/Message.js';
 
 export interface ForManagingChat {
@@ -18,9 +19,9 @@ export interface ForManagingChat {
 		userId: string,
 		limit?: number,
 		offset?: number,
-	): Promise<[Conversation[], number]>;
+	): Promise<[ConversationWithContact[], number]>;
 
-	getConversation(conversationId: number): Promise<Conversation>;
+	getConversation(conversationId: number): Promise<ConversationWithContact>;
 
 	// === Messages ===
 	sendMessage(

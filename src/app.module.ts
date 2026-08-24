@@ -17,6 +17,7 @@ import { AdminModule } from './adminService/adminModule.js';
 import { AuthModule } from './authService/authModule.js';
 import { BookingsModule } from './bookingsService/bookingsModule.js';
 import { ChatModule } from './chatService/chatModule.js';
+import { DisputeModule } from './disputesService/dispute.module.js';
 import { PropertiesModule } from './propertiesService/propertiesModule.js';
 import { ReviewsModule } from './reviewService/reviewsModule.js';
 import { StrategiesModule } from './shared/strategies/strategies.module.js';
@@ -42,6 +43,7 @@ import { VerifyModule } from './verifyService/verifyModule.js';
 		VerifyModule,
 		PropertiesModule,
 		BookingsModule,
+		DisputeModule,
 		ChatModule,
 		AdminModule,
 		ReviewsModule,

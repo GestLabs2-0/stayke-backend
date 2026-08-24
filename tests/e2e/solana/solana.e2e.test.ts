@@ -32,6 +32,15 @@ vi.mock('@solana/kit', () => ({
 	getBase58Encoder: vi.fn(() => ({
 		encode: vi.fn().mockReturnValue(new Uint8Array([4, 5, 6])),
 	})),
+	getAddressDecoder: vi.fn(() => ({
+		decode: vi.fn().mockReturnValue('9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm'),
+	})),
+	getStructDecoder: vi.fn(() => ({
+		decode: vi.fn().mockReturnValue({
+			booking: '9fYLFVoVqwH37C3dyPi6cpeobfbQ2jtLpN5HgAYDDdkm',
+			status: 2,
+		}),
+	})),
 	getPublicKeyFromAddress: vi.fn().mockResolvedValue({}),
 	getSignatureFromTransaction: vi.fn(),
 	getUtf8Encoder: vi.fn(() => ({

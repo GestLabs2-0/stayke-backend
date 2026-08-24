@@ -200,9 +200,9 @@ async function seedBooking(overrides: Partial<Booking> = {}): Promise<Booking> {
 	const checkOut = overrides.checkOut ?? 1_717_800_000;
 	const data = {
 		idPda: testSigner1.address,
-		property: testSigner2.address,
-		guest: testSigner1.address,
-		host: testSigner2.address,
+		property_pda: testSigner2.address,
+		guest_profile_pda: testSigner1.address,
+		host_profile_pda: testSigner2.address,
 		escrow: testSigner1.address,
 		totalPrice: 100_000_000,
 		checkIn,
@@ -211,15 +211,13 @@ async function seedBooking(overrides: Partial<Booking> = {}): Promise<Booking> {
 		checkOutDate: new Date(checkOut * 1000),
 		status: BookingStatus.Pending,
 		resellable: false,
-		guestReviewed: false,
-		hostReviewed: false,
 		...overrides,
 	} as Booking;
 
 	// Las FK del booking exigen que existan guest, host y la propiedad.
-	await seedUser(data.guest);
-	await seedUser(data.host);
-	await seedProperty(data.property, data.host);
+	await seedUser(data.guest_profile_pda);
+	await seedUser(data.host_profile_pda);
+	await seedProperty(data.property_pda, data.host_profile_pda);
 
 	return await repo.save(data);
 }
@@ -259,11 +257,11 @@ describe('GET /api/v1.0/bookings', () => {
 	});
 
 	it('debe filtrar por host', async () => {
-		await seedBooking({ host: testSigner1.address });
+		await seedBooking({ host_profile_pda: testSigner1.address });
 		await seedBooking({
 			idPda: testSigner2.address,
 			escrow: testSigner2.address,
-			host: testSigner1.address,
+			host_profile_pda: testSigner1.address,
 		});
 
 		const res = await request(app.getHttpServer())
@@ -329,7 +327,7 @@ describe('GET /api/v1.0/bookings/booked-dates', () => {
 		await seedBooking({
 			idPda: testSigner1.address,
 			escrow: testSigner1.address,
-			property,
+			property_pda: property,
 			checkIn: 1_717_243_200, // 2024-06-01T12:00:00Z
 			checkOut: 1_717_761_600, // 2024-06-07T12:00:00Z
 			status: BookingStatus.Pending,
@@ -337,7 +335,7 @@ describe('GET /api/v1.0/bookings/booked-dates', () => {
 		await seedBooking({
 			idPda: testSigner3.address,
 			escrow: testSigner3.address,
-			property,
+			property_pda: property,
 			checkIn: 1_718_625_600, // 2024-06-17T12:00:00Z
 			checkOut: 1_719_403_200, // 2024-06-26T12:00:00Z
 			status: BookingStatus.Cancelled,
@@ -345,7 +343,7 @@ describe('GET /api/v1.0/bookings/booked-dates', () => {
 		await seedBooking({
 			idPda: testSigner4.address,
 			escrow: testSigner4.address,
-			property,
+			property_pda: property,
 			checkIn: 1_720_785_600, // 2024-07-12T12:00:00Z
 			checkOut: 1_721_563_200, // 2024-07-21T12:00:00Z
 			status: BookingStatus.Active,
@@ -354,7 +352,7 @@ describe('GET /api/v1.0/bookings/booked-dates', () => {
 		await seedBooking({
 			idPda: testSigner2.address,
 			escrow: testSigner2.address,
-			property: testSigner1.address,
+			property_pda: testSigner1.address,
 			status: BookingStatus.Pending,
 		});
 
@@ -384,7 +382,7 @@ describe('GET /api/v1.0/bookings/booked-dates', () => {
 		await seedBooking({
 			idPda: testSigner1.address,
 			escrow: testSigner1.address,
-			property,
+			property_pda: property,
 			checkIn: nearCheckIn,
 			checkOut: nearCheckOut,
 			status: BookingStatus.Pending,
@@ -392,7 +390,7 @@ describe('GET /api/v1.0/bookings/booked-dates', () => {
 		await seedBooking({
 			idPda: testSigner3.address,
 			escrow: testSigner3.address,
-			property,
+			property_pda: property,
 			checkIn: farCheckIn,
 			checkOut: farCheckOut,
 			status: BookingStatus.Pending,

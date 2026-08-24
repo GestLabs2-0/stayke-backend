@@ -1,7 +1,7 @@
 import { BaseEntity, Column, Entity, PrimaryColumn } from 'typeorm';
 
 import type { DiditSessionStatus } from '@/src/types/didit.types.js';
-
+// TODO: add field is_banned to
 @Entity('users')
 export class UsersStayke extends BaseEntity {
 	@PrimaryColumn({ type: 'varchar', length: 44 })
@@ -10,10 +10,16 @@ export class UsersStayke extends BaseEntity {
 	@Column({ type: 'varchar', length: 44, unique: true, nullable: true })
 	identity!: string;
 
-	@Column({ type: 'varchar', length: 44, unique: true })
+	@Column({ type: 'varchar', length: 44, unique: true, nullable: false })
 	reputation!: string;
 
-	@Column({ type: 'varchar', length: 44, unique: true, name: 'user_profile' })
+	@Column({
+		type: 'varchar',
+		length: 44,
+		unique: true,
+		name: 'user_profile',
+		nullable: false,
+	})
 	userProfile!: string;
 
 	@Column({ type: 'integer' })
@@ -62,4 +68,7 @@ export class UsersStayke extends BaseEntity {
 
 	@Column({ type: 'varchar', length: 45, nullable: true, unique: true })
 	email!: string;
+
+	@Column({ type: 'varchar', length: 500, nullable: true, name: 'avatar_url' })
+	avatarUrl!: string | null;
 }

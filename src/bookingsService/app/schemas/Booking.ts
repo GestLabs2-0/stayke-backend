@@ -6,22 +6,20 @@ import { paginatedResponseSchema } from '@/src/shared/swagger/schemas/apiRespons
 
 export const BookingSchema = z.object({
 	idPda: z.string().length(44),
-	property: z.string().length(44),
-	guest: z.string().length(44),
-	host: z.string().length(44),
+	property_pda: z.string().length(44),
+	guest_profile_pda: z.string().length(44),
+	host_profile_pda: z.string().length(44),
 	escrow: z.string().length(44),
 	totalPrice: z.number().int().nonnegative(),
 	checkIn: z.number().int(),
 	checkOut: z.number().int(),
 	status: z.enum(BookingStatus),
 	resellable: z.boolean(),
-	guestReviewed: z.boolean(),
-	hostReviewed: z.boolean(),
 });
 
 export const BookingSchemaRelations = z.object({
 	idPda: z.string().length(44),
-	propertyValues: z.object({
+	property: z.object({
 		title: z.string(),
 		price: z.number(),
 		pda: z.string().length(44),
@@ -30,14 +28,14 @@ export const BookingSchemaRelations = z.object({
 		city: z.string(),
 		countryCode: z.string().length(2),
 	}),
-	guestValues: z.object({
+	guest: z.object({
 		name: z.string(),
 		lastName: z.string(),
 		userProfile: z.string().length(44),
 		reputation: z.string().length(44),
 		deposited: z.number(),
 	}),
-	hostValues: z.object({
+	host: z.object({
 		name: z.string().length(50),
 		lastName: z.string().length(50),
 		userProfile: z.string().length(44),
@@ -50,8 +48,6 @@ export const BookingSchemaRelations = z.object({
 	checkOut: z.number().int(),
 	status: z.enum(BookingStatus),
 	resellable: z.boolean(),
-	guestReviewed: z.boolean(),
-	hostReviewed: z.boolean(),
 });
 
 const paginatedBookingRelations = paginatedResponseSchema(BookingSchemaRelations);

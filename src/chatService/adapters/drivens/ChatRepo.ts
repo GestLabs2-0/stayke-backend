@@ -29,8 +29,26 @@ export class ChatRepo implements ForChatRepo {
 		return this.conversationRepo.findOne({ where: criteria });
 	}
 
+	findConversationBetween(userA: string, userB: string): Promise<Conversation | null> {
+		return this.conversationRepo.findOne({
+			where: [
+				{ guestId: userA, hostId: userB },
+				{ guestId: userB, hostId: userA },
+			],
+		});
+	}
+
+	async touchConversation(conversationId: number): Promise<void> {
+		await this.conversationRepo.update(conversationId, {
+			updated_at: new Date(),
+		});
+	}
+
 	findConversationById(id: number): Promise<Conversation | null> {
-		return this.conversationRepo.findOne({ where: { id } });
+		return this.conversationRepo.findOne({
+			where: { id },
+			relations: { guest: true, host: true },
+		});
 	}
 
 	findConversationsByUser(
@@ -40,6 +58,7 @@ export class ChatRepo implements ForChatRepo {
 	): Promise<[Conversation[], number]> {
 		return this.conversationRepo.findAndCount({
 			where: [{ guestId: userId }, { hostId: userId }],
+			relations: { guest: true, host: true },
 			take: limit ?? 10,
 			skip: offset ?? 0,
 			order: { updated_at: 'DESC' },

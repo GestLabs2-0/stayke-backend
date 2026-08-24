@@ -1,6 +1,7 @@
 import { generateKeyPairSync } from 'node:crypto';
 
 import cookie from '@fastify/cookie';
+import { Global, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
@@ -23,6 +24,7 @@ import { DataSource } from 'typeorm';
 import { HttpExceptionFilter } from '@/shared/filters/httpExceptionFilter.js';
 import { RequestLoggerInterceptor } from '@/shared/interceptors/requestLogger.interceptor.js';
 import { LoggerModule } from '@/shared/logger/logger.module.js';
+import { STORAGE_SERVICE } from '@/shared/storage/storage.constants.js';
 import { AuthModule } from '@/src/authService/authModule.js';
 import { HealthModule } from '@/src/health/health.module.js';
 import { UsersStayke } from '@/src/usersService/entities/user.entity.js';
@@ -37,32 +39,34 @@ import {
 	startRedis,
 	stopRedis,
 } from '../../utils/test-container.redis.js';
+import { DYNAMIC_JWT_PRIVATE_KEY } from '../utils/dynamic-auth.js';
 
 const HOOK_TIMEOUT = 60_000;
 
 const DYNAMIC_ENV_ID = 'test-environment-id';
 
-// Genera un par RSA una sola vez (hoisted: disponible antes que el mock de jwks-rsa)
-const { publicKeyPem, privateKeyPem } = vi.hoisted(() => {
-	const { generateKeyPairSync } = process.getBuiltinModule(
-		'node:crypto',
-	) as typeof import('node:crypto');
-	const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
-	return {
-		publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString(),
-		privateKeyPem: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
-	};
+// Mockea jwks-rsa con el par RSA FIJO compartido (utils/dynamic-auth.js) para
+// que firma y verificación nunca se desincronicen bajo forks reutilizados.
+vi.mock('jwks-rsa', async () => {
+	const { createJwksRsaMock } = await import('../utils/dynamic-auth.js');
+	return createJwksRsaMock();
 });
 
-// Mockea jwks-rsa: el JwtStrategyDynamic (guard de /auth/me) valida la firma
-// contra el JWKS de Dynamicauth; acá le devolvemos la clave pública local.
-vi.mock('jwks-rsa', () => ({
-	JwksClient: class {
-		getSigningKey() {
-			return { getPublicKey: () => publicKeyPem };
-		}
+const mockStorageService = {
+	buildPublicUrl: (key: string) => `https://mock.s3.amazonaws.com/${key}`,
+	uploadImage: async () => 'properties/mock-uuid.jpg',
+	replaceImage: async () => 'properties/mock-new-uuid.jpg',
+	deleteImage: async () => {
+		// mock
 	},
-}));
+};
+
+@Global()
+@Module({
+	providers: [{ provide: STORAGE_SERVICE, useValue: mockStorageService }],
+	exports: [STORAGE_SERVICE],
+})
+class MockStorageModule {}
 
 let app: NestFastifyApplication;
 let dataSource: DataSource;
@@ -104,6 +108,7 @@ beforeAll(async () => {
 			}),
 			LoggerModule,
 			HealthModule,
+			MockStorageModule,
 			UsersModule,
 			AuthModule,
 		],
@@ -187,7 +192,7 @@ function signDynamicToken(): string {
 				wallet_name: 'test-wallet',
 			},
 		},
-		privateKeyPem,
+		DYNAMIC_JWT_PRIVATE_KEY,
 		{ algorithm: 'RS256', expiresIn: '1h' },
 	);
 }
@@ -352,7 +357,7 @@ describe('POST /auth/register', () => {
 	it('should create user', async () => {
 		const user = {
 			owner: testSigner.address,
-			identity: testSigner.address,
+			identity: null,
 			reputation: testSigner.address,
 			userProfile: testSigner.address,
 			deposited: 0,

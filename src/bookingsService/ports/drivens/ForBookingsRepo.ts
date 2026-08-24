@@ -1,4 +1,7 @@
-import type { Booking as OnChainBooking } from '@GestLabs2-0/stayke-escrow';
+import type {
+	BookingStatus,
+	Booking as OnChainBooking,
+} from '@GestLabs2-0/stayke-escrow';
 import type {
 	BookedDateRange,
 	GetBookedDatesFilter,
@@ -15,5 +18,7 @@ export interface ForBookingsRepo {
 		idPda: string,
 		data: OnChainBooking,
 		dates: OnChainBookingDates,
+		escrow: string,
 	): Promise<void>;
+	updateStatus(idPda: string, status: BookingStatus): Promise<void>;
 }

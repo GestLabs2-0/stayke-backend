@@ -1,5 +1,4 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
-import bcrypt from 'bcryptjs';
 
 import type { ForAdminsRepo } from '../ports/drivens/ForAdminsRepo.js';
 import type { ForManagingAdmins } from '../ports/drivers/ForManagingAdmins.js';
@@ -17,11 +16,9 @@ export class AdminCore implements ForManagingAdmins {
 			throw new ConflictException(`El email ${data.email} ya está registrado`);
 		}
 
-		const hashedPassword = await this.hashPassword(data.password);
-
 		const newAdmin: Admin = {
 			email: normalizedEmail,
-			password: hashedPassword,
+			password: data.password,
 			rol: data.rol,
 		};
 
@@ -46,9 +43,5 @@ export class AdminCore implements ForManagingAdmins {
 			throw new NotFoundException(`Admin con id ${id} no encontrado`);
 		}
 		await this.repo.delete(id);
-	}
-
-	private hashPassword(password: string): Promise<string> {
-		return bcrypt.hash(password, 10);
 	}
 }

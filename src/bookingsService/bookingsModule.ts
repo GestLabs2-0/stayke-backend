@@ -6,6 +6,7 @@ import { BookingsController } from './adapters/drivers/bookings.controller.js';
 import { compose } from './app/compositionRoot.js';
 import { Booking as BookingEntity } from './entities/bookings.entity.js';
 import { FOR_MANAGING_BOOKINGS } from './tokens.js';
+import { BookingStatusSyncWorker } from './workers/BookingStatusSync.worker.js';
 import { BookingSyncWorker } from './workers/BookingSync.worker.js';
 
 @Module({
@@ -14,6 +15,7 @@ import { BookingSyncWorker } from './workers/BookingSync.worker.js';
 	providers: [
 		BookingsRepo,
 		BookingSyncWorker,
+		BookingStatusSyncWorker,
 		{
 			provide: FOR_MANAGING_BOOKINGS,
 			inject: [BookingsRepo],

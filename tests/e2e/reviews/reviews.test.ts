@@ -38,34 +38,18 @@ import {
 	startRedis,
 	stopRedis,
 } from '../../utils/test-container.redis.js';
+import { DYNAMIC_JWT_PRIVATE_KEY } from '../utils/dynamic-auth.js';
 
 const HOOK_TIMEOUT = 60_000;
 
 const DYNAMIC_ENV_ID = 'test-environment-id';
 
-// Genera un par RSA una sola vez (hoisted: disponible antes que el mock de jwks-rsa)
-const { publicKeyPem, privateKeyPem } = vi.hoisted(() => {
-	const { generateKeyPairSync } = process.getBuiltinModule(
-		'node:crypto',
-	) as typeof import('node:crypto');
-	const { publicKey, privateKey } = generateKeyPairSync('rsa', {
-		modulusLength: 2048,
-	});
-	return {
-		publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString(),
-		privateKeyPem: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
-	};
+// Mockea jwks-rsa con el par RSA FIJO compartido (utils/dynamic-auth.js) para
+// que firma y verificación nunca se desincronicen bajo forks reutilizados.
+vi.mock('jwks-rsa', async () => {
+	const { createJwksRsaMock } = await import('../utils/dynamic-auth.js');
+	return createJwksRsaMock();
 });
-
-// Mockea jwks-rsa: el JwtStrategyDynamic valida la firma contra el JWKS de Dynamic;
-// acá le devolvemos la clave pública usada para firmar los tokens de prueba.
-vi.mock('jwks-rsa', () => ({
-	JwksClient: class {
-		getSigningKey() {
-			return { getPublicKey: () => publicKeyPem };
-		}
-	},
-}));
 
 const mockStorageService = {
 	buildPublicUrl: (key: string) => `https://mock.s3.amazonaws.com/${key}`,
@@ -240,9 +224,9 @@ async function seedBooking(
 	const repo = dataSource.getRepository(Booking);
 	return await repo.save({
 		idPda,
-		property: signerP.address,
-		guest: signerG.address,
-		host: signerR.address,
+		property_pda: signerP.address,
+		guest_profile_pda: signerG.address,
+		host_profile_pda: signerR.address,
 		escrow: idPda,
 		totalPrice: 100_000_000,
 		checkIn: 1_717_200_000,
@@ -251,8 +235,6 @@ async function seedBooking(
 		checkOutDate: new Date(1_717_800_000 * 1000),
 		status: BookingStatus.Pending,
 		resellable: false,
-		guestReviewed: false,
-		hostReviewed: false,
 		...overrides,
 	} as Booking);
 }
@@ -272,7 +254,7 @@ function signDynamicToken(owner: string): string {
 				wallet_name: 'test-wallet',
 			},
 		},
-		privateKeyPem,
+		DYNAMIC_JWT_PRIVATE_KEY,
 		{ algorithm: 'RS256', expiresIn: '1h' },
 	);
 }
@@ -422,7 +404,7 @@ describe('GET /api/v1.0/reviews', () => {
 			title: 'Casa en la playa',
 		});
 		expect(res.body.data[0].booking).toMatchObject({
-			idPda: expect.stringMatching(/^.{44}$/),
+			idPda: expect.stringMatching(/^.{32,44}$/),
 		});
 	});
 

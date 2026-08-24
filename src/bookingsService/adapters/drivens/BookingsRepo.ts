@@ -26,8 +26,8 @@ export class BookingsRepo implements ForBookingsRepo {
 	findBookings(filter: GetBookingsFilter): Promise<[BookingRelations[], number]> {
 		const where: Record<string, unknown> = {};
 
-		if (filter.host) where.host = filter.host;
-		if (filter.guest) where.guest = filter.guest;
+		if (filter.host) where.host_profile_pda = filter.host;
+		if (filter.guest) where.guest_profile_pda = filter.guest;
 		if (filter.status !== undefined) where.status = filter.status;
 		if (filter.checkIn !== undefined) where.checkIn = MoreThanOrEqual(filter.checkIn);
 		if (filter.checkOut !== undefined) where.checkOut = LessThanOrEqual(filter.checkOut);
@@ -36,16 +36,13 @@ export class BookingsRepo implements ForBookingsRepo {
 			where,
 			take: filter.limit ?? 10,
 			skip: filter.offset ?? 0,
-			relations: ['propertyValues', 'guestValues', 'hostValues'],
+			relations: ['property', 'guest', 'host'],
 			select: {
 				idPda: true,
-				property: true,
-				host: true,
+				property_pda: true,
 				status: true,
 				resellable: true,
-				guestReviewed: true,
-				hostReviewed: true,
-				propertyValues: {
+				property: {
 					title: true,
 					price: true,
 					pda: true,
@@ -59,17 +56,20 @@ export class BookingsRepo implements ForBookingsRepo {
 				checkOut: true,
 				checkOutDate: true,
 				totalPrice: true,
-				guest: true,
+				guest_profile_pda: true,
 				escrow: true,
-				guestValues: {
+				guest: {
 					name: true,
+					owner: true,
 					lastName: true,
 					userProfile: true,
 					reputation: true,
 					deposited: true,
 				},
-				hostValues: {
+				host_profile_pda: true,
+				host: {
 					name: true,
+					owner: true,
 					lastName: true,
 					userProfile: true,
 					reputation: true,
@@ -82,7 +82,7 @@ export class BookingsRepo implements ForBookingsRepo {
 	async findBookedDates(filter: GetBookedDatesFilter): Promise<BookedDateRange[]> {
 		const rows = await this.repo.find({
 			where: {
-				property: filter.property,
+				property_pda: filter.property,
 				status: Not(BookingStatus.Cancelled),
 				checkInDate: LessThanOrEqual(filter.to),
 				checkOutDate: MoreThanOrEqual(filter.from),
@@ -107,24 +107,30 @@ export class BookingsRepo implements ForBookingsRepo {
 		idPda: string,
 		data: OnChainBooking,
 		dates: OnChainBookingDates,
+		escrow: string,
 	): Promise<void> {
 		await this.repo.upsert(
 			{
 				idPda,
-				property: data.property,
-				guest: data.guest,
-				host: data.host,
+				property_pda: data.property,
+				guest_profile_pda: data.guest,
+				host_profile_pda: data.host,
 				totalPrice: Number(data.totalPrice),
 				checkIn: Number(data.checkIn),
 				checkOut: Number(data.checkOut),
 				checkInDate: dates.checkInDate,
 				checkOutDate: dates.checkOutDate,
 				status: data.status,
+				escrow,
 			},
 			{
 				conflictPaths: ['idPda'],
 				skipUpdateIfNoValuesChanged: true,
 			},
 		);
+	}
+
+	async updateStatus(idPda: string, status: BookingStatus): Promise<void> {
+		await this.repo.update({ idPda }, { status });
 	}
 }

@@ -16,25 +16,50 @@ import { DataSource } from 'typeorm';
 import { HttpExceptionFilter } from '@/shared/filters/httpExceptionFilter.js';
 import { RequestLoggerInterceptor } from '@/shared/interceptors/requestLogger.interceptor.js';
 import { LoggerModule } from '@/shared/logger/logger.module.js';
+import { STORAGE_SERVICE } from '@/shared/storage/storage.constants.js';
 import { StrategiesModule } from '@/shared/strategies/strategies.module.js';
 import { ChatModule } from '@/src/chatService/chatModule.js';
 import { Conversation } from '@/src/chatService/entities/conversation.entity.js';
 import { Message } from '@/src/chatService/entities/message.entity.js';
 import { Property } from '@/src/propertiesService/entities/property.entity.js';
-import { UsersStayke } from '@/src/usersService/entities/user.stayke.entity.js';
+import { UsersStayke } from '@/src/usersService/entities/user.entity.js';
 import {
 	getConnectionConfig,
 	startPgContainer,
 	stopPgContainer,
 } from '../../utils/test-container.js';
+import { DYNAMIC_JWT_PRIVATE_KEY } from '../utils/dynamic-auth.js';
 
 const HOOK_TIMEOUT = 60_000;
+
+// Mockea jwks-rsa con el par RSA FIJO compartido (utils/dynamic-auth.js) para
+// que firma y verificación nunca se desincronicen bajo forks reutilizados.
+vi.mock('jwks-rsa', async () => {
+	const { createJwksRsaMock } = await import('../utils/dynamic-auth.js');
+	return createJwksRsaMock();
+});
+
+const mockStorageService = {
+	buildPublicUrl: (key: string) => `https://mock.s3.amazonaws.com/${key}`,
+	uploadImage: async () => 'properties/mock-uuid.jpg',
+	replaceImage: async () => 'properties/mock-new-uuid.jpg',
+	deleteImage: async () => {
+		// mock
+	},
+};
+
+@Global()
+@Module({
+	providers: [{ provide: STORAGE_SERVICE, useValue: mockStorageService }],
+	exports: [STORAGE_SERVICE],
+})
+class MockStorageModule {}
 
 const GUEST_ADDRESS = 'GAk7zcuMHh8XkHSFdWtt4vtiJZPp8MYadiET9KmEvixi';
 const HOST_ADDRESS = '2qQusCyYK6Lv8wR2hi3ZNEEJgcTZnKYWo5kDMAZ61Aqj';
 const INTRUDER_ADDRESS = '8nkD1kUfCzbXmE3EGbrYiuLGx3YNrQQWLA5Af2AJAsBH';
 
-const JWT_SECRET = 'test-jwt-secret';
+const DYNAMIC_ENV_ID = 'test-environment-id';
 
 let app: NestFastifyApplication;
 let dataSource: DataSource;
@@ -43,7 +68,21 @@ let wsUrl: string;
 let activeSockets: Socket[] = [];
 
 const signJwt = (address: string): string =>
-	jwt.sign({ address }, JWT_SECRET, { expiresIn: '1h' });
+	jwt.sign(
+		{
+			sub: address,
+			iss: `app.dynamicauth.com/${DYNAMIC_ENV_ID}`,
+			scope: 'user:basic',
+			verified_credentials: {
+				address,
+				chain: 'solana',
+				id: 'test-credential',
+				wallet_name: 'test-wallet',
+			},
+		},
+		DYNAMIC_JWT_PRIVATE_KEY,
+		{ algorithm: 'RS256', expiresIn: '1h' },
+	);
 
 const GUEST_TOKEN = signJwt(GUEST_ADDRESS);
 const HOST_TOKEN = signJwt(HOST_ADDRESS);
@@ -52,7 +91,7 @@ const INTRUDER_TOKEN = signJwt(INTRUDER_ADDRESS);
 beforeAll(async () => {
 	pgContainer = await startPgContainer();
 
-	process.env.JWT_SECRET = JWT_SECRET;
+	process.env.DYNAMIC_ENVIRONMENT_ID = DYNAMIC_ENV_ID;
 
 	const moduleRef = await Test.createTestingModule({
 		imports: [
@@ -64,6 +103,7 @@ beforeAll(async () => {
 			TypeOrmModule.forFeature([Property, UsersStayke]),
 			LoggerModule,
 			StrategiesModule,
+			MockStorageModule,
 			ChatModule,
 		],
 		providers: [
@@ -95,7 +135,13 @@ afterEach(async () => {
 	await dataSource.query('DELETE FROM messages');
 	await dataSource.query('DELETE FROM conversations');
 	await dataSource.query('DELETE FROM properties');
-	await dataSource.query('DELETE FROM stayke_users');
+	await dataSource.query('DELETE FROM users');
+});
+
+beforeEach(async () => {
+	await seedUser(GUEST_ADDRESS);
+	await seedUser(HOST_ADDRESS);
+	await seedUser(INTRUDER_ADDRESS);
 });
 
 afterAll(async () => {
@@ -126,25 +172,30 @@ async function seedUser(owner: string): Promise<void> {
 	const repo = dataSource.getRepository(UsersStayke);
 	await repo.save({
 		owner,
-		identity: '',
-		reputation: '',
-		deposited: '',
-		lending: null,
-		staked: null,
+		identity: null,
+		reputation: owner,
+		userProfile: owner,
+		deposited: 0,
+		lending: 0,
+		staked: 0,
 		isVerified: false,
-		listings: null,
+		diditSessionStatus: 'Not Started',
+		listings: 0,
 		activeStay: null,
 		name: 'Test',
 		lastName: 'User',
+		phone: '1234567890',
+		address: 'Calle Falsa 123',
+		country: 'AR',
 		dateOfBirth: '1995-06-15',
-		email: 'test@example.com',
+		email: `${owner.slice(0, 20)}@example.com`,
 	} as unknown as UsersStayke);
 }
 
 async function seedProperty(hostId: string): Promise<number> {
 	await seedUser(hostId);
 	const res = await dataSource.query(
-		`INSERT INTO properties (host_id, property_pda, title, description, property_type, country_code, city, state, address, latitude, longitude, max_guest, bedrooms, bathrooms, price, min_nights, max_nights, checkin_time, checkout_time, house_rules, hashed_value, is_active, image_key, created_at, updated_at)
+		`INSERT INTO properties (host_id, pda, title, description, property_type, country_code, city, state, address, latitude, longitude, max_guest, bedrooms, bathrooms, price, min_nights, max_nights, checkin_time, checkout_time, house_rules, hashed_value, is_active, image_key, created_at, updated_at)
 		 VALUES ($1, $2, 'Casa test', 'descripcion', 'casa', 'AR', 'Mar del Plata', 'Buenos Aires', 'Av 123', 0, 0, 2, 1, 1, 100, 1, 30, '14:00', '10:00', '', 'hash', true, 'key', now(), now())
 		 RETURNING id`,
 		[hostId, hostId],
@@ -415,7 +466,7 @@ describe('WebSocket ChatGateway', () => {
 		const err = await exception;
 		expect(err).toMatchObject({
 			status: 'error',
-			message: 'No sos parte de esta conversación',
+			message: 'No eres parte de esta conversación',
 		});
 	});
 

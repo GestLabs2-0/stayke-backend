@@ -15,25 +15,23 @@ const VALID_ADDRESS_2 = address('2qQusCyYK6Lv8wR2hi3ZNEEJgcTZnKYWo5kDMAZ61Aqj');
 
 const mockBooking = (overrides: Partial<Booking> = {}): Booking => ({
 	idPda: VALID_ADDRESS,
-	property: VALID_ADDRESS_2,
-	guest: VALID_ADDRESS,
-	host: VALID_ADDRESS_2,
+	property_pda: VALID_ADDRESS_2,
+	guest_profile_pda: VALID_ADDRESS,
+	host_profile_pda: VALID_ADDRESS_2,
 	escrow: VALID_ADDRESS,
 	totalPrice: 100_000_000,
 	checkIn: 1_717_200_000,
 	checkOut: 1_717_800_000,
 	status: BookingStatus.Pending,
 	resellable: false,
-	guestReviewed: false,
-	hostReviewed: false,
 	...overrides,
 });
 
 const mockBookingRelations = (
 	overrides: Partial<BookingRelations> = {},
 ): BookingRelations => ({
-	...mockBooking(),
-	propertyValues: {
+	idPda: VALID_ADDRESS,
+	property: {
 		title: 'Casa en la playa',
 		price: 150,
 		pda: VALID_ADDRESS_2,
@@ -42,20 +40,26 @@ const mockBookingRelations = (
 		city: 'Mar del Plata',
 		countryCode: 'AR',
 	},
-	guestValues: {
+	guest: {
 		name: 'Ana',
 		lastName: 'Gómez',
 		userProfile: VALID_ADDRESS,
 		reputation: VALID_ADDRESS,
 		deposited: 0,
 	},
-	hostValues: {
+	host: {
 		name: 'Luis',
 		lastName: 'Perez',
 		userProfile: VALID_ADDRESS_2,
 		reputation: VALID_ADDRESS_2,
 		deposited: 0,
 	},
+	escrow: VALID_ADDRESS,
+	totalPrice: 100_000_000,
+	checkIn: 1_717_200_000,
+	checkOut: 1_717_800_000,
+	status: BookingStatus.Pending,
+	resellable: false,
 	...overrides,
 });
 

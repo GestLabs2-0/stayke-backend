@@ -34,34 +34,18 @@ import {
 	startRedis,
 	stopRedis,
 } from '../../utils/test-container.redis.js';
+import { DYNAMIC_JWT_PRIVATE_KEY } from '../utils/dynamic-auth.js';
 
 const HOOK_TIMEOUT = 60_000;
 
 const DYNAMIC_ENV_ID = 'test-environment-id';
 
-// Genera un par RSA una sola vez (hoisted: disponible antes que el mock de jwks-rsa)
-const { publicKeyPem, privateKeyPem } = vi.hoisted(() => {
-	const { generateKeyPairSync } = process.getBuiltinModule(
-		'node:crypto',
-	) as typeof import('node:crypto');
-	const { publicKey, privateKey } = generateKeyPairSync('rsa', {
-		modulusLength: 2048,
-	});
-	return {
-		publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString(),
-		privateKeyPem: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
-	};
+// Mockea jwks-rsa con el par RSA FIJO compartido (utils/dynamic-auth.js) para
+// que firma y verificación nunca se desincronicen bajo forks reutilizados.
+vi.mock('jwks-rsa', async () => {
+	const { createJwksRsaMock } = await import('../utils/dynamic-auth.js');
+	return createJwksRsaMock();
 });
-
-// Mockea jwks-rsa: el JwtStrategyDynamic valida la firma contra el JWKS de Dynamic;
-// acá le devolvemos la clave pública local.
-vi.mock('jwks-rsa', () => ({
-	JwksClient: class {
-		getSigningKey() {
-			return { getPublicKey: () => publicKeyPem };
-		}
-	},
-}));
 
 const mockStorageService = {
 	buildPublicUrl: (key: string) => `https://mock.s3.amazonaws.com/${key}`,
@@ -206,7 +190,7 @@ function signDynamicToken(): string {
 				wallet_name: 'test-wallet',
 			},
 		},
-		privateKeyPem,
+		DYNAMIC_JWT_PRIVATE_KEY,
 		{ algorithm: 'RS256', expiresIn: '1h' },
 	);
 }
@@ -401,18 +385,20 @@ describe('GET /api/v1.0/properties', () => {
 	it('debe filtrar solo isActive: true (excluye inactivas)', async () => {
 		const cookies = await login();
 
-		await request(app.getHttpServer())
-			.post('/api/v1.0/properties')
-			.set('Cookie', cookies)
-			.send(validProperty);
+		await multipartRequest(
+			request(app.getHttpServer()).post('/api/v1.0/properties').set('Cookie', cookies),
+			validProperty,
+			validProperty.image,
+		).expect(201);
 
-		await request(app.getHttpServer())
-			.post('/api/v1.0/properties')
-			.set('Cookie', cookies)
-			.send({
+		await multipartRequest(
+			request(app.getHttpServer()).post('/api/v1.0/properties').set('Cookie', cookies),
+			{
 				...validProperty,
-				propertyPda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa',
-			});
+				pda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa',
+			},
+			validProperty.image,
+		).expect(201);
 
 		const { Property } = await import(
 			'@/src/propertiesService/entities/property.entity.js'
@@ -424,7 +410,7 @@ describe('GET /api/v1.0/properties', () => {
 		);
 
 		const res = await request(app.getHttpServer())
-			.get('/api/v1.0/properties/filter')
+			.get('/api/v1.0/properties')
 			.expect(200);
 
 		expect(res.body.data).toHaveLength(1);
@@ -434,22 +420,24 @@ describe('GET /api/v1.0/properties', () => {
 	it('debe filtrar por location (city)', async () => {
 		const cookies = await login();
 
-		await request(app.getHttpServer())
-			.post('/api/v1.0/properties')
-			.set('Cookie', cookies)
-			.send({ ...validProperty, city: 'Barcelona' });
+		await multipartRequest(
+			request(app.getHttpServer()).post('/api/v1.0/properties').set('Cookie', cookies),
+			{ ...validProperty, city: 'Barcelona' },
+			validProperty.image,
+		).expect(201);
 
-		await request(app.getHttpServer())
-			.post('/api/v1.0/properties')
-			.set('Cookie', cookies)
-			.send({
+		await multipartRequest(
+			request(app.getHttpServer()).post('/api/v1.0/properties').set('Cookie', cookies),
+			{
 				...validProperty,
-				propertyPda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa',
+				pda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa',
 				city: 'Madrid',
-			});
+			},
+			validProperty.image,
+		).expect(201);
 
 		const res = await request(app.getHttpServer())
-			.get('/api/v1.0/properties/filter?location=Barc')
+			.get('/api/v1.0/properties?location=Barc')
 			.expect(200);
 
 		expect(res.body.data).toHaveLength(1);
@@ -459,19 +447,21 @@ describe('GET /api/v1.0/properties', () => {
 	it('debe filtrar por guests (maxGuest >= value)', async () => {
 		const cookies = await login();
 
-		await request(app.getHttpServer())
-			.post('/api/v1.0/properties')
-			.set('Cookie', cookies)
-			.send({ ...validProperty, maxGuest: 2 });
+		await multipartRequest(
+			request(app.getHttpServer()).post('/api/v1.0/properties').set('Cookie', cookies),
+			{ ...validProperty, maxGuest: 2 },
+			validProperty.image,
+		).expect(201);
 
-		await request(app.getHttpServer())
-			.post('/api/v1.0/properties')
-			.set('Cookie', cookies)
-			.send({
+		await multipartRequest(
+			request(app.getHttpServer()).post('/api/v1.0/properties').set('Cookie', cookies),
+			{
 				...validProperty,
-				propertyPda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa',
+				pda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa',
 				maxGuest: 8,
-			});
+			},
+			validProperty.image,
+		).expect(201);
 
 		const res = await request(app.getHttpServer())
 			.get('/api/v1.0/properties?guests=6')
@@ -484,31 +474,34 @@ describe('GET /api/v1.0/properties', () => {
 	it('debe filtrar por rango de precio', async () => {
 		const cookies = await login();
 
-		await request(app.getHttpServer())
-			.post('/api/v1.0/properties')
-			.set('Cookie', cookies)
-			.send({ ...validProperty, price: 50 });
+		await multipartRequest(
+			request(app.getHttpServer()).post('/api/v1.0/properties').set('Cookie', cookies),
+			{ ...validProperty, price: 50 },
+			validProperty.image,
+		).expect(201);
 
-		await request(app.getHttpServer())
-			.post('/api/v1.0/properties')
-			.set('Cookie', cookies)
-			.send({
+		await multipartRequest(
+			request(app.getHttpServer()).post('/api/v1.0/properties').set('Cookie', cookies),
+			{
 				...validProperty,
-				propertyPda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa',
+				pda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa',
 				price: 200,
-			});
+			},
+			validProperty.image,
+		).expect(201);
 
-		await request(app.getHttpServer())
-			.post('/api/v1.0/properties')
-			.set('Cookie', cookies)
-			.send({
+		await multipartRequest(
+			request(app.getHttpServer()).post('/api/v1.0/properties').set('Cookie', cookies),
+			{
 				...validProperty,
-				propertyPda: 'A1Byam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxb',
+				pda: 'A1Byam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxb',
 				price: 500,
-			});
+			},
+			validProperty.image,
+		).expect(201);
 
 		const res = await request(app.getHttpServer())
-			.get('/api/v1.0/properties/filter?minPrice=100&maxPrice=300')
+			.get('/api/v1.0/properties?minPrice=100&maxPrice=300')
 			.expect(200);
 
 		expect(res.body.data).toHaveLength(1);
@@ -518,22 +511,24 @@ describe('GET /api/v1.0/properties', () => {
 	it('debe filtrar por checkIn (>= HH:MM)', async () => {
 		const cookies = await login();
 
-		await request(app.getHttpServer())
-			.post('/api/v1.0/properties')
-			.set('Cookie', cookies)
-			.send({ ...validProperty, checkinTime: '10:00' });
+		await multipartRequest(
+			request(app.getHttpServer()).post('/api/v1.0/properties').set('Cookie', cookies),
+			{ ...validProperty, checkinTime: '10:00' },
+			validProperty.image,
+		).expect(201);
 
-		await request(app.getHttpServer())
-			.post('/api/v1.0/properties')
-			.set('Cookie', cookies)
-			.send({
+		await multipartRequest(
+			request(app.getHttpServer()).post('/api/v1.0/properties').set('Cookie', cookies),
+			{
 				...validProperty,
-				propertyPda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa',
+				pda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa',
 				checkinTime: '15:00',
-			});
+			},
+			validProperty.image,
+		).expect(201);
 
 		const res = await request(app.getHttpServer())
-			.get('/api/v1.0/properties/filter?checkIn=14:00')
+			.get('/api/v1.0/properties?checkIn=14:00')
 			.expect(200);
 
 		expect(res.body.data).toHaveLength(1);
@@ -543,22 +538,24 @@ describe('GET /api/v1.0/properties', () => {
 	it('debe filtrar por checkOut (<= HH:MM)', async () => {
 		const cookies = await login();
 
-		await request(app.getHttpServer())
-			.post('/api/v1.0/properties')
-			.set('Cookie', cookies)
-			.send({ ...validProperty, checkoutTime: '12:00' });
+		await multipartRequest(
+			request(app.getHttpServer()).post('/api/v1.0/properties').set('Cookie', cookies),
+			{ ...validProperty, checkoutTime: '12:00' },
+			validProperty.image,
+		).expect(201);
 
-		await request(app.getHttpServer())
-			.post('/api/v1.0/properties')
-			.set('Cookie', cookies)
-			.send({
+		await multipartRequest(
+			request(app.getHttpServer()).post('/api/v1.0/properties').set('Cookie', cookies),
+			{
 				...validProperty,
-				propertyPda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa',
+				pda: 'FnHyam9w4NZoWR6mKN1CuGBritdsEWZQa4Z4oawLZGxa',
 				checkoutTime: '09:00',
-			});
+			},
+			validProperty.image,
+		).expect(201);
 
 		const res = await request(app.getHttpServer())
-			.get('/api/v1.0/properties/filter?checkOut=10:00')
+			.get('/api/v1.0/properties?checkOut=10:00')
 			.expect(200);
 
 		expect(res.body.data).toHaveLength(1);
@@ -575,10 +572,11 @@ describe('GET /api/v1.0/properties', () => {
 		];
 
 		for (let i = 0; i < 3; i++) {
-			await request(app.getHttpServer())
-				.post('/api/v1.0/properties')
-				.set('Cookie', cookies)
-				.send({ ...validProperty, propertyPda: pdas[i], title: `Casa ${i + 1}` });
+			await multipartRequest(
+				request(app.getHttpServer()).post('/api/v1.0/properties').set('Cookie', cookies),
+				{ ...validProperty, pda: pdas[i], title: `Casa ${i + 1}` },
+				validProperty.image,
+			).expect(201);
 		}
 
 		const page1 = await request(app.getHttpServer())

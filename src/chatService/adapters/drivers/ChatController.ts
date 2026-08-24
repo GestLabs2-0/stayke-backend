@@ -20,18 +20,19 @@ import {
 } from '@nestjs/swagger';
 
 import { CurrentUser } from '@/shared/decorators/currentUser.decorator.js';
-import { JwtAuthGuard } from '@/shared/guards/jwtAuth.guard.js';
+import { JwtAuthDynamicGuard } from '@/src/shared/guards/jwtAuthDynamic.guard.js';
 import {
 	buildPaginatedResponse,
 	buildResponse,
 } from '@/src/shared/utils/buildResponse.js';
+import type { User } from '@/src/usersService/app/schemas/User.js';
 import type { ForManagingChat } from '../../ports/drivers/ForManagingChat.js';
 import { FOR_MANAGING_CHAT } from '../../tokens.js';
 import { CreateConversationDto, UpdatePropertyTagDto } from './chat.dtos.js';
 
 @ApiTags('Chat')
 @Controller('chat')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthDynamicGuard)
 export class ChatController {
 	constructor(
 		@Inject(FOR_MANAGING_CHAT)
@@ -49,10 +50,10 @@ export class ChatController {
 	@ApiOkResponse({ description: 'Conversation created successfully' })
 	async createConversation(
 		@Body() body: CreateConversationDto,
-		@CurrentUser() user: { address: string },
+		@CurrentUser() user: User,
 	) {
 		const conversation = await this.core.createConversation(
-			user.address,
+			user.owner,
 			body.hostId,
 			body.propertyId,
 		);
@@ -79,7 +80,7 @@ export class ChatController {
 		example: 0,
 	})
 	async listConversations(
-		@CurrentUser() user: { address: string },
+		@CurrentUser() user: User,
 		@Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
 		@Query('offset', new ParseIntPipe({ optional: true })) offset?: number,
 	) {
@@ -87,7 +88,7 @@ export class ChatController {
 		const safeOffset = offset !== undefined && offset >= 0 ? offset : 0;
 
 		const [conversations, total] = await this.core.listConversations(
-			user.address,
+			user.owner,
 			safeLimit,
 			safeOffset,
 		);
