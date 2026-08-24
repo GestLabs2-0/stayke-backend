@@ -1,6 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 
-import { DisputeParty } from '@GestLabs2-0/stayke-disputes';
+import { DisputeParty, DisputeState } from '@GestLabs2-0/stayke-disputes';
 import { BookingStatus } from '@GestLabs2-0/stayke-escrow';
 import { DisputeCore } from '@/src/disputesService/app/dispute.core.js';
 import type { DisputeType } from '@/src/disputesService/app/schemas/disputes.schemas.js';
@@ -31,6 +31,7 @@ const mockDispute = (overrides: Partial<DisputeType> = {}): DisputeType => ({
 	openedAtDate: '2024-06-01T00:00:00.000Z',
 	judgement: null,
 	severity: null,
+	state: DisputeState.OpenP2P,
 	...overrides,
 });
 

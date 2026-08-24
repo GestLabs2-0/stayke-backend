@@ -1,7 +1,11 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { address } from '@solana/kit';
 
-import { DisputeParty, PenaltySeverity } from '@GestLabs2-0/stayke-disputes';
+import {
+	DisputeParty,
+	DisputeState,
+	PenaltySeverity,
+} from '@GestLabs2-0/stayke-disputes';
 import { BookingStatus } from '@GestLabs2-0/stayke-escrow';
 import { DisputesController } from '@/src/disputesService/adapters/drivers/disputes.controller.js';
 import type { DisputeType } from '@/src/disputesService/app/schemas/disputes.schemas.js';
@@ -32,6 +36,7 @@ const mockDispute = (overrides: Partial<DisputeType> = {}): DisputeType => ({
 	openedAtDate: '2024-06-01T00:00:00.000Z',
 	judgement: null,
 	severity: null,
+	state: DisputeState.OpenP2P,
 	...overrides,
 });
 
@@ -113,8 +118,8 @@ describe('DisputesController', () => {
 			await controller.list(
 				'High',
 				'GuestFavored',
-				VALID_ADDRESS,
-				VALID_ADDRESS_2,
+				address(VALID_ADDRESS),
+				address(VALID_ADDRESS_2),
 				5,
 				10,
 				'2024-06-01',
@@ -123,8 +128,8 @@ describe('DisputesController', () => {
 			expect(mockCore.getDisputes).toHaveBeenCalledWith({
 				severity: PenaltySeverity.High,
 				judgement: Judgement.GuestFavored,
-				initiator: VALID_ADDRESS,
-				accused: VALID_ADDRESS_2,
+				initiator: address(VALID_ADDRESS),
+				accused: address(VALID_ADDRESS_2),
 				initiatedAtDate: new Date('2024-06-01'),
 				limit: 5,
 				offset: 10,
