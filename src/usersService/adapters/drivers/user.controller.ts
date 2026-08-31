@@ -1,6 +1,8 @@
 import {
+	BadRequestException,
 	Body,
 	Controller,
+	ForbiddenException,
 	Get,
 	Inject,
 	Param,
@@ -10,8 +12,10 @@ import {
 	Query,
 	UseGuards,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
 	ApiBody,
+	ApiConsumes,
 	ApiCreatedResponse,
 	ApiOkResponse,
 	ApiOperation,
@@ -20,13 +24,16 @@ import {
 	ApiTags,
 } from '@nestjs/swagger';
 
-import { JwtAuthGuard } from '@/shared/guards/jwtAuth.guard.js';
+import { CurrentUser } from '@/shared/decorators/currentUser.decorator.js';
 import { ApiErrorsWithConflict } from '@/shared/swagger/decorators/apiErrorsWithConflict.decorator.js';
 import { ApiErrorsWithNotFound } from '@/shared/swagger/decorators/apiErrorsWithNotFound.decorator.js';
+import { JwtAuthDynamicGuard } from '@/src/shared/guards/jwtAuthDynamic.guard.js';
 import {
 	buildPaginatedResponse,
 	buildResponse,
 } from '@/src/shared/utils/buildResponse.js';
+import type { UploadableFile } from '@/src/types/storage.types.js';
+import type { User } from '../../app/schemas/User.js';
 import {
 	UserCreatedResponseDto,
 	UserListResponseDto,
@@ -36,11 +43,14 @@ import type { ForManagingUsers } from '../../ports/drivers/ForManagingUsers.js';
 import { FOR_MANAGING_USERS } from '../../tokens.js';
 import { CreateUserDto, EditUserDto } from './user.dtos.js';
 
-// @UseGuards(JwtAuthGuard)
+//
 @ApiTags('Users')
 @Controller('Users')
 export class UserController {
-	constructor(@Inject(FOR_MANAGING_USERS) private readonly usersCore: ForManagingUsers) {}
+	constructor(
+		@Inject(FOR_MANAGING_USERS) private readonly usersCore: ForManagingUsers,
+		private readonly configService: ConfigService,
+	) {}
 
 	@Post()
 	@ApiOperation({
@@ -95,6 +105,29 @@ export class UserController {
 		});
 	}
 
+	@Put('/avatar')
+	@ApiOperation({
+		summary: 'Upload user avatar',
+		description:
+			'Uploads a new avatar image for an existing user. Only the authenticated owner can upload their own avatar.',
+	})
+	@ApiConsumes('multipart/form-data')
+	@ApiOkResponse({
+		description: 'Avatar updated successfully',
+		type: UserUpdatedResponseDto,
+	})
+	@ApiErrorsWithNotFound()
+	@UseGuards(JwtAuthDynamicGuard)
+	async uploadAvatar(@Body() body: { file: UploadableFile }, @CurrentUser() user: User) {
+		if (!body?.file?.buffer) {
+			throw new BadRequestException('Avatar file is required');
+		}
+
+		const result = await this.usersCore.uploadAvatar(user.owner, body.file);
+
+		return buildResponse(result, 'Avatar updated successfully', true);
+	}
+
 	@Put(':owner')
 	@ApiOperation({
 		summary: 'Edit a user',
@@ -113,9 +146,32 @@ export class UserController {
 	})
 	@ApiErrorsWithNotFound()
 	@ApiErrorsWithConflict()
+	@UseGuards(JwtAuthDynamicGuard)
 	async editUser(@Param('owner') owner: string, @Body() data: EditUserDto) {
 		const result = await this.usersCore.editUser(owner, data);
 
 		return buildResponse(result, 'User updated successfully', true);
+	}
+
+	@Post('verify-identity')
+	@ApiOperation({
+		summary: 'Verify user identity (MVP only)',
+		description:
+			'Creates a mock on-chain identity and links it to the user profile. Available only when MVP env flag is enabled.',
+	})
+	@ApiOkResponse({
+		description: 'Identity verified successfully',
+		type: UserUpdatedResponseDto,
+	})
+	@ApiErrorsWithNotFound()
+	@UseGuards(JwtAuthDynamicGuard)
+	async verifyIdentity(@CurrentUser() user: User) {
+		const isMvp = this.configService.get<string>('MVP') === 'true';
+		if (!isMvp) {
+			throw new ForbiddenException('MVP mode is not enabled');
+		}
+
+		const result = await this.usersCore.verifyIdentity(user);
+		return buildResponse(result, 'Identity verified successfully', true);
 	}
 }

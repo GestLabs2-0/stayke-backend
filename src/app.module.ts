@@ -11,8 +11,15 @@ import { RequestLoggerInterceptor } from '@/shared/interceptors/requestLogger.in
 import { LoggerModule } from '@/shared/logger/logger.module.js';
 import { RedisModule } from '@/shared/redis/redis.module.js';
 import { SolanaModule } from '@/shared/solana/solana.module.js';
+import { StorageModule } from '@/shared/storage/storage.module.js';
 import { HealthModule } from '@/src/health/health.module.js';
+import { AdminModule } from './adminService/adminModule.js';
 import { AuthModule } from './authService/authModule.js';
+import { BookingsModule } from './bookingsService/bookingsModule.js';
+import { ChatModule } from './chatService/chatModule.js';
+import { DisputeModule } from './disputesService/dispute.module.js';
+import { PropertiesModule } from './propertiesService/propertiesModule.js';
+import { ReviewsModule } from './reviewService/reviewsModule.js';
 import { StrategiesModule } from './shared/strategies/strategies.module.js';
 import { UsersModule } from './usersService/usersModule.js';
 import { VerifyModule } from './verifyService/verifyModule.js';
@@ -29,10 +36,17 @@ import { VerifyModule } from './verifyService/verifyModule.js';
 		DiditModule,
 		SolanaModule,
 		RedisModule,
+		StorageModule,
 		HealthModule,
 		UsersModule,
 		AuthModule,
 		VerifyModule,
+		PropertiesModule,
+		BookingsModule,
+		DisputeModule,
+		ChatModule,
+		AdminModule,
+		ReviewsModule,
 	],
 	providers: [
 		{ provide: APP_PIPE, useClass: ZodValidationPipe },

@@ -3,6 +3,7 @@ dist/
 .tmp
 .idea
 .env
+.env.local
 coverage/
 .npm
 .vscode

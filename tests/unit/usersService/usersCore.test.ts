@@ -1,5 +1,11 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+	BadRequestException,
+	ConflictException,
+	NotFoundException,
+} from '@nestjs/common';
 
+import type { ForIdentityOps } from '@/src/shared/solana/solana.interface.js';
+import type { StorageService } from '@/src/shared/storage/storage.port.js';
 import type { CreateUser } from '@/src/usersService/app/schemas/CreateUser.js';
 import type { User } from '@/src/usersService/app/schemas/User.js';
 import { UsersCore } from '@/src/usersService/app/usersCore.js';
@@ -41,13 +47,24 @@ const validUser = {
 	email: 'juan@example.com',
 } satisfies User;
 
+const mockStorage: StorageService = {
+	uploadImage: async () => '',
+	replaceImage: async () => '',
+	deleteImage: async () => {
+		// empty
+	},
+	buildPublicUrl: (key: string) => `https://cdn.stayke.test/${key}`,
+};
+
 describe('UsersCore', () => {
 	let core: UsersCore;
 	let mockRepo: Mock<ForUsersRepo>;
+	let mockSolana: Mock<ForIdentityOps>;
 
 	beforeEach(() => {
 		mockRepo = createMock<ForUsersRepo>();
-		core = new UsersCore(mockRepo);
+		mockSolana = createMock<ForIdentityOps>();
+		core = new UsersCore(mockRepo, mockStorage, mockSolana);
 	});
 
 	describe('createNewUser', () => {
@@ -193,6 +210,69 @@ describe('UsersCore', () => {
 			expect(result).toMatchObject(mergedUser);
 			expect(mockRepo.findOne).toHaveBeenCalledWith({ owner: validUser.owner });
 			expect(mockRepo.saveEditUser).toHaveBeenCalled();
+		});
+	});
+
+	describe('verifyIdentity', () => {
+		const USER_PROFILE_PDA = 'BpRLT1eF2vGo5wD3hJ6kM9nPxQrStUvW7yZ8aBcD4fGh';
+		const IDENTITY_PDA = '8vHeSbTz5kLXEDTFTtNEdVixr8H7oqNJWPRkyQMCCqyS';
+		const userWithProfile: User = {
+			...validUser,
+			userProfile: USER_PROFILE_PDA,
+		};
+
+		it('should throw BadRequestException if userProfile is not a valid Solana address', async () => {
+			const invalidUser = { ...validUser, userProfile: 'invalid-address' };
+
+			await expect(core.verifyIdentity(invalidUser)).rejects.toThrow(BadRequestException);
+			expect(mockSolana.createIdentity).not.toHaveBeenCalled();
+			expect(mockSolana.linkIdentity).not.toHaveBeenCalled();
+		});
+
+		it('should create identity, link to userProfile, and save updated user', async () => {
+			const mockId = new Uint8Array([1, 2, 3, 4]);
+			mockSolana.createIdentity.mockResolvedValue({
+				signature: 'sig-identity',
+				identityPda: IDENTITY_PDA,
+				id: mockId,
+			});
+			mockSolana.linkIdentity.mockResolvedValue({
+				signature: 'sig-link',
+				identityPda: IDENTITY_PDA,
+				userProfilePda: USER_PROFILE_PDA,
+			});
+			mockRepo.saveEditUser.mockImplementation(async user => user);
+
+			const result = await core.verifyIdentity(userWithProfile);
+
+			expect(mockSolana.createIdentity).toHaveBeenCalledWith(
+				expect.objectContaining({
+					country: 'AR',
+					docType: 'PASSPORT',
+					docNumber: expect.any(String),
+				}),
+			);
+			expect(mockSolana.linkIdentity).toHaveBeenCalledWith({
+				id: mockId,
+				authority: USER_PROFILE_PDA,
+			});
+			expect(mockRepo.saveEditUser).toHaveBeenCalledWith({
+				...userWithProfile,
+				identity: IDENTITY_PDA,
+				isVerified: true,
+				diditSessionStatus: 'Approved',
+			});
+			expect(result.isVerified).toBe(true);
+			expect(result.identity).toBe(IDENTITY_PDA);
+			expect(result.diditSessionStatus).toBe('Approved');
+		});
+
+		it('should propagate errors when solana throws', async () => {
+			mockSolana.createIdentity.mockRejectedValue(new Error('Solana error'));
+
+			await expect(core.verifyIdentity(userWithProfile)).rejects.toThrow('Solana error');
+			expect(mockSolana.linkIdentity).not.toHaveBeenCalled();
+			expect(mockRepo.saveEditUser).not.toHaveBeenCalled();
 		});
 	});
 });

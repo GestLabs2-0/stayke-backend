@@ -1,6 +1,7 @@
 import {
 	CallHandler,
 	ExecutionContext,
+	Inject,
 	Injectable,
 	Logger,
 	NestInterceptor,
@@ -8,7 +9,7 @@ import {
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
 
-import { LoggerService } from '@/shared/logger/logger.service.js';
+import { LoggerService } from '@/src/shared/logger/logger.service.js';
 
 interface FastifyRequest {
 	method: string;
@@ -20,7 +21,7 @@ interface FastifyRequest {
 export class RequestLoggerInterceptor implements NestInterceptor {
 	private readonly logger: Logger;
 
-	constructor(loggerService: LoggerService) {
+	constructor(@Inject(LoggerService) loggerService: LoggerService) {
 		this.logger = loggerService.createLogger('HTTP');
 	}
 

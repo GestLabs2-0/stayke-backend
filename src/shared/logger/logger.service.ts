@@ -1,9 +1,9 @@
-import { Injectable, Logger, LogLevel } from '@nestjs/common';
+import { Inject, Injectable, Logger, LogLevel } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class LoggerService {
-	constructor(private readonly configService: ConfigService) {}
+	constructor(@Inject(ConfigService) private readonly configService: ConfigService) {}
 
 	createLogger(context: string): Logger {
 		const levelStr = this.configService.get<LogLevel>('LOGGER_LEVEL', 'log');

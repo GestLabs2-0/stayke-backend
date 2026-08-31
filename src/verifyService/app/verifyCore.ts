@@ -62,22 +62,31 @@ export class VerifyCore implements ForManagingVerification {
 			throw new NotFoundException('User not found');
 		}
 
-		await this.repo.save({
-			...existingUser,
-			diditSessionStatus: sessionStatus,
-		});
-
 		if (sessionStatus !== 'Approved') {
+			// This is just to not make double calls on database
+			await this.repo.save({
+				...existingUser,
+				diditSessionStatus: sessionStatus,
+			});
+
 			return;
 		}
 
-		await this.createOnChainIdentity(sessionId, vendorData, doc);
+		if (existingUser.identity) {
+			this.logger.log(
+				`Identity ${existingUser.identity} already exists for ${vendorData}; skipping creation`,
+			);
+			return;
+		}
+
+		await this.createOnChainIdentity(sessionId, vendorData, doc, existingUser);
 	}
 
 	private async createOnChainIdentity(
 		sessionId: string,
 		vendorData: string,
 		doc: VerificationDoc,
+		user: User,
 	): Promise<void> {
 		let identityPda: string | undefined;
 
@@ -110,11 +119,6 @@ export class VerifyCore implements ForManagingVerification {
 			throw new InternalServerErrorException(
 				`Failed to create on-chain identity: ${errorMessage}`,
 			);
-		}
-
-		const user = await this.repo.findOne({ owner: vendorData });
-		if (!user) {
-			throw new NotFoundException(`User with owner ${vendorData} not found`);
 		}
 
 		await this.repo.save({

@@ -25,9 +25,9 @@ export class AuthCore implements ForManagingAuth {
 	async getNonce(address: string): Promise<NonceResponse> {
 		const nonce = await this.nonceStore.getOrCreateNonce(address);
 		const message = `${MESSAGE_BASE}${nonce}`;
-		const expiresAt = new Date(Date.now() + NONCE_TTL_MS);
+		const expiresAt = new Date(Date.now() + NONCE_TTL_MS).toISOString();
 
-		return { message, expiresAt: expiresAt.toISOString() };
+		return { message, expiresAt };
 	}
 
 	async login(address: string, signature: string): Promise<AuthTokens> {
@@ -100,7 +100,7 @@ export class AuthCore implements ForManagingAuth {
 			lending,
 			deposited,
 			staked,
-			isVerified: false,
+			isVerified: identity ? true : false,
 			diditSessionStatus: 'Not Started',
 			listings,
 			activeStay,

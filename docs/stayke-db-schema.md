@@ -1,3 +1,4 @@
+# Deprecated
 # Stayke — Esquema de Base de Datos
 
 ```mermaid

@@ -1,0 +1,1 @@
+export const FOR_MANAGING_REVIEWS = Symbol('FOR_MANAGING_REVIEWS');
