@@ -1,16 +1,18 @@
 import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 
+import { RetryBackoff } from '@/src/shared/libs/retrybackoff.js';
 import { LoggerService } from '@/src/shared/logger/logger.service.js';
-import { SolanaService } from '@/src/shared/solana/solana.service.js';
+import type { ForBookingStatusEventSubscriber } from '@/src/shared/solana/solana.interface.js';
 import { BookingsRepo } from '../adapters/drivens/BookingsRepo.js';
 
 @Injectable()
 export class BookingStatusSyncWorker implements OnModuleInit, OnModuleDestroy {
 	private readonly logger: ReturnType<LoggerService['createLogger']>;
 	private abortController = new AbortController();
+	private backoff = new RetryBackoff(8, 2000);
 
 	constructor(
-		private readonly solana: SolanaService,
+		private readonly solana: ForBookingStatusEventSubscriber,
 		private readonly repo: BookingsRepo,
 		loggerService: LoggerService,
 	) {
@@ -33,17 +35,29 @@ export class BookingStatusSyncWorker implements OnModuleInit, OnModuleDestroy {
 
 	private async run(): Promise<void> {
 		try {
-			for await (const { booking, status } of this.solana.subscribeToBookingStatusEvents(
-				this.abortController.signal,
-			)) {
-				try {
-					await this.repo.updateStatus(booking, status);
-					this.logger.debug(`Updated status for booking ${booking} to ${status}`);
-				} catch (error) {
-					const message = error instanceof Error ? error.message : JSON.stringify(error);
-					this.logger.error(`Failed to update status for booking ${booking}: ${message}`);
+			const worker = async () => {
+				for await (const {
+					booking,
+					status,
+				} of this.solana.subscribeToBookingStatusEvents(this.abortController.signal)) {
+					try {
+						await this.repo.updateStatus(booking, status);
+						this.logger.debug(`Updated status for booking ${booking} to ${status}`);
+					} catch (error) {
+						const message =
+							error instanceof Error ? error.message : JSON.stringify(error);
+						this.logger.error(
+							`Failed to update status for booking ${booking}: ${message}`,
+						);
+					}
 				}
-			}
+			};
+
+			await this.backoff.retryWithBackoff(
+				worker,
+				'Booking-status-worker',
+				this.abortController.signal,
+			);
 		} catch (error) {
 			if (this.abortController.signal.aborted) {
 				this.logger.log('Booking status sync worker aborted');

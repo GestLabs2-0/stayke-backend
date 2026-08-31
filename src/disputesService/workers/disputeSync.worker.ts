@@ -2,8 +2,9 @@ import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/com
 
 import type { DisputeAccount, DisputeOutcome } from '@GestLabs2-0/stayke-disputes';
 import { unixSecondsToUtcDate } from '@/src/bookingsService/workers/BookingSync.worker.js';
+import { RetryBackoff } from '@/src/shared/libs/retrybackoff.js';
 import { LoggerService } from '@/src/shared/logger/logger.service.js';
-import { SolanaService } from '@/src/shared/solana/solana.service.js';
+import type { ForDisputeSubscriber } from '@/src/shared/solana/solana.interface.js';
 import { DisputesRepo } from '../adapters/drivens/disputesRepo.service.js';
 import type { DisputeUpsert } from '../app/schemas/disputes.schemas.js';
 import { Judgement } from '../entities/disputes.entity.js';
@@ -12,9 +13,10 @@ import { Judgement } from '../entities/disputes.entity.js';
 export class DisputeSyncWorker implements OnModuleInit, OnModuleDestroy {
 	private readonly logger: ReturnType<LoggerService['createLogger']>;
 	private abortController = new AbortController();
+	private backoff = new RetryBackoff(8, 2000);
 
 	constructor(
-		private readonly solana: SolanaService,
+		private readonly solana: ForDisputeSubscriber,
 		private readonly repo: DisputesRepo,
 		loggerService: LoggerService,
 	) {
@@ -37,17 +39,25 @@ export class DisputeSyncWorker implements OnModuleInit, OnModuleDestroy {
 
 	private async run(): Promise<void> {
 		try {
-			for await (const { address, data } of this.solana.subscribeToDisputeChanges(
-				this.abortController.signal,
-			)) {
-				try {
-					await this.repo.upsertOnChain(this.mapDispute(address, data));
-					this.logger.debug(`Synced dispute ${address}`);
-				} catch (error) {
-					const message = error instanceof Error ? error.message : JSON.stringify(error);
-					this.logger.error(`Failed to upsert dispute ${address}: ${message}`);
+			const worker = async () => {
+				for await (const { address, data } of this.solana.subscribeToDisputeChanges(
+					this.abortController.signal,
+				)) {
+					try {
+						await this.repo.upsertOnChain(this.mapDispute(address, data));
+						this.logger.debug(`Synced dispute ${address}`);
+					} catch (error) {
+						const message =
+							error instanceof Error ? error.message : JSON.stringify(error);
+						this.logger.error(`Failed to upsert dispute ${address}: ${message}`);
+					}
 				}
-			}
+			};
+			await this.backoff.retryWithBackoff(
+				worker,
+				'Disputes-worker',
+				this.abortController.signal,
+			);
 		} catch (error) {
 			if (this.abortController.signal.aborted) {
 				this.logger.log('Dispute sync worker aborted');

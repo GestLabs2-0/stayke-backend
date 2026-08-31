@@ -1,11 +1,17 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import { LoggerService } from '../shared/logger/logger.service.js';
+import { SolanaService } from '../shared/solana/solana.service.js';
 import { BookingsRepo } from './adapters/drivens/BookingsRepo.js';
 import { BookingsController } from './adapters/drivers/bookings.controller.js';
 import { compose } from './app/compositionRoot.js';
 import { Booking as BookingEntity } from './entities/bookings.entity.js';
-import { FOR_MANAGING_BOOKINGS } from './tokens.js';
+import {
+	BOOKING_STATUS_WORKER,
+	BOOKING_SYNC_WORKER,
+	FOR_MANAGING_BOOKINGS,
+} from './tokens.js';
 import { BookingStatusSyncWorker } from './workers/BookingStatusSync.worker.js';
 import { BookingSyncWorker } from './workers/BookingSync.worker.js';
 
@@ -14,8 +20,18 @@ import { BookingSyncWorker } from './workers/BookingSync.worker.js';
 	controllers: [BookingsController],
 	providers: [
 		BookingsRepo,
-		BookingSyncWorker,
-		BookingStatusSyncWorker,
+		{
+			provide: BOOKING_STATUS_WORKER,
+			inject: [SolanaService, BookingsRepo, LoggerService],
+			useFactory: (solana: SolanaService, repo: BookingsRepo, logger: LoggerService) =>
+				new BookingStatusSyncWorker(solana, repo, logger),
+		},
+		{
+			provide: BOOKING_SYNC_WORKER,
+			inject: [SolanaService, BookingsRepo, LoggerService],
+			useFactory: (solana: SolanaService, repo: BookingsRepo, logger: LoggerService) =>
+				new BookingSyncWorker(solana, repo, logger),
+		},
 		{
 			provide: FOR_MANAGING_BOOKINGS,
 			inject: [BookingsRepo],

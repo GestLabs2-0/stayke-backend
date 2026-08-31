@@ -1,8 +1,9 @@
 import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 
 import { findEscrowTokenAccountPda } from '@GestLabs2-0/stayke-escrow';
+import { RetryBackoff } from '@/src/shared/libs/retrybackoff.js';
 import { LoggerService } from '@/src/shared/logger/logger.service.js';
-import { SolanaService } from '@/src/shared/solana/solana.service.js';
+import type { ForBookingSubscriber } from '@/src/shared/solana/solana.interface.js';
 import type { OnChainBookingDates } from '@/src/types/bookings.types.js';
 import { BookingsRepo } from '../adapters/drivens/BookingsRepo.js';
 
@@ -22,9 +23,10 @@ export function unixSecondsToUtcDate(unixSeconds: number): Date {
 export class BookingSyncWorker implements OnModuleInit, OnModuleDestroy {
 	private readonly logger: ReturnType<LoggerService['createLogger']>;
 	private abortController = new AbortController();
+	private backoff = new RetryBackoff(8, 2000);
 
 	constructor(
-		private readonly solana: SolanaService,
+		private readonly solana: ForBookingSubscriber,
 		private readonly repo: BookingsRepo,
 		loggerService: LoggerService,
 	) {
@@ -47,24 +49,33 @@ export class BookingSyncWorker implements OnModuleInit, OnModuleDestroy {
 
 	private async run(): Promise<void> {
 		try {
-			for await (const { address, data } of this.solana.subscribeToBookingChanges(
-				this.abortController.signal,
-			)) {
-				try {
-					const dates: OnChainBookingDates = {
-						checkInDate: unixSecondsToUtcDate(Number(data.checkIn)),
-						checkOutDate: unixSecondsToUtcDate(Number(data.checkOut)),
-					};
-					const [escrow] = await findEscrowTokenAccountPda({
-						booking: address,
-					});
-					await this.repo.upsertFromOnChain(address, data, dates, escrow);
-					this.logger.debug(`Synced booking ${address}`);
-				} catch (error) {
-					const message = error instanceof Error ? error.message : JSON.stringify(error);
-					this.logger.error(`Failed to upsert booking ${address}: ${message}`);
+			const worker = async () => {
+				for await (const { address, data } of this.solana.subscribeToBookingChanges(
+					this.abortController.signal,
+				)) {
+					try {
+						const dates: OnChainBookingDates = {
+							checkInDate: unixSecondsToUtcDate(Number(data.checkIn)),
+							checkOutDate: unixSecondsToUtcDate(Number(data.checkOut)),
+						};
+						const [escrow] = await findEscrowTokenAccountPda({
+							booking: address,
+						});
+						await this.repo.upsertFromOnChain(address, data, dates, escrow);
+						this.logger.debug(`Synced booking ${address}`);
+					} catch (error) {
+						const message =
+							error instanceof Error ? error.message : JSON.stringify(error);
+						this.logger.error(`Failed to upsert booking ${address}: ${message}`);
+					}
 				}
-			}
+			};
+
+			await this.backoff.retryWithBackoff(
+				worker,
+				'Booking-worker',
+				this.abortController.signal,
+			);
 		} catch (error) {
 			if (this.abortController.signal.aborted) {
 				this.logger.log('Booking sync worker aborted');
