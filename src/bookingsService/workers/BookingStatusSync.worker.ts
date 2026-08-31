@@ -2,14 +2,14 @@ import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/com
 
 import { RetryBackoff } from '@/src/shared/libs/retrybackoff.js';
 import { LoggerService } from '@/src/shared/logger/logger.service.js';
-import { ForBookingStatusEventSubscriber } from '@/src/shared/solana/solana.interface.js';
+import type { ForBookingStatusEventSubscriber } from '@/src/shared/solana/solana.interface.js';
 import { BookingsRepo } from '../adapters/drivens/BookingsRepo.js';
 
 @Injectable()
 export class BookingStatusSyncWorker implements OnModuleInit, OnModuleDestroy {
 	private readonly logger: ReturnType<LoggerService['createLogger']>;
 	private abortController = new AbortController();
-	private backoff = new RetryBackoff(10, 2000);
+	private backoff = new RetryBackoff(8, 2000);
 
 	constructor(
 		private readonly solana: ForBookingStatusEventSubscriber,
@@ -55,7 +55,7 @@ export class BookingStatusSyncWorker implements OnModuleInit, OnModuleDestroy {
 
 			await this.backoff.retryWithBackoff(
 				worker,
-				'Booking status sync worker',
+				'Booking-status-worker',
 				this.abortController.signal,
 			);
 		} catch (error) {

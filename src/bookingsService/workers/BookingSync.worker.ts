@@ -3,7 +3,7 @@ import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/com
 import { findEscrowTokenAccountPda } from '@GestLabs2-0/stayke-escrow';
 import { RetryBackoff } from '@/src/shared/libs/retrybackoff.js';
 import { LoggerService } from '@/src/shared/logger/logger.service.js';
-import { ForBookingSubscriber } from '@/src/shared/solana/solana.interface.js';
+import type { ForBookingSubscriber } from '@/src/shared/solana/solana.interface.js';
 import type { OnChainBookingDates } from '@/src/types/bookings.types.js';
 import { BookingsRepo } from '../adapters/drivens/BookingsRepo.js';
 
@@ -23,7 +23,7 @@ export function unixSecondsToUtcDate(unixSeconds: number): Date {
 export class BookingSyncWorker implements OnModuleInit, OnModuleDestroy {
 	private readonly logger: ReturnType<LoggerService['createLogger']>;
 	private abortController = new AbortController();
-	private backoff = new RetryBackoff(10, 2000);
+	private backoff = new RetryBackoff(8, 2000);
 
 	constructor(
 		private readonly solana: ForBookingSubscriber,
@@ -73,7 +73,7 @@ export class BookingSyncWorker implements OnModuleInit, OnModuleDestroy {
 
 			await this.backoff.retryWithBackoff(
 				worker,
-				'Booking sync worker',
+				'Booking-worker',
 				this.abortController.signal,
 			);
 		} catch (error) {

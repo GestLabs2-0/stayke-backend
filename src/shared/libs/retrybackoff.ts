@@ -93,7 +93,9 @@ export class RetryBackoff implements RetryOperation {
 				const time = this.calculateBackoff(attempts);
 				await new Promise(resolve => setTimeout(resolve, time));
 
-				this.logger.warn(`Retry operation ${name}. Attempt: ${attempts}`);
+				this.logger.warn(
+					`Retry operation ${name}. Attempt: ${attempts}. Elapsed: ${time} ms`,
+				);
 			}
 		}
 	}
